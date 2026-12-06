@@ -1833,6 +1833,8 @@ export default function HomeScreen() {
                     onRequestScrollTop={() =>
                       studioScrollRef.current?.scrollTo({ y: 0, animated: false })
                     }
+                    trackLessons={currentLessons}
+                    onSelectLesson={handleSelectLesson}
                   />
                 )}
 

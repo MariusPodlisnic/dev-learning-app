@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { StudioIcon, Text } from "./StudioIcon";
+import {
+  getChapterForTrackLesson,
+  isLessonInChapter,
+} from "../constants/certificates";
 import { LessonEnrichment } from "../constants/curriculum";
 import {
   StudioColors,
@@ -11,6 +15,7 @@ import {
   ExplainStyle,
   getLessonStageProgress,
   getLessonStarRating,
+  isLessonLockedForUser,
   isLessonStageCompleted,
   isProTrackPreviewLesson,
   Lesson,
@@ -19,12 +24,16 @@ import {
 import { buildConceptTinkerSpec } from "../utils/conceptTinkerXray";
 import { buildOrganizedLearnView } from "../utils/lessonContent";
 import type { PythonTraceResult } from "../utils/pythonTrace";
+import { isSqlLesson } from "../utils/sqlRunner";
 import {
   playErrorBuzz,
   playKeyClick,
   playSuccessChime,
 } from "../utils/soundEffects";
-import FormattedText, { renderHighlightedPython } from "./FormattedText";
+import FormattedText, {
+  renderHighlightedPython,
+  renderHighlightedSql,
+} from "./FormattedText";
 import GuidedScaffoldingCard from "./GuidedScaffoldingCard";
 import HintAccordion from "./HintAccordion";
 import InteractiveConceptBox from "./InteractiveConceptBox";
@@ -56,6 +65,8 @@ interface LessonProblemPanelProps {
   isPremium: boolean;
   onOpenPaywall: () => void;
   onRequestScrollTop?: () => void;
+  trackLessons?: Lesson[];
+  onSelectLesson?: (lesson: Lesson) => void;
 }
 
 export default function LessonProblemPanel({
@@ -82,6 +93,8 @@ export default function LessonProblemPanel({
   isPremium,
   onOpenPaywall,
   onRequestScrollTop,
+  trackLessons = [],
+  onSelectLesson,
 }: LessonProblemPanelProps) {
   const styles = useThemedStyles(getLessonProblemStyles);
   const onScrollTopRef = useRef(onRequestScrollTop);
@@ -92,9 +105,28 @@ export default function LessonProblemPanel({
     Record<string, number>
   >({});
   const [showMasteryInfo, setShowMasteryInfo] = useState<boolean>(false);
+  const [pitfallCollapsed, setPitfallCollapsed] = useState<boolean>(false);
   const selectedQuizOpt = quizAnswerByLesson[selectedLesson.id] ?? null;
   const currentTrackTheme =
     TrackThemes[activeTrack] || TrackThemes.python_basics;
+  const isSqlMode = isSqlLesson(selectedLesson);
+  const chapterMeta = useMemo(
+    () => getChapterForTrackLesson(activeTrack, selectedLesson),
+    [activeTrack, selectedLesson],
+  );
+  const chapterSiblingLessons = useMemo(
+    () =>
+      trackLessons.length > 0
+        ? trackLessons.filter((l) => isLessonInChapter(l, chapterMeta))
+        : [],
+    [trackLessons, chapterMeta],
+  );
+  const chapterSolvedCount = useMemo(
+    () =>
+      chapterSiblingLessons.filter((l) => Boolean(completedLessons[l.id]))
+        .length,
+    [chapterSiblingLessons, completedLessons],
+  );
   const learnView = useMemo(
     () => buildOrganizedLearnView(selectedLesson.content, lessonEnrichment),
     [selectedLesson.content, lessonEnrichment],
@@ -271,6 +303,71 @@ export default function LessonProblemPanel({
           ? `Concept Practice for "${selectedLesson.title}" — Mission Brief & Clues only.`
           : selectedLesson.description}
       </Text>
+
+      {chapterSiblingLessons.length > 1 && (
+        <View style={styles.chapterRibbon}>
+          <View style={styles.chapterRibbonLeft}>
+            <Text style={styles.chapterRibbonTag}>
+              CH. {chapterMeta.roman}
+            </Text>
+            <Text style={styles.chapterRibbonTitle} numberOfLines={1}>
+              {chapterMeta.title}
+            </Text>
+          </View>
+          <View style={styles.chapterRibbonDots}>
+            {chapterSiblingLessons.map((sib, sIdx) => {
+              const isCurrent = sib.id === selectedLesson.id;
+              const isDone = Boolean(completedLessons[sib.id]);
+              const isLocked = isLessonLockedForUser(sib, isPremium);
+              const isBoss = Boolean(sib.is_recap);
+              return (
+                <Pressable
+                  key={sib.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Jump to ${sib.title}`}
+                  onPress={() => {
+                    if (!onSelectLesson) return;
+                    playKeyClick();
+                    onSelectLesson(sib);
+                  }}
+                  style={[
+                    styles.chapterRibbonDot,
+                    isDone && !isCurrent && styles.chapterRibbonDotSolved,
+                    isCurrent && [
+                      styles.chapterRibbonDotCurrent,
+                      {
+                        backgroundColor: isBoss
+                          ? StudioColors.yellow
+                          : currentTrackTheme.stickerBg,
+                      },
+                    ],
+                    isLocked && !isCurrent && styles.chapterRibbonDotLocked,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chapterRibbonDotGlyph,
+                      isDone && !isCurrent && { color: StudioColors.mint },
+                      isCurrent && { color: StudioColors.ink },
+                    ]}
+                  >
+                    {isBoss
+                      ? "🏆"
+                      : isDone
+                        ? "✓"
+                        : isCurrent
+                          ? String(sIdx + 1)
+                          : "•"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Text style={styles.chapterRibbonCounter}>
+              {chapterSolvedCount}/{chapterSiblingLessons.length}
+            </Text>
+          </View>
+        </View>
+      )}
 
       {selectedLesson.is_recap &&
         !activePracticeDrill &&
@@ -514,19 +611,25 @@ export default function LessonProblemPanel({
             <View key={i} style={styles.exampleBlock}>
               <Text style={styles.exampleTitle}>EXAMPLE 0{i + 1}</Text>
               <View style={styles.exampleBox}>
-                <Text style={styles.exampleCode}>
-                  <Text style={styles.bold}>Input: </Text>
-                  {ex.input}
-                </Text>
-                <Text style={styles.exampleCode}>
-                  <Text style={styles.bold}>Output: </Text>
-                  {ex.output}
-                </Text>
+                <View style={styles.exampleRow}>
+                  <View style={styles.exampleTagIn}>
+                    <Text style={styles.exampleTagTextIn}>INPUT</Text>
+                  </View>
+                  <Text style={styles.exampleCode}>{ex.input}</Text>
+                </View>
+                <View style={styles.exampleRow}>
+                  <View style={styles.exampleTagOut}>
+                    <Text style={styles.exampleTagTextOut}>OUTPUT</Text>
+                  </View>
+                  <Text style={styles.exampleCode}>{ex.output}</Text>
+                </View>
                 {ex.explanation && (
-                  <Text style={styles.exampleCode}>
-                    <Text style={styles.bold}>Why: </Text>
-                    {ex.explanation}
-                  </Text>
+                  <View style={styles.exampleRow}>
+                    <View style={styles.exampleTagWhy}>
+                      <Text style={styles.exampleTagTextWhy}>WHY</Text>
+                    </View>
+                    <Text style={styles.exampleCode}>{ex.explanation}</Text>
+                  </View>
                 )}
               </View>
             </View>
@@ -674,11 +777,15 @@ export default function LessonProblemPanel({
                 <View style={styles.codeBlockContainer}>
                   <View style={styles.codeBlockHeader}>
                     <Text style={styles.codeBlockLang}>
-                      🐍 PYTHON SYNTAX PATTERN
+                      {isSqlMode
+                        ? "🗄️ SQL SYNTAX PATTERN"
+                        : "🐍 PYTHON SYNTAX PATTERN"}
                     </Text>
                   </View>
                   <Text style={styles.codeBlockText}>
-                    {renderHighlightedPython(learnView.cheatSheetCode)}
+                    {isSqlMode
+                      ? renderHighlightedSql(learnView.cheatSheetCode)
+                      : renderHighlightedPython(learnView.cheatSheetCode)}
                   </Text>
                 </View>
               </View>
@@ -708,29 +815,48 @@ export default function LessonProblemPanel({
                     ⚠️ COMMON PITFALL TO AVOID
                   </Text>
                 </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    pitfallCollapsed ? "Expand common pitfall" : "Collapse common pitfall"
+                  }
+                  style={styles.pitfallToggleBtn}
+                  onPress={() => {
+                    playKeyClick();
+                    setPitfallCollapsed((prev) => !prev);
+                  }}
+                >
+                  <Text style={styles.pitfallToggleText}>
+                    {pitfallCollapsed ? "SHOW ▾" : "HIDE ▴"}
+                  </Text>
+                </Pressable>
               </View>
               <Text style={styles.pitfallTitle}>
                 {lessonEnrichment.commonPitfall.title}
               </Text>
-              <View style={styles.pitfallCompareRow}>
-                <View style={styles.pitfallWrongBox}>
-                  <Text style={styles.pitfallWrongLabel}>✕ COMMON MISTAKE</Text>
-                  <Text style={styles.pitfallCodeText}>
-                    {lessonEnrichment.commonPitfall.wrongCode}
+              {!pitfallCollapsed && (
+                <>
+                  <View style={styles.pitfallCompareRow}>
+                    <View style={styles.pitfallWrongBox}>
+                      <Text style={styles.pitfallWrongLabel}>✕ COMMON MISTAKE</Text>
+                      <Text style={styles.pitfallCodeText}>
+                        {lessonEnrichment.commonPitfall.wrongCode}
+                      </Text>
+                    </View>
+                    <View style={styles.pitfallRightBox}>
+                      <Text style={styles.pitfallRightLabel}>
+                        ✓ CORRECT PATTERN
+                      </Text>
+                      <Text style={styles.pitfallCodeText}>
+                        {lessonEnrichment.commonPitfall.rightCode}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.pitfallExplanation}>
+                    {lessonEnrichment.commonPitfall.explanation}
                   </Text>
-                </View>
-                <View style={styles.pitfallRightBox}>
-                  <Text style={styles.pitfallRightLabel}>
-                    ✓ CORRECT PATTERN
-                  </Text>
-                  <Text style={styles.pitfallCodeText}>
-                    {lessonEnrichment.commonPitfall.rightCode}
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.pitfallExplanation}>
-                {lessonEnrichment.commonPitfall.explanation}
-              </Text>
+                </>
+              )}
             </View>
           )}
 
@@ -962,19 +1088,25 @@ export default function LessonProblemPanel({
             <View key={i} style={styles.exampleBlock}>
               <Text style={styles.exampleTitle}>EXAMPLE 0{i + 1}</Text>
               <View style={styles.exampleBox}>
-                <Text style={styles.exampleCode}>
-                  <Text style={styles.bold}>Input: </Text>
-                  {ex.input}
-                </Text>
-                <Text style={styles.exampleCode}>
-                  <Text style={styles.bold}>Output: </Text>
-                  {ex.output}
-                </Text>
+                <View style={styles.exampleRow}>
+                  <View style={styles.exampleTagIn}>
+                    <Text style={styles.exampleTagTextIn}>INPUT</Text>
+                  </View>
+                  <Text style={styles.exampleCode}>{ex.input}</Text>
+                </View>
+                <View style={styles.exampleRow}>
+                  <View style={styles.exampleTagOut}>
+                    <Text style={styles.exampleTagTextOut}>OUTPUT</Text>
+                  </View>
+                  <Text style={styles.exampleCode}>{ex.output}</Text>
+                </View>
                 {ex.explanation && (
-                  <Text style={styles.exampleCode}>
-                    <Text style={styles.bold}>Why: </Text>
-                    {ex.explanation}
-                  </Text>
+                  <View style={styles.exampleRow}>
+                    <View style={styles.exampleTagWhy}>
+                      <Text style={styles.exampleTagTextWhy}>WHY</Text>
+                    </View>
+                    <Text style={styles.exampleCode}>{ex.explanation}</Text>
+                  </View>
                 )}
               </View>
             </View>

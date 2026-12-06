@@ -767,8 +767,8 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   const practiceText = visibleText(practiceHtml);
   assert.ok(practiceText.includes("EXAMPLE 01"));
   assert.ok(
-    practiceText.includes("Why:"),
-    "Practice drill EXAMPLE 01 should include a Why explanation line",
+    practiceText.includes("WHY"),
+    "Practice drill EXAMPLE 01 should include a WHY explanation row",
   );
   assert.ok(
     practiceText.indexOf("EXAMPLE 01") <
@@ -1988,4 +1988,58 @@ test("VisualLessonPanel renders HTTP & Security Inspector card with Live Trace s
   assert.ok(text.includes("IDOR is #1 on the OWASP API Security Top 10."));
   assert.ok(text.includes("LIVE TRACE"));
   assert.ok(text.includes("HTTP INSPECTOR"));
+});
+
+test("LessonProblemPanel renders Chapter Progress Ribbon, structured I/O example tags, and SQL Cheat Sheet header", () => {
+  const allLessons = mergeCurriculumLessons([]);
+  const sqlLessons = allLessons.filter((l) => l.track === "sql_databases");
+  const sqlMod1 = sqlLessons.find((l) => l.lesson_order === 1 && !l.is_recap);
+  assert.ok(sqlMod1);
+  const sqlEnrich = getLessonEnrichment(sqlMod1);
+
+  const cheatText = visibleText(
+    renderThemed(
+      React.createElement(LessonProblemPanel, {
+        selectedLesson: sqlMod1,
+        activeTrack: "sql_databases",
+        completedLessons: { [sqlMod1.id]: true },
+        activeTab: "problem",
+        onChangeActiveTab: () => {},
+        explainStyle: "cheatsheet",
+        onChangeExplainStyle: () => {},
+        lessonEnrichment: sqlEnrich,
+        onLoadGuidedSteps: () => {},
+        testResults: null,
+        isPremium: true,
+        onOpenPaywall: () => {},
+        trackLessons: sqlLessons,
+        onSelectLesson: () => {},
+      }),
+    ),
+  );
+  assert.ok(cheatText.includes("CH. I"));
+  assert.ok(cheatText.includes("1/5"));
+  assert.ok(cheatText.includes("SQL SYNTAX PATTERN"));
+
+  const missionText = visibleText(
+    renderThemed(
+      React.createElement(LessonProblemPanel, {
+        selectedLesson: sqlMod1,
+        activeTrack: "sql_databases",
+        completedLessons: {},
+        activeTab: "mission",
+        onChangeActiveTab: () => {},
+        explainStyle: "guide",
+        onChangeExplainStyle: () => {},
+        lessonEnrichment: sqlEnrich,
+        onLoadGuidedSteps: () => {},
+        testResults: null,
+        isPremium: true,
+        onOpenPaywall: () => {},
+        trackLessons: sqlLessons,
+      }),
+    ),
+  );
+  assert.ok(missionText.includes("INPUT"));
+  assert.ok(missionText.includes("OUTPUT"));
 });

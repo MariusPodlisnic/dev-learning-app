@@ -260,6 +260,7 @@ export default function StudioCodeEditor({
 
   const [readyPulse] = useState(() => new Animated.Value(0));
   const [execSweep] = useState(() => new Animated.Value(0));
+  const [testBannerPop] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -314,6 +315,9 @@ export default function StudioCodeEditor({
 
   const currentGenKey = `${testRunGeneration}:${activeSim?.runId ?? 0}`;
   const totalChecks = effectiveTestResults?.length ?? 0;
+  const passedChecksCount = effectiveTestResults
+    ? effectiveTestResults.filter((t) => t.passed).length
+    : 0;
   const effectiveRevealed =
     totalChecks === 0
       ? 0
@@ -321,6 +325,17 @@ export default function StudioCodeEditor({
         ? Math.min(totalChecks, cascadeState.revealed)
         : 1;
   const isCascading = totalChecks > 1 && effectiveRevealed < totalChecks;
+
+  useEffect(() => {
+    if (totalChecks === 0 || passedChecksCount === 0) return;
+    testBannerPop.setValue(0.975);
+    Animated.spring(testBannerPop, {
+      toValue: 1,
+      friction: 6,
+      tension: 210,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+  }, [currentGenKey, totalChecks, passedChecksCount, testBannerPop]);
 
   useEffect(() => {
     if (totalChecks <= 1 || effectiveRevealed >= totalChecks) return;
@@ -1523,12 +1538,13 @@ export default function StudioCodeEditor({
             )
           ) : effectiveTestResults ? (
             <View>
-              <View
+              <Animated.View
                 style={[
                   styles.testSummaryBanner,
                   allChecksPassed && !isCascading
                     ? styles.testSummarySuccess
                     : styles.testSummaryWarn,
+                  { transform: [{ scale: testBannerPop }] },
                 ]}
               >
                 <Text
@@ -1561,7 +1577,7 @@ export default function StudioCodeEditor({
                     ]}
                   />
                 </View>
-              </View>
+              </Animated.View>
 
               {activeStuckClue ? (
                 <View style={styles.stuckClueStrip}>
