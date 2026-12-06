@@ -12,6 +12,7 @@ export const TRACK_KEYS = [
   "python_basics",
   "algorithms",
   "system_design",
+  "sql_databases",
 ] as const;
 
 export const TRACK_PITCH_META: Record<
@@ -40,6 +41,12 @@ export const TRACK_PITCH_META: Record<
     badge: "SYSTEM SCALE",
     shortName: "System Design",
     hook: "Design fast caches, load balancers, queues & retries",
+  },
+  sql_databases: {
+    emoji: "🗄️",
+    badge: "DATA & SQL",
+    shortName: "SQL & Databases",
+    hook: "Write real SQL queries, joins, CTEs, window functions & indexes",
   },
 };
 

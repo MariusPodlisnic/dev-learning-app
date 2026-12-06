@@ -8,13 +8,14 @@ export type FlashcardTrackFilter =
   | "all"
   | "python_basics"
   | "algorithms"
-  | "system_design";
+  | "system_design"
+  | "sql_databases";
 
 export type FlashcardCategory = "CONCEPT CHECK" | "PITFALL ALERT";
 
 export interface FlashcardItem {
   id: string;
-  track: "python_basics" | "algorithms" | "system_design";
+  track: "python_basics" | "algorithms" | "system_design" | "sql_databases";
   lessonOrder: number;
   topic: string;
   category: FlashcardCategory;
@@ -77,10 +78,14 @@ export function getFlashcardCatalog(): readonly FlashcardItem[] {
 
   const titleByTrackOrder = buildLessonTitleLookup();
   const seenIds = new Set<string>();
-  const trackCount: Record<"python_basics" | "algorithms" | "system_design", number> = {
+  const trackCount: Record<
+    "python_basics" | "algorithms" | "system_design" | "sql_databases",
+    number
+  > = {
     python_basics: 0,
     algorithms: 0,
     system_design: 0,
+    sql_databases: 0,
   };
   const items: FlashcardItem[] = [];
 

@@ -32,7 +32,7 @@ export interface LessonEnrichment {
 }
 
 export interface EnrichedLessonData extends LessonEnrichment {
-  matchTrack: "python_basics" | "algorithms" | "system_design";
+  matchTrack: "python_basics" | "algorithms" | "system_design" | "sql_databases";
   matchOrder?: number;
   matchKeywords: string[];
 }

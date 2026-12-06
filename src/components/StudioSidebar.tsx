@@ -34,7 +34,7 @@ import {
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
 const TRACK_SIDEBAR_META: Record<
-  "python_basics" | "algorithms" | "system_design",
+  "python_basics" | "algorithms" | "system_design" | "sql_databases",
   { emoji: string; hook: string }
 > = {
   python_basics: {
@@ -48,6 +48,10 @@ const TRACK_SIDEBAR_META: Record<
   system_design: {
     emoji: "🏗️",
     hook: "Caching, queues & scale",
+  },
+  sql_databases: {
+    emoji: "🗄️",
+    hook: "Queries, joins & windows",
   },
 };
 
@@ -149,7 +153,7 @@ function SidebarTrackButton({
   onPress,
   styles,
 }: {
-  trackKey: "python_basics" | "algorithms" | "system_design";
+  trackKey: "python_basics" | "algorithms" | "system_design" | "sql_databases";
   isSelected: boolean;
   isTrackLocked: boolean;
   onPress: () => void;
@@ -435,7 +439,14 @@ export default function StudioSidebar({
         </SidebarInteractiveBox>
 
         <Text style={styles.sectionTitle}>SWITCH TRACK</Text>
-        {(["python_basics", "algorithms", "system_design"] as const).map(
+        {(
+          [
+            "python_basics",
+            "algorithms",
+            "system_design",
+            "sql_databases",
+          ] as const
+        ).map(
           (tKey) => {
             const meta = TrackThemes[tKey];
             const isSelected = activeTrack === tKey;

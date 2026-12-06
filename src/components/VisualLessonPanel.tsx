@@ -296,6 +296,134 @@ export default function VisualLessonPanel({
       </View>
     ) : null;
 
+  if (
+    type === "sql_schema" &&
+    data &&
+    typeof data === "object" &&
+    Array.isArray(data.tables)
+  ) {
+    const tables: {
+      name: string;
+      columns: { name: string; type: string; key?: string }[];
+      sampleRows?: unknown[][];
+    }[] = data.tables;
+    return (
+      <View style={{ gap: 14 }}>
+        <View style={styles.runtimeCard}>
+          <View style={styles.runtimeHeader}>
+            <Text style={styles.runtimeTitle}>🗄️ LIVE SQLITE TABLE SCHEMA</Text>
+            <Text style={styles.runtimeSummary}>
+              {tables.length} {tables.length === 1 ? "TABLE" : "TABLES"} · RUN SQL TO QUERY
+            </Text>
+          </View>
+          <View style={{ gap: 12 }}>
+            {tables.map((tbl) => (
+              <View
+                key={tbl.name}
+                style={{
+                  borderWidth: 1.5,
+                  borderColor: "rgba(56, 189, 248, 0.45)",
+                  borderRadius: 10,
+                  padding: 10,
+                  gap: 8,
+                  backgroundColor: "rgba(15, 23, 42, 0.35)",
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MonoFont,
+                    fontSize: 13,
+                    fontWeight: "900",
+                    color: "#38BDF8",
+                  }}
+                >
+                  TABLE {tbl.name}
+                </Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  {tbl.columns.map((col) => (
+                    <View
+                      key={col.name}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: 6,
+                        backgroundColor: "rgba(56, 189, 248, 0.14)",
+                        borderWidth: 1,
+                        borderColor: "rgba(56, 189, 248, 0.32)",
+                      }}
+                    >
+                      {col.key ? (
+                        <Text
+                          style={{
+                            fontFamily: MonoFont,
+                            fontSize: 9,
+                            fontWeight: "900",
+                            color: StudioColors.yellow,
+                          }}
+                        >
+                          {col.key}
+                        </Text>
+                      ) : null}
+                      <Text
+                        style={{
+                          fontFamily: MonoFont,
+                          fontSize: 11,
+                          fontWeight: "800",
+                          color: "#F4F0E6",
+                        }}
+                      >
+                        {col.name}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: MonoFont,
+                          fontSize: 10,
+                          color: "#94A3B8",
+                        }}
+                      >
+                        {col.type}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                {Array.isArray(tbl.sampleRows) && tbl.sampleRows.length > 0 ? (
+                  <View style={{ gap: 4, marginTop: 2 }}>
+                    <Text
+                      style={{
+                        fontFamily: MonoFont,
+                        fontSize: 10,
+                        fontWeight: "800",
+                        color: "#94A3B8",
+                      }}
+                    >
+                      SAMPLE ROWS ({tbl.sampleRows.length}):
+                    </Text>
+                    {tbl.sampleRows.slice(0, 5).map((row, rIdx) => (
+                      <Text
+                        key={rIdx}
+                        style={{
+                          fontFamily: MonoFont,
+                          fontSize: 11,
+                          color: "#E2E8F0",
+                        }}
+                      >
+                        ({row.map((v) => (v === null ? "NULL" : JSON.stringify(v))).join(", ")})
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        </View>
+        {runtimeTraceCard}
+      </View>
+    );
+  }
+
   if (visualMode === "bigo" && isAlgorithms && lesson) {
     return (
       <View>

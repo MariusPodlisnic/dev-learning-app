@@ -7,6 +7,9 @@ import { CHAPTER_RECAP_LESSONS } from "./curriculumData/chapterRecapLessons";
 import { PYTHON_BASICS_ENRICHMENTS } from "./curriculumData/pythonBasicsEnrichments";
 import { PYTHON_BASICS_EXPANSION_LESSONS } from "./curriculumData/pythonBasicsLessons";
 import { PYTHON_BASICS_PRACTICE_DRILLS } from "./curriculumData/pythonBasicsPracticeDrills";
+import { SQL_ENRICHMENTS } from "./curriculumData/sqlEnrichments";
+import { SQL_EXPANSION_LESSONS } from "./curriculumData/sqlLessons";
+import { SQL_PRACTICE_DRILLS } from "./curriculumData/sqlPracticeDrills";
 import { SYSTEM_DESIGN_ENRICHMENTS } from "./curriculumData/systemDesignEnrichments";
 import { SYSTEM_DESIGN_EXPANSION_LESSONS } from "./curriculumData/systemDesignLessons";
 import { SYSTEM_DESIGN_PRACTICE_DRILLS } from "./curriculumData/systemDesignPracticeDrills";
@@ -28,6 +31,7 @@ export const LESSON_ENRICHMENTS: EnrichedLessonData[] = [
   ...PYTHON_BASICS_ENRICHMENTS,
   ...ALGORITHMS_ENRICHMENTS,
   ...SYSTEM_DESIGN_ENRICHMENTS,
+  ...SQL_ENRICHMENTS,
   ...CHAPTER_RECAP_ENRICHMENTS,
 ];
 
@@ -35,16 +39,25 @@ export const EXPANSION_LESSONS = [
   ...PYTHON_BASICS_EXPANSION_LESSONS,
   ...ALGORITHMS_EXPANSION_LESSONS,
   ...SYSTEM_DESIGN_EXPANSION_LESSONS,
+  ...SQL_EXPANSION_LESSONS,
   ...CHAPTER_RECAP_LESSONS,
 ];
 
 function attachDefaultPitfallAndGuided(
   item: LessonEnrichment,
-  track: "python_basics" | "algorithms" | "system_design",
+  track: "python_basics" | "algorithms" | "system_design" | "sql_databases",
   initialCode?: string,
 ): LessonEnrichment {
   const defaultPitfall: CommonPitfall =
-    track === "algorithms"
+    track === "sql_databases"
+      ? {
+          title: "Using '= NULL' instead of 'IS NULL' or putting aggregates in WHERE",
+          wrongCode: "WHERE deleted_at = NULL AND COUNT(*) > 1",
+          rightCode: "WHERE deleted_at IS NULL GROUP BY id HAVING COUNT(*) > 1",
+          explanation:
+            "SQL tests NULL with `IS NULL` / `IS NOT NULL` and filters aggregates after `GROUP BY` using `HAVING`.",
+        }
+      : track === "algorithms"
       ? {
           title: "Returning inside the loop on the first step by mistake",
           wrongCode:
@@ -72,12 +85,13 @@ function attachDefaultPitfallAndGuided(
           };
 
   const cleanStarter = (initialCode || "").replace(/\\n/g, "\n").trim();
+  const commentPrefix = track === "sql_databases" ? "--" : "#";
   const defaultGuided =
     item.guidedCode ||
     (cleanStarter
-      ? `${cleanStarter}\n\n# 💡 HELPFUL EXAMPLE:\n${item.cheatSheet
+      ? `${cleanStarter}\n\n${commentPrefix} 💡 HELPFUL EXAMPLE:\n${item.cheatSheet
           .split("\n")
-          .map((l) => (l.startsWith("#") ? l : `#   ${l}`))
+          .map((l) => (l.startsWith(commentPrefix) ? l : `${commentPrefix}   ${l}`))
           .join("\n")}`
       : item.cheatSheet);
 
@@ -98,7 +112,8 @@ export function getLessonEnrichment(lesson: {
   const track = (lesson.track || "python_basics") as
     | "python_basics"
     | "algorithms"
-    | "system_design";
+    | "system_design"
+    | "sql_databases";
 
   if (lesson.lesson_order !== undefined) {
     const byOrder = LESSON_ENRICHMENTS.find(
@@ -438,6 +453,7 @@ export function mergeCurriculumLessons<
     python_basics: PYTHON_BASICS_PRACTICE_DRILLS,
     algorithms: ALGORITHMS_PRACTICE_DRILLS,
     system_design: SYSTEM_DESIGN_PRACTICE_DRILLS,
+    sql_databases: SQL_PRACTICE_DRILLS,
   };
 
   for (let i = 0; i < merged.length; i++) {

@@ -90,6 +90,8 @@ const sysMod = loadTsModule(path.join(DATA_DIR, "systemDesignLessons.ts"));
 const sysDrillsMod = loadTsModule(
   path.join(DATA_DIR, "systemDesignPracticeDrills.ts"),
 );
+const sqlMod = loadTsModule(path.join(DATA_DIR, "sqlLessons.ts"));
+const sqlDrillsMod = loadTsModule(path.join(DATA_DIR, "sqlPracticeDrills.ts"));
 const recapMod = loadTsModule(path.join(DATA_DIR, "chapterRecapLessons.ts"));
 
 const pyLessons = (pyMod.PYTHON_BASICS_EXPANSION_LESSONS || []).map((l) => ({
@@ -117,6 +119,15 @@ const sysLessons = (sysMod.SYSTEM_DESIGN_EXPANSION_LESSONS || []).map((l) => ({
     [],
 }));
 
+const sqlLessons = (sqlMod.SQL_EXPANSION_LESSONS || []).map((l) => ({
+  ...l,
+  slug: l.id,
+  practice_challenges:
+    l.practiceChallenges ||
+    (sqlDrillsMod.SQL_PRACTICE_DRILLS || {})[l.lesson_order] ||
+    [],
+}));
+
 const recapLessons = (recapMod.CHAPTER_RECAP_LESSONS || []).map((l) => ({
   ...l,
   slug: l.id,
@@ -127,6 +138,7 @@ const allExportedLessons = [
   ...pyLessons,
   ...algLessons,
   ...sysLessons,
+  ...sqlLessons,
   ...recapLessons,
 ];
 
@@ -371,5 +383,5 @@ ON CONFLICT (slug) DO UPDATE SET
 
 fs.writeFileSync(OUT_FILE, sqlOutput, "utf8");
 console.log(
-  `Generated ${path.relative(ROOT_DIR, OUT_FILE)} with ${allExportedLessons.length} curriculum modules (${pyLessons.length} python_basics, ${algLessons.length} algorithms, ${sysLessons.length} system_design, ${recapLessons.length} chapter_recaps).`,
+  `Generated ${path.relative(ROOT_DIR, OUT_FILE)} with ${allExportedLessons.length} curriculum modules (${pyLessons.length} python_basics, ${algLessons.length} algorithms, ${sysLessons.length} system_design, ${sqlLessons.length} sql_databases, ${recapLessons.length} chapter_recaps).`,
 );

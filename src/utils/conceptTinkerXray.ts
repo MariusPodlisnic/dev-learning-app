@@ -88,6 +88,96 @@ interface XrayCatalogRule extends XrayTokenDoc {
 
 const XRAY_CATALOG: readonly XrayCatalogRule[] = [
   {
+    id: "sql_select_from",
+    tokenLabel: "SELECT ... FROM",
+    category: "SQL QUERY",
+    whatItDoes:
+      "Chooses which table(s) to read (`FROM`) and projects the exact output columns or expressions (`SELECT`).",
+    whatBreaksWithoutIt:
+      "Selecting extra columns or using `SELECT *` when tests expect specific columns causes row-shape mismatches.",
+    test: (c) => /\bSELECT\b[\s\S]+\bFROM\b/i.test(c),
+  },
+  {
+    id: "sql_where",
+    tokenLabel: "WHERE",
+    category: "ROW FILTER",
+    whatItDoes:
+      "Filters individual rows BEFORE any grouping, aggregation, or sorting takes place.",
+    whatBreaksWithoutIt:
+      "Putting aggregate functions like `COUNT(*)` inside `WHERE` throws an error — filter groups with `HAVING` instead.",
+    test: (c) => /\bWHERE\b/i.test(c) && /\bSELECT\b/i.test(c),
+  },
+  {
+    id: "sql_group_having",
+    tokenLabel: "GROUP BY / HAVING",
+    category: "AGGREGATION",
+    whatItDoes:
+      "`GROUP BY` collapses matching rows into summary buckets, and `HAVING` filters those buckets after aggregation.",
+    whatBreaksWithoutIt:
+      "Selecting a non-aggregated column without listing it in `GROUP BY` produces arbitrary values or fails in strict SQL.",
+    test: (c) => /\bGROUP\s+BY\b/i.test(c) || /\bHAVING\b/i.test(c),
+  },
+  {
+    id: "sql_join_on",
+    tokenLabel: "JOIN ... ON",
+    category: "RELATIONAL JOIN",
+    whatItDoes:
+      "Combines rows across two tables wherever the `ON` key matches (`LEFT JOIN` keeps unmatched left-side rows as `NULL`).",
+    whatBreaksWithoutIt:
+      "Omitting `ON` creates a Cartesian cross-join multiplying every row by every other row!",
+    test: (c) => /\bJOIN\b/i.test(c) && /\bON\b/i.test(c),
+  },
+  {
+    id: "sql_coalesce_null",
+    tokenLabel: "IS NULL / COALESCE",
+    category: "NULL SAFETY",
+    whatItDoes:
+      "`IS NULL` safely tests missing values, while `COALESCE(a, fallback)` replaces `NULL` with a clean default.",
+    whatBreaksWithoutIt:
+      "Writing `= NULL` never matches anything in SQL because `NULL = NULL` evaluates to UNKNOWN, not TRUE!",
+    test: (c) => /\bIS\s+(?:NOT\s+)?NULL\b/i.test(c) || /\bCOALESCE\s*\(/i.test(c),
+  },
+  {
+    id: "sql_case_when",
+    tokenLabel: "CASE WHEN ... END",
+    category: "CONDITIONAL",
+    whatItDoes:
+      "Evaluates conditional branches per row like `if/elif/else`, perfect for tier labels and conditional `SUM(CASE WHEN ...)` pivots.",
+    whatBreaksWithoutIt:
+      "Forgetting `END` throws a syntax error, and omitting `ELSE` defaults unmatched rows to `NULL`.",
+    test: (c) => /\bCASE\b[\s\S]+\bWHEN\b/i.test(c),
+  },
+  {
+    id: "sql_cte_with",
+    tokenLabel: "WITH ... AS ( )",
+    category: "CTE PIPELINE",
+    whatItDoes:
+      "Defines a clean named temporary result table (`Common Table Expression`) so complex multi-step queries stay readable.",
+    whatBreaksWithoutIt:
+      "Nesting deep subqueries inside `FROM (...)` makes filtering window functions messy and hard to debug.",
+    test: (c) => /\bWITH\s+[A-Za-z_][A-Za-z0-9_]*\s+AS\s*\(/i.test(c),
+  },
+  {
+    id: "sql_window_over",
+    tokenLabel: "OVER (PARTITION BY)",
+    category: "WINDOW FN",
+    whatItDoes:
+      "Computes rankings (`ROW_NUMBER`, `RANK`), running totals (`SUM`), or neighbor lookups (`LAG`/`LEAD`) without collapsing rows.",
+    whatBreaksWithoutIt:
+      "Using `GROUP BY` collapses rows into 1 per group; `OVER (...)` keeps every individual row intact!",
+    test: (c) => /\bOVER\s*\(/i.test(c),
+  },
+  {
+    id: "sql_index_explain",
+    tokenLabel: "CREATE INDEX / EXPLAIN",
+    category: "QUERY PLAN",
+    whatItDoes:
+      "Builds a sorted B-Tree lookup structure so SQLite switches from slow `SCAN` (O(n)) to fast `SEARCH USING INDEX` (O(log n)).",
+    whatBreaksWithoutIt:
+      "Without a matching leftmost index prefix on `WHERE`/`ORDER BY` columns, queries scan every row on disk.",
+    test: (c) => /\bCREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(c) || /\bEXPLAIN\s+QUERY\s+PLAN\b/i.test(c),
+  },
+  {
     id: "def",
     tokenLabel: "def ...():",
     category: "FUNCTION",

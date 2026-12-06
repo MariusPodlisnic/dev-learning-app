@@ -3,7 +3,11 @@ import { StudioColors } from "../constants/theme";
 import type { Lesson } from "../types/lesson";
 import { readLocalJson, writeLocalJson } from "./storage";
 
-export type CodexTrackId = "python_basics" | "algorithms" | "system_design";
+export type CodexTrackId =
+  | "python_basics"
+  | "algorithms"
+  | "system_design"
+  | "sql_databases";
 export type CodexFilterTab = "all" | CodexTrackId | "pinned";
 
 export const STORAGE_CODEX_PINS_KEY = "devlearn_codex_pins_v1";
@@ -666,6 +670,117 @@ def top_paid_customers(con: sqlite3.Connection, min_cents: int):
     pitfallWarning:
       "A 1-element parameter tuple in Python requires a trailing comma: con.execute(sql, (email,)), NOT (email).",
     keywords: ["sql", "sqlite3", "select", "where", "join", "group by", "injection"],
+  },
+
+  // ── SQL & DATABASES (4 ENTRIES: CH I..IV) ──
+  {
+    id: "sql-ch1-query-foundations",
+    track: "sql_databases",
+    chapterId: 1,
+    chapterRoman: "I",
+    constellationName: "QUERY",
+    title: "SELECT, Filtering, NULL Safety & Pagination",
+    badge: "SQL CH. I · FOUNDATIONS",
+    complexityLabel: "O(n log n) Sort",
+    accent: "#38BDF8",
+    summary:
+      "Project exact columns, filter rows cleanly with IN / BETWEEN / LIKE / IS NULL, coalesce missing values, and paginate deterministically with LIMIT & OFFSET.",
+    codeSnippet: `SELECT id,
+       COALESCE(nickname, 'Anonymous') AS display_name,
+       xp
+FROM players
+WHERE deleted_at IS NULL
+  AND region IN ('US', 'EU')
+  AND handle LIKE 'dev_%'
+ORDER BY xp DESC, id ASC
+LIMIT 10 OFFSET 0;`,
+    keyInvariant:
+      "Always pair LIMIT/OFFSET with a deterministic tie-breaker in ORDER BY and test NULLs with IS NULL (never = NULL).",
+    pitfallWarning:
+      "Writing `WHERE col = NULL` always evaluates to UNKNOWN and returns 0 rows!",
+    keywords: ["sql", "select", "where", "order by", "limit", "offset", "null", "coalesce", "like"],
+  },
+  {
+    id: "sql-ch2-aggregatio-grouping",
+    track: "sql_databases",
+    chapterId: 2,
+    chapterRoman: "II",
+    constellationName: "AGGREGATIO",
+    title: "GROUP BY, HAVING & CASE WHEN Pivots",
+    badge: "SQL CH. II · ANALYTICS",
+    complexityLabel: "O(n) Single Pass",
+    accent: StudioColors.yellow,
+    summary:
+      "Roll up raw events into KPI buckets using GROUP BY, filter aggregated totals with HAVING, and compute conditional multi-column pivots with SUM(CASE WHEN ...).",
+    codeSnippet: `SELECT channel,
+       COUNT(*) AS total_orders,
+       SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_rev
+FROM checkout_events
+WHERE is_test = 0
+GROUP BY channel
+HAVING COUNT(*) >= 2 AND paid_rev >= 100
+ORDER BY paid_rev DESC, channel ASC;`,
+    keyInvariant:
+      "WHERE filters individual rows BEFORE grouping; HAVING filters entire summary buckets AFTER aggregation.",
+    pitfallWarning:
+      "Never use `COUNT(CASE WHEN cond THEN 1 ELSE 0 END)` — COUNT counts `0` as non-NULL! Use `SUM(...)` instead.",
+    keywords: ["sql", "group by", "having", "count", "sum", "avg", "case when", "pivot"],
+  },
+  {
+    id: "sql-ch3-nexus-joins",
+    track: "sql_databases",
+    chapterId: 3,
+    chapterRoman: "III",
+    constellationName: "NEXUS",
+    title: "INNER, LEFT Anti-Joins, Self-Joins & EXISTS",
+    badge: "SQL CH. III · JOINS",
+    complexityLabel: "O(n + m) Hash/Index",
+    accent: StudioColors.mint,
+    summary:
+      "Link normalized tables across foreign keys, preserve zero-match rows with ON-filtered LEFT JOINs + COALESCE, self-join hierarchies, and test existence without duplicating rows.",
+    codeSnippet: `SELECT c.name,
+       COUNT(o.id) AS paid_orders,
+       COALESCE(SUM(o.total), 0) AS paid_spend
+FROM customers c
+LEFT JOIN orders o
+  ON o.customer_id = c.id AND o.status = 'paid'
+GROUP BY c.id, c.name
+ORDER BY paid_spend DESC, c.name ASC;`,
+    keyInvariant:
+      "Keep right-table match filters inside the LEFT JOIN `ON` clause so unmatched left rows stay NULL-padded instead of getting dropped by `WHERE`.",
+    pitfallWarning:
+      "`COUNT(*)` after a LEFT JOIN counts unmatched NULL rows as 1 — always use `COUNT(right.id)`!",
+    keywords: ["sql", "join", "inner join", "left join", "anti-join", "self-join", "exists", "subquery"],
+  },
+  {
+    id: "sql-ch4-fenestra-windows",
+    track: "sql_databases",
+    chapterId: 4,
+    chapterRoman: "IV",
+    constellationName: "FENESTRA",
+    title: "CTEs, Window Ranking, Running Totals & B-Tree Indexes",
+    badge: "SQL CH. IV · ADVANCED",
+    complexityLabel: "O(log n) Index Seek",
+    accent: StudioColors.pink,
+    summary:
+      "Stage multi-step queries in WITH CTEs, compute Top-N per group via ROW_NUMBER() OVER (PARTITION BY ...), track running sums & LAG deltas, and eliminate full table scans with composite Equality->Range indexes.",
+    codeSnippet: `WITH ranked AS (
+    SELECT department, employee, salary,
+           ROW_NUMBER() OVER (
+               PARTITION BY department
+               ORDER BY salary DESC, employee ASC
+           ) AS rnk
+    FROM salaries
+)
+SELECT department, employee, salary, rnk
+FROM ranked
+WHERE rnk <= 2
+ORDER BY department ASC, rnk ASC;`,
+    keyInvariant:
+      "Compute window functions inside a WITH CTE first, then filter (`WHERE rnk <= 2`) in the outer SELECT; design composite indexes with equality columns before range/ORDER BY columns.",
+    pitfallWarning:
+      "You cannot filter `ROW_NUMBER()` directly inside `WHERE` because SQL evaluates `WHERE` before window functions.",
+    keywords: ["sql", "cte", "with", "window", "row_number", "rank", "lag", "index", "explain"],
   },
 ] as const;
 

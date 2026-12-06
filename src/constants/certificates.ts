@@ -259,6 +259,44 @@ export const TRACK_CHAPTERS: Record<string, ChapterTierMeta[]> = {
       maxOrder: 28,
     },
   ],
+  sql_databases: [
+    {
+      id: 1,
+      roman: "I",
+      title: "SQL Query Foundations",
+      subtitle:
+        "SELECT, WHERE, ORDER BY, pagination, pattern matching, and NULL safety",
+      minOrder: 1,
+      maxOrder: 4,
+    },
+    {
+      id: 2,
+      roman: "II",
+      title: "Grouping & Analytics",
+      subtitle:
+        "Aggregates, GROUP BY rollups, HAVING group filters, and CASE WHEN pivots",
+      minOrder: 5,
+      maxOrder: 8,
+    },
+    {
+      id: 3,
+      roman: "III",
+      title: "Relational Joins & Subqueries",
+      subtitle:
+        "INNER & LEFT joins, anti-joins, 3-way & self-joins, and EXISTS subqueries",
+      minOrder: 9,
+      maxOrder: 12,
+    },
+    {
+      id: 4,
+      roman: "IV",
+      title: "CTEs, Window Functions & Indexes",
+      subtitle:
+        "WITH pipelines, ROW_NUMBER/RANK, running sums, LAG deltas, and B-Tree query plans",
+      minOrder: 13,
+      maxOrder: 16,
+    },
+  ],
 };
 
 export interface CertificateData {
@@ -378,7 +416,12 @@ export function getUnlockedCertificates(options: {
   userEmail?: string;
 }): CertificateData[] {
   const results: CertificateData[] = [];
-  const trackOrder = ["python_basics", "algorithms", "system_design"];
+  const trackOrder = [
+    "python_basics",
+    "algorithms",
+    "system_design",
+    "sql_databases",
+  ];
 
   for (const trackKey of trackOrder) {
     const tLessons = options.lessons.filter((l) => l.track === trackKey);

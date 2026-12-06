@@ -170,12 +170,16 @@ export default function ConstellationCodexModal({
   const sysCount = allResolved.filter(
     (r) => r.entry.track === "system_design",
   ).length;
+  const sqlCount = allResolved.filter(
+    (r) => r.entry.track === "sql_databases",
+  ).length;
 
   const tabs: { id: CodexFilterTab; label: string }[] = [
     { id: "all", label: `✦ ALL (${allResolved.length})` },
     { id: "python_basics", label: `🐍 PYTHON (${pyCount})` },
     { id: "algorithms", label: `⚡ ALGORITHMS (${algoCount})` },
     { id: "system_design", label: `🏛 ARCHITECTURE (${sysCount})` },
+    { id: "sql_databases", label: `🗄️ SQL (${sqlCount})` },
     { id: "pinned", label: `★ PINNED (${pinnedIds.length})` },
   ];
 

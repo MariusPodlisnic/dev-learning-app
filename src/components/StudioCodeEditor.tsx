@@ -47,8 +47,9 @@ import {
   toggleLineComment,
   translatePythonError,
 } from "../utils/editorHelpers";
+import { isSqlLesson, translateSqlError } from "../utils/sqlRunner";
 import { findUnfilledScaffoldLines } from "../utils/scaffolding";
-import { renderHighlightedPython } from "./FormattedText";
+import { renderHighlightedPython, renderHighlightedSql } from "./FormattedText";
 import { getStudioCodeEditorStyles } from "./studioCodeEditorStyles";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -381,17 +382,31 @@ export default function StudioCodeEditor({
     }));
   }
 
+  const isSqlMode = isSqlLesson(selectedLesson);
   const totalLines = (code || "").split("\n").length;
   const lineCount = Math.max(totalLines, 11);
   const unfilledScaffoldLines = useMemo(
     () => findUnfilledScaffoldLines(code || ""),
     [code],
   );
-  const highlightedCode = useMemo(() => renderHighlightedPython(code), [code]);
-  const beginnerHint = useMemo(
-    () => translatePythonError(output, totalLines),
-    [output, totalLines],
+  const highlightedCode = useMemo(
+    () => (isSqlMode ? renderHighlightedSql(code) : renderHighlightedPython(code)),
+    [code, isSqlMode],
   );
+  const beginnerHint = useMemo(() => {
+    if (isSqlMode) {
+      const sqlDiag = translateSqlError(output);
+      if (sqlDiag) {
+        return {
+          badge: "SQL COACH",
+          lineNumber: null as number | null,
+          whatHappened: sqlDiag.title,
+          howToFix: sqlDiag.tip,
+        };
+      }
+    }
+    return translatePythonError(output, totalLines);
+  }, [isSqlMode, output, totalLines]);
   const safeCursor = Math.min(Math.max(0, cursorPos), (code || "").length);
   const linesBeforeCursor = (code || "").slice(0, safeCursor).split("\n");
   const activeLine = linesBeforeCursor.length;
@@ -658,8 +673,12 @@ export default function StudioCodeEditor({
             />
           </View>
           <View style={styles.ideTitleGroup}>
-            <Text style={styles.ideTitleText}>solution.py</Text>
-            <Text style={styles.ideMetaPill}>PY 3.11</Text>
+            <Text style={styles.ideTitleText}>
+              {isSqlMode ? "query.sql" : "solution.py"}
+            </Text>
+            <Text style={styles.ideMetaPill}>
+              {isSqlMode ? "SQLITE" : "PY 3.11"}
+            </Text>
             {hasSavedDraft && (
               <View style={styles.savedDraftPill}>
                 <Text style={styles.savedDraftPillText}>DRAFT SAVED</Text>
@@ -862,18 +881,32 @@ export default function StudioCodeEditor({
         {showSymbolBar && (
         <View style={styles.symbolBar}>
           <Text style={styles.quickInsertLabel}>INSERT</Text>
-          {[
-            { label: "⇥ Tab", val: "    " },
-            { label: "⇤ Outdent", action: "outdent" as const },
-            { label: "# Comment", action: "comment" as const },
-            { label: "print()", val: "print()" },
-            { label: '""', val: '""' },
-            { label: 'f""', val: 'f""' },
-            { label: "[]", val: "[]" },
-            { label: ":", val: ":" },
-            { label: "=", val: " = " },
-            { label: "return", val: "return " },
-          ].map((item) => {
+          {(isSqlMode
+            ? [
+                { label: "SELECT", val: "SELECT " },
+                { label: "FROM", val: "FROM " },
+                { label: "WHERE", val: "WHERE " },
+                { label: "JOIN", val: "JOIN " },
+                { label: "GROUP BY", val: "GROUP BY " },
+                { label: "HAVING", val: "HAVING " },
+                { label: "ORDER BY", val: "ORDER BY " },
+                { label: "OVER ()", val: "OVER ()" },
+                { label: "--", val: "-- " },
+                { label: "''", val: "''" },
+              ]
+            : [
+                { label: "⇥ Tab", val: "    " },
+                { label: "⇤ Outdent", action: "outdent" as const },
+                { label: "# Comment", action: "comment" as const },
+                { label: "print()", val: "print()" },
+                { label: '""', val: '""' },
+                { label: 'f""', val: 'f""' },
+                { label: "[]", val: "[]" },
+                { label: ":", val: ":" },
+                { label: "=", val: " = " },
+                { label: "return", val: "return " },
+              ]
+          ).map((item) => {
             const isChipHovered = hoveredChip === item.label;
             return (
               <Pressable
@@ -1175,7 +1208,9 @@ export default function StudioCodeEditor({
             isExecuting && styles.disabledButton,
           ]}
         >
-          <Text style={styles.secondaryRunBtnText}>▶ TEST RUN</Text>
+          <Text style={styles.secondaryRunBtnText}>
+            {isSqlMode ? "▶ RUN SQL" : "▶ TEST RUN"}
+          </Text>
           {Platform.OS === "web" && (
             <View style={styles.shortcutBadgeDark}>
               <Text style={styles.shortcutBadgeDarkText}>⌘↵</Text>
@@ -1183,7 +1218,7 @@ export default function StudioCodeEditor({
           )}
         </HoverLiftButton>
 
-        {onTraceCode && (
+        {onTraceCode && !isSqlMode && (
           <HoverLiftButton
             disabled={isExecuting || isTracing}
             onPress={onTraceCode}
@@ -1210,7 +1245,13 @@ export default function StudioCodeEditor({
           ]}
         >
           <Text style={styles.runButtonText}>
-            {isExecuting ? "CHECKING CODE..." : "SUBMIT CODE (+50 XP)"}
+            {isExecuting
+              ? isSqlMode
+                ? "CHECKING SQL..."
+                : "CHECKING CODE..."
+              : isSqlMode
+                ? "SUBMIT QUERY (+50 XP)"
+                : "SUBMIT CODE (+50 XP)"}
           </Text>
           {!isExecuting && Platform.OS === "web" && (
             <View style={styles.shortcutBadgeLight}>

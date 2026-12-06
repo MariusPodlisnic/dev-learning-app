@@ -506,6 +506,19 @@ export const TrackThemes: Record<
     accentBorder: '#111111',
     stickerBg: '#6EE7B7',
   },
+  sql_databases: {
+    key: 'sql_databases',
+    label: 'SQL & Databases',
+    shortLabel: 'SQL',
+    subtitle: 'Queries, joins, CTEs, window functions & index tuning',
+    tag: '04',
+    icon: 'SQL',
+    isPro: true,
+    accent: '#38BDF8',
+    accentSoft: '#38BDF8',
+    accentBorder: '#111111',
+    stickerBg: '#38BDF8',
+  },
 };
 
 export const Fonts = Platform.select({

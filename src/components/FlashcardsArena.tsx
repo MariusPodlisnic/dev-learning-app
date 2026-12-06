@@ -78,6 +78,13 @@ const TRACK_FILTER_OPTIONS: readonly {
     isProTrack: true,
   },
   {
+    id: "sql_databases",
+    label: "SQL & DATABASES",
+    shortLabel: "SQL",
+    accent: "#38BDF8",
+    isProTrack: true,
+  },
+  {
     id: "all",
     label: "MIXED DECK",
     shortLabel: "MIXED",

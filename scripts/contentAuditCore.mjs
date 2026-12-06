@@ -2,7 +2,12 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { loadTsModule } from "../tests/helpers/loadTs.mjs";
 
-const VALID_TRACKS = new Set(["python_basics", "algorithms", "system_design"]);
+const VALID_TRACKS = new Set([
+  "python_basics",
+  "algorithms",
+  "system_design",
+  "sql_databases",
+]);
 const VALID_DIFFICULTIES = new Set(["Easy", "Medium", "Hard"]);
 
 export function resolvePythonBinary() {
@@ -94,13 +99,19 @@ print(json.dumps(out))
   return JSON.parse(proc.stdout);
 }
 
-function validateMinimalStarterStub(id, initialCode, errors) {
+function validateMinimalStarterStub(id, initialCode, errors, isSql = false) {
   if (!initialCode?.trim()) {
     errors.push(`${id}: missing initial_code`);
     return;
   }
   for (const line of initialCode.split("\n")) {
     const t = line.trim();
+    if (isSql) {
+      if (t !== "" && !t.startsWith("--")) {
+        errors.push(`${id}: SQL initial_code has extra non-comment line: ${line}`);
+      }
+      continue;
+    }
     if (
       t !== "" &&
       !t.startsWith("def ") &&
@@ -110,6 +121,12 @@ function validateMinimalStarterStub(id, initialCode, errors) {
       errors.push(`${id}: initial_code has extra non-stub line: ${line}`);
     }
   }
+}
+
+function wrapLessonExecution(code, hiddenTests, isSql) {
+  return isSql
+    ? `__devy_sql__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`
+    : `${code}\n${hiddenTests}`;
 }
 
 export function auditCurriculumAndSolutions() {
@@ -124,6 +141,9 @@ export function auditCurriculumAndSolutions() {
   );
   const { SYSTEM_DESIGN_PRACTICE_DRILLS } = loadTsModule(
     "src/constants/curriculumData/systemDesignPracticeDrills.ts",
+  );
+  const { SQL_PRACTICE_DRILLS } = loadTsModule(
+    "src/constants/curriculumData/sqlPracticeDrills.ts",
   );
 
   const errors = [];
@@ -141,15 +161,16 @@ export function auditCurriculumAndSolutions() {
     }
     seenIds.add(lesson.id);
 
+    const isSql = lesson.track === "sql_databases";
     if (!lesson.title?.trim()) errors.push(`${lesson.id}: missing title`);
     if (!lesson.assignment?.trim()) errors.push(`${lesson.id}: missing assignment`);
     if (!lesson.hidden_tests?.trim()) errors.push(`${lesson.id}: missing hidden_tests`);
 
-    validateMinimalStarterStub(lesson.id, lesson.initial_code, errors);
+    validateMinimalStarterStub(lesson.id, lesson.initial_code, errors, isSql);
     if (lesson.initial_code?.trim() && lesson.hidden_tests?.trim()) {
       starterPayloads.push({
         id: lesson.id,
-        code: `${lesson.initial_code}\n${lesson.hidden_tests}`,
+        code: wrapLessonExecution(lesson.initial_code, lesson.hidden_tests, isSql),
         harness: lesson.hidden_tests,
       });
     }
@@ -166,11 +187,11 @@ export function auditCurriculumAndSolutions() {
       if (!drill.hidden_tests?.trim()) {
         errors.push(`${drill.id}: missing hidden_tests`);
       }
-      validateMinimalStarterStub(drill.id, drill.initial_code, errors);
+      validateMinimalStarterStub(drill.id, drill.initial_code, errors, isSql);
       if (drill.initial_code?.trim() && drill.hidden_tests?.trim()) {
         starterPayloads.push({
           id: drill.id,
-          code: `${drill.initial_code}\n${drill.hidden_tests}`,
+          code: wrapLessonExecution(drill.initial_code, drill.hidden_tests, isSql),
           harness: drill.hidden_tests,
         });
       }
@@ -181,19 +202,21 @@ export function auditCurriculumAndSolutions() {
     ...Object.values(PYTHON_BASICS_PRACTICE_DRILLS),
     ...Object.values(ALGORITHMS_PRACTICE_DRILLS),
     ...Object.values(SYSTEM_DESIGN_PRACTICE_DRILLS),
+    ...Object.values(SQL_PRACTICE_DRILLS),
   ];
   for (const group of allDrillGroups) {
     for (const drill of group) {
       if (seenIds.has(drill.id)) continue;
       seenIds.add(drill.id);
+      const isSql = drill.id.startsWith("exp-sql-");
       if (!drill.hidden_tests?.trim()) {
         errors.push(`${drill.id}: missing hidden_tests`);
       }
-      validateMinimalStarterStub(drill.id, drill.initial_code, errors);
+      validateMinimalStarterStub(drill.id, drill.initial_code, errors, isSql);
       if (drill.initial_code?.trim() && drill.hidden_tests?.trim()) {
         starterPayloads.push({
           id: drill.id,
-          code: `${drill.initial_code}\n${drill.hidden_tests}`,
+          code: wrapLessonExecution(drill.initial_code, drill.hidden_tests, isSql),
           harness: drill.hidden_tests,
         });
       }
@@ -263,9 +286,10 @@ export function auditCurriculumAndSolutions() {
           l.lesson_order === enrich.matchOrder,
       );
       if (lesson) {
+        const isSql = lesson.track === "sql_databases";
         solutionPayloads.push({
           id: `${lesson.id}:solution`,
-          code: `${enrich.solutionCode}\n${lesson.hidden_tests}`,
+          code: wrapLessonExecution(enrich.solutionCode, lesson.hidden_tests, isSql),
           harness: lesson.hidden_tests,
         });
       }

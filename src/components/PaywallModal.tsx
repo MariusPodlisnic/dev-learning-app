@@ -112,6 +112,11 @@ export default function PaywallModal({
     },
     {
       icon: "03",
+      title: `SQL & Databases Workbench (20 Modules / 52 Stages)`,
+      desc: "Native in-browser SQLite editor: JOINs, CTEs, Window Functions & B-Tree Index Plans",
+    },
+    {
+      icon: "04",
       title: `Mock Interviews & Verified Solutions (${totalModules} Modules)`,
       desc: "25-min timed SWE Interview Loops, 1-click solutions & Pro Bug Hunt arenas",
     },

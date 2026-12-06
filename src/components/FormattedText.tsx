@@ -89,6 +89,142 @@ const SYNTAX_STYLES = StyleSheet.create({
   },
 });
 
+const SQL_KEYWORDS = new Set([
+  "SELECT",
+  "FROM",
+  "WHERE",
+  "JOIN",
+  "INNER",
+  "LEFT",
+  "RIGHT",
+  "FULL",
+  "CROSS",
+  "ON",
+  "AS",
+  "AND",
+  "OR",
+  "NOT",
+  "IN",
+  "LIKE",
+  "BETWEEN",
+  "IS",
+  "NULL",
+  "GROUP",
+  "BY",
+  "HAVING",
+  "ORDER",
+  "ASC",
+  "DESC",
+  "LIMIT",
+  "OFFSET",
+  "DISTINCT",
+  "CASE",
+  "WHEN",
+  "THEN",
+  "ELSE",
+  "END",
+  "WITH",
+  "OVER",
+  "PARTITION",
+  "ROWS",
+  "UNBOUNDED",
+  "PRECEDING",
+  "CURRENT",
+  "ROW",
+  "CREATE",
+  "TABLE",
+  "INDEX",
+  "EXPLAIN",
+  "QUERY",
+  "PLAN",
+  "EXISTS",
+  "UNION",
+  "ALL",
+  "INSERT",
+  "INTO",
+  "VALUES",
+  "UPDATE",
+  "SET",
+  "DELETE",
+]);
+
+const SQL_FUNCTIONS = new Set([
+  "COUNT",
+  "SUM",
+  "AVG",
+  "MIN",
+  "MAX",
+  "ROUND",
+  "COALESCE",
+  "ROW_NUMBER",
+  "RANK",
+  "DENSE_RANK",
+  "LAG",
+  "LEAD",
+  "LOWER",
+  "UPPER",
+  "LENGTH",
+  "SUBSTR",
+  "NULLIF",
+  "CAST",
+]);
+
+const SQL_TOKEN_REGEX =
+  /(--[^\n]*|'[^'\n]*'|"[^"\n]*"|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b|[=<>!+\-*/]+|[(),;.])/g;
+
+export function renderHighlightedSql(source: string) {
+  if (!source) return null;
+  const styles = SYNTAX_STYLES;
+  const tokens = source.split(SQL_TOKEN_REGEX);
+  return tokens.map((tok, i) => {
+    if (!tok) return null;
+    if (tok.startsWith("--")) {
+      return (
+        <Text key={i} style={styles.synComment}>
+          {tok}
+        </Text>
+      );
+    }
+    if (tok.startsWith("'") || tok.startsWith('"')) {
+      return (
+        <Text key={i} style={styles.synString}>
+          {tok}
+        </Text>
+      );
+    }
+    const upper = tok.toUpperCase();
+    if (SQL_KEYWORDS.has(upper)) {
+      return (
+        <Text key={i} style={styles.synKeyword}>
+          {tok}
+        </Text>
+      );
+    }
+    if (SQL_FUNCTIONS.has(upper)) {
+      return (
+        <Text key={i} style={styles.synBuiltin}>
+          {tok}
+        </Text>
+      );
+    }
+    if (/^\d/.test(tok)) {
+      return (
+        <Text key={i} style={styles.synNumber}>
+          {tok}
+        </Text>
+      );
+    }
+    if (/^[=<>!+\-*/(),;.]+$/.test(tok)) {
+      return (
+        <Text key={i} style={styles.synPunct}>
+          {tok}
+        </Text>
+      );
+    }
+    return <Text key={i}>{tok}</Text>;
+  });
+}
+
 export function renderHighlightedPython(source: string) {
   if (!source) return null;
   const styles = SYNTAX_STYLES;
@@ -189,16 +325,18 @@ export default function FormattedText({
         if (!trimmedBlock) return null;
 
         if (trimmedBlock.startsWith("```") && trimmedBlock.endsWith("```")) {
-          const rawCode = trimmedBlock
-            .slice(3, -3)
-            .replace(/^[a-zA-Z]+\n/, "")
-            .trim();
+          const inner = trimmedBlock.slice(3, -3);
+          const langMatch = inner.match(/^([a-zA-Z]+)\n/);
+          const langLabel = langMatch ? langMatch[1].toUpperCase() : "PYTHON";
+          const rawCode = inner.replace(/^[a-zA-Z]+\n/, "").trim();
           return (
             <View key={bIdx} style={styles.codeBlockContainer}>
               <View style={styles.codeBlockHeader}>
-                <Text style={styles.codeBlockLang}>PYTHON</Text>
+                <Text style={styles.codeBlockLang}>{langLabel}</Text>
               </View>
-              <Text style={styles.codeBlockText}>{rawCode}</Text>
+              <Text style={styles.codeBlockText}>
+                {langLabel === "SQL" ? renderHighlightedSql(rawCode) : rawCode}
+              </Text>
             </View>
           );
         }

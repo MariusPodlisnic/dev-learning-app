@@ -12,20 +12,22 @@ const {
 } = loadTsModule("src/utils/constellationCodex.ts");
 const { mergeCurriculumLessons } = loadTsModule("src/constants/curriculum.ts");
 
-test("CONSTELLATION_CODEX_ENTRIES defines 23 unique grimoire entries across all 3 tracks", () => {
-  assert.equal(CONSTELLATION_CODEX_ENTRIES.length, 23);
+test("CONSTELLATION_CODEX_ENTRIES defines 27 unique grimoire entries across all 4 tracks", () => {
+  assert.equal(CONSTELLATION_CODEX_ENTRIES.length, 27);
   const ids = new Set(CONSTELLATION_CODEX_ENTRIES.map((e) => e.id));
-  assert.equal(ids.size, 23);
+  assert.equal(ids.size, 27);
 
   const byTrack = {
     python_basics: CONSTELLATION_CODEX_ENTRIES.filter((e) => e.track === "python_basics").length,
     algorithms: CONSTELLATION_CODEX_ENTRIES.filter((e) => e.track === "algorithms").length,
     system_design: CONSTELLATION_CODEX_ENTRIES.filter((e) => e.track === "system_design").length,
+    sql_databases: CONSTELLATION_CODEX_ENTRIES.filter((e) => e.track === "sql_databases").length,
   };
   assert.deepEqual(byTrack, {
     python_basics: 9,
     algorithms: 7,
     system_design: 7,
+    sql_databases: 4,
   });
 
   for (const entry of CONSTELLATION_CODEX_ENTRIES) {

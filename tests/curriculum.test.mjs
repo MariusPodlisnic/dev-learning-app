@@ -19,6 +19,9 @@ const { ALGORITHMS_PRACTICE_DRILLS } = loadTsModule(
 const { SYSTEM_DESIGN_PRACTICE_DRILLS } = loadTsModule(
   "src/constants/curriculumData/systemDesignPracticeDrills.ts",
 );
+const { SQL_PRACTICE_DRILLS } = loadTsModule(
+  "src/constants/curriculumData/sqlPracticeDrills.ts",
+);
 
 const { getCurriculumLessonSortKey } = loadTsModule(
   "src/constants/certificates.ts",
@@ -206,11 +209,17 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
   const seenIds = new Set();
   const pythonPayloads = [];
 
+  const wrapCode = (code, hiddenTests, isSql) =>
+    isSql
+      ? `__devy_sql__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`
+      : `${code}\n${hiddenTests}`;
+
   for (const lesson of merged) {
     assert.ok(lesson.id, "Lesson must have id");
     assert.equal(seenIds.has(lesson.id), false, `Duplicate lesson id: ${lesson.id}`);
     seenIds.add(lesson.id);
 
+    const isSql = lesson.track === "sql_databases";
     assert.ok(lesson.title?.trim(), `${lesson.id} missing title`);
     assert.ok(lesson.assignment?.trim(), `${lesson.id} missing assignment`);
     assert.ok(lesson.hidden_tests?.trim(), `${lesson.id} missing hidden_tests`);
@@ -219,14 +228,16 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
     for (const line of lesson.initial_code.split("\n")) {
       const t = line.trim();
       assert.ok(
-        t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
+        isSql
+          ? t === "" || t.startsWith("--")
+          : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
         `${lesson.id} initial_code has extra line: ${line}`,
       );
     }
 
     pythonPayloads.push({
       id: lesson.id,
-      code: `${lesson.initial_code}\n${lesson.hidden_tests}`,
+      code: wrapCode(lesson.initial_code, lesson.hidden_tests, isSql),
     });
 
     for (const drill of lesson.practiceChallenges || []) {
@@ -247,14 +258,16 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
       for (const line of drill.initial_code.split("\n")) {
         const t = line.trim();
         assert.ok(
-          t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
+          isSql
+            ? t === "" || t.startsWith("--")
+            : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
           `${drill.id} initial_code has extra line: ${line}`,
         );
       }
 
       pythonPayloads.push({
         id: drill.id,
-        code: `${drill.initial_code}\n${drill.hidden_tests}`,
+        code: wrapCode(drill.initial_code, drill.hidden_tests, isSql),
       });
     }
   }
@@ -263,11 +276,13 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
     ...Object.values(PYTHON_BASICS_PRACTICE_DRILLS),
     ...Object.values(ALGORITHMS_PRACTICE_DRILLS),
     ...Object.values(SYSTEM_DESIGN_PRACTICE_DRILLS),
+    ...Object.values(SQL_PRACTICE_DRILLS),
   ];
   for (const group of allDrillGroups) {
     for (const drill of group) {
       if (seenIds.has(drill.id)) continue;
       seenIds.add(drill.id);
+      const isSql = drill.id.startsWith("exp-sql-");
       assert.ok(drill.hidden_tests?.trim(), `${drill.id} missing hidden_tests`);
       assert.ok(drill.initial_code?.trim(), `${drill.id} missing initial_code`);
       assert.ok(
@@ -281,21 +296,23 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
       for (const line of drill.initial_code.split("\n")) {
         const t = line.trim();
         assert.ok(
-          t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
+          isSql
+            ? t === "" || t.startsWith("--")
+            : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
           `${drill.id} initial_code has extra line: ${line}`,
         );
       }
       pythonPayloads.push({
         id: drill.id,
-        code: `${drill.initial_code}\n${drill.hidden_tests}`,
+        code: wrapCode(drill.initial_code, drill.hidden_tests, isSql),
       });
     }
   }
 
   assert.equal(
     pythonPayloads.length,
-    275,
-    `Expected all 275 local stages (110 lessons/recaps + 165 drills), got ${pythonPayloads.length}`,
+    327,
+    `Expected all 327 local stages (130 lessons/recaps + 197 drills), got ${pythonPayloads.length}`,
   );
 
   const outcomes = runPythonBatchedChecks(pythonPayloads);
@@ -328,9 +345,12 @@ test("enrichment solutionCode passes its matching lesson hidden_tests", () => {
         l.lesson_order === enrich.matchOrder,
     );
     if (!lesson) continue;
+    const isSql = lesson.track === "sql_databases";
     payloads.push({
       id: `${lesson.id}:solution`,
-      code: `${enrich.solutionCode}\n${lesson.hidden_tests}`,
+      code: isSql
+        ? `__devy_sql__ = ${JSON.stringify(String(enrich.solutionCode || ""))}\n${lesson.hidden_tests}`
+        : `${enrich.solutionCode}\n${lesson.hidden_tests}`,
     });
   }
 

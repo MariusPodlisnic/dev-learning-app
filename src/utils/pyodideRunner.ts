@@ -7,6 +7,12 @@ import {
   parsePythonTraceOutput,
   type PythonTraceResult,
 } from "./pythonTrace";
+import {
+  buildSqlPlaygroundScript,
+  buildSqlVerificationScript,
+  extractSqlPreviewSeed,
+  isSqlLesson,
+} from "./sqlRunner";
 
 export interface NativePythonExecutionResult {
   stdout: string;
@@ -313,6 +319,31 @@ export async function executePlaygroundPython(
   }
 }
 
+export async function executePlaygroundSql(
+  pyodideInstance: any,
+  userSql: string,
+  selectedLesson: Lesson | null,
+): Promise<string> {
+  const status = getPythonRuntimeStatus(Boolean(pyodideInstance));
+  if (!status.available) {
+    return status.unavailableMessage;
+  }
+  try {
+    const seedSql = extractSqlPreviewSeed(selectedLesson);
+    const script = buildSqlPlaygroundScript(userSql, seedSql);
+    const execRes = await runPythonScript(pyodideInstance, script);
+    if (!execRes) {
+      return status.unavailableMessage;
+    }
+    return (
+      execRes.stdout ||
+      "Query ran with no output. Write a SELECT statement to preview rows!"
+    );
+  } catch (err: any) {
+    return `[SQLITE // ERROR]\n${err.message || String(err)}`;
+  }
+}
+
 export interface LessonVerificationOutcome {
   allPassed: boolean;
   testResults: TestCaseResult[] | null;
@@ -337,8 +368,12 @@ export async function executeLessonVerification(
 
   try {
     const executionCode = selectedLesson?.hidden_tests
-      ? `${code}\n${selectedLesson.hidden_tests}`
-      : code;
+      ? isSqlLesson(selectedLesson)
+        ? buildSqlVerificationScript(code, selectedLesson.hidden_tests)
+        : `${code}\n${selectedLesson.hidden_tests}`
+      : isSqlLesson(selectedLesson)
+        ? buildSqlPlaygroundScript(code, extractSqlPreviewSeed(selectedLesson))
+        : code;
     const execRes = await runPythonScript(pyodideInstance, executionCode);
     if (!execRes) {
       return {

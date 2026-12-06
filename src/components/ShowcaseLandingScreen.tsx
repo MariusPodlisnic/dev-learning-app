@@ -54,10 +54,10 @@ const SHOWCASE_FEATURES: readonly ShowcaseFeatureItem[] = [
     id: "feat-map",
     icon: "nav_skillmap",
     accent: "#FFDE59",
-    tag: "3 STRUCTURED TRACKS",
+    tag: "4 STRUCTURED TRACKS",
     title: "Guided Skill Map",
     description:
-      "Follow a clear progression from Python Basics through Algorithms & Data Structures into Hyperscale System Design architecture labs.",
+      "Follow a clear progression across Python Basics, Algorithms & DS, Hyperscale System Design, and a native SQL & Databases workbench.",
   },
   {
     id: "feat-lofi",
@@ -116,8 +116,12 @@ const PRO_TRACK_POINTS = [
     detail: "Live step-by-step pointer, memory, and throughput simulations",
   },
   {
+    lead: "Full Track 04 — SQL & Databases Workbench:",
+    detail: "Write live SQL directly in-browser: JOINs, CTEs, Window Functions & B-Tree Indexes",
+  },
+  {
     lead: "Full Bug Hunt & Elite Arcade Decks:",
-    detail: "All 25 production Bug Hunt incidents + Algo & Systems Blitz decks",
+    detail: "All 25 production Bug Hunt incidents + 25-min Mock Interview Loops",
   },
   {
     lead: "Verified Diplomas & Pro Themes:",
@@ -281,7 +285,7 @@ export default function ShowcaseLandingScreen({
             <View style={styles.heroEyebrow}>
               <View style={styles.liveDot} />
               <Text style={styles.heroEyebrowText}>
-                LO-FI CODING STUDIO · 275 INTERACTIVE LESSONS & DRILLS
+                LO-FI CODING STUDIO · 327 INTERACTIVE LESSONS & DRILLS
               </Text>
             </View>
 
@@ -339,7 +343,7 @@ export default function ShowcaseLandingScreen({
                 "PYTHON 3.11 IN BROWSER",
                 "8 VISUALIZER ENGINES",
                 "8 ARCADE CARTRIDGES",
-                "3 CAREER TRACKS",
+                "4 CAREER TRACKS",
               ].map((stat) => (
                 <View key={stat} style={styles.microPill}>
                   <Text style={styles.microPillText}>{stat}</Text>

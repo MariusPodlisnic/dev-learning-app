@@ -60,7 +60,12 @@ interface ProfileStatsModalProps {
   onClose: () => void;
 }
 
-const TRACK_KEYS = ["python_basics", "algorithms", "system_design"] as const;
+const TRACK_KEYS = [
+  "python_basics",
+  "algorithms",
+  "system_design",
+  "sql_databases",
+] as const;
 
 export const MAX_DEVELOPER_LEVEL = 10;
 

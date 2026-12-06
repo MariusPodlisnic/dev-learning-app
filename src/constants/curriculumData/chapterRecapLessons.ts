@@ -1,3 +1,5 @@
+import { buildSqlHarness } from "./sqlLessons";
+
 export const CHAPTER_RECAP_LESSONS = [
   // =========================================================================
   // TRACK 1: PYTHON BASICS — 6 CUMULATIVE CHAPTER RECAP CAPSTONES (FREE)
@@ -1326,6 +1328,439 @@ __run_tests__()`,
       "Check `if amount <= 0: return (False, 'INVALID_AMOUNT')` first.",
       "Fetch both balances with `SELECT balance FROM wallets WHERE id = ?`; if either `.fetchone()` is `None`, return `(False, 'MISSING_WALLET')`.",
       "If `sender_bal < amount`, return `(False, 'INSUFFICIENT_FUNDS')`; otherwise run the two `UPDATE` statements, call `con.commit()`, and return `(True, new_bal)`.",
+    ],
+  },
+  // =========================================================================
+  // TRACK 4: SQL & DATABASES — 4 CHAPTER BOSS RECAPS (PRO)
+  // =========================================================================
+  {
+    id: "sql-recap-ch1",
+    title: "Chapter I SQL Recap: Query Mastery Leaderboard Sprint",
+    track: "sql_databases",
+    category: "🏆 CHAPTER I RECAP",
+    difficulty: "Medium",
+    tree_row: 1001,
+    lesson_order: 101,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 1,
+    recap_topics: ["IS NULL", "COALESCE", "IN & LIKE", "ORDER BY + LIMIT"],
+    description:
+      "Conclusive Chapter I SQL boss: combine NULL checks, COALESCE defaults, IN/LIKE filters, and deterministic top-3 pagination.",
+    content:
+      "Welcome to the **Chapter I SQL Boss Challenge**!\n\nCombine all four Query Foundations skills in one clean statement:\n- Exclude banned rows (`banned_at IS NULL`)\n- Filter `region IN ('US', 'EU')` and `handle LIKE 'dev_%'`\n- Coalesce missing nicknames with `COALESCE(nickname, 'Player')`\n- Return the top 3 rows ordered by `xp DESC, id ASC`\n\n```sql\n-- Sibling example: top 3 active beta testers in EU/APAC\nSELECT id, COALESCE(alias, 'Tester') AS label, score\nFROM testers\nWHERE archived_at IS NULL AND region IN ('EU', 'APAC') AND code LIKE 'beta_%'\nORDER BY score DESC, id ASC\nLIMIT 3;\n```",
+    assignment:
+      "Query `players(id, handle, nickname, region, xp, banned_at)` for unbanned rows (`banned_at IS NULL`) with `region IN ('US', 'EU')` and `handle LIKE 'dev_%'`. Return the top 3 rows with `id`, `COALESCE(nickname, 'Player') AS display_name`, and `xp`, ordered by `xp DESC, id ASC`.",
+    constraints: [
+      "Filter `banned_at IS NULL AND region IN ('US', 'EU') AND handle LIKE 'dev_%'`",
+      "Fallback NULL nicknames to `'Player'` using `COALESCE`",
+      "Return top 3 ordered by `xp DESC, id ASC`",
+    ],
+    examples: [
+      {
+        input: "unbanned dev_ handles across US/EU/JP",
+        output: "[[2, 'Nova', 950], [1, 'Player', 800], [4, 'Kai', 800]]",
+        explanation: "Banned rows, JP rows, and non-'dev_%' handles are excluded; NULL nickname defaults to 'Player'.",
+      },
+    ],
+    complexities: { time: "O(n log n)", space: "O(k)" },
+    initial_code: "-- Chapter I Boss: return top 3 unbanned US/EU dev_* players (id, display_name, xp)\n",
+    expected_output: "[[2, 'Nova', 950], [1, 'Player', 800], [4, 'Kai', 800]]",
+    hidden_tests: buildSqlHarness([
+      {
+        label: "applies all 4 Chapter I filters + COALESCE + top-3 tie-break",
+        seedSql: `CREATE TABLE players (id INTEGER, handle TEXT, nickname TEXT, region TEXT, xp INTEGER, banned_at TEXT);
+INSERT INTO players VALUES
+  (1, 'dev_ada', NULL, 'US', 800, NULL),
+  (2, 'dev_nova', 'Nova', 'EU', 950, NULL),
+  (3, 'dev_ban', 'Cheater', 'US', 9999, '2026-01-01'),
+  (4, 'dev_kai', 'Kai', 'US', 800, NULL),
+  (5, 'dev_jp', 'Yuki', 'JP', 900, NULL),
+  (6, 'guest_1', 'Guest', 'EU', 920, NULL),
+  (7, 'dev_leo', 'Leo', 'EU', 400, NULL);`,
+        expected: [
+          [2, "Nova", 950],
+          [1, "Player", 800],
+          [4, "Kai", 800],
+        ],
+      },
+      {
+        label: "fewer than 3 matching players",
+        seedSql: `CREATE TABLE players (id INTEGER, handle TEXT, nickname TEXT, region TEXT, xp INTEGER, banned_at TEXT);
+INSERT INTO players VALUES (9, 'dev_solo', NULL, 'EU', 120, NULL);`,
+        expected: [[9, "Player", 120]],
+      },
+      {
+        label: "zero matching players",
+        seedSql: `CREATE TABLE players (id INTEGER, handle TEXT, nickname TEXT, region TEXT, xp INTEGER, banned_at TEXT);
+INSERT INTO players VALUES (1, 'bot_1', 'Bot', 'US', 500, NULL);`,
+        expected: [],
+      },
+    ]),
+    visual_type: "sql_schema",
+    visual_data: {
+      tables: [
+        {
+          name: "players",
+          columns: [
+            { name: "id", type: "INTEGER", key: "PK" },
+            { name: "handle", type: "TEXT" },
+            { name: "nickname", type: "TEXT" },
+            { name: "region", type: "TEXT" },
+            { name: "xp", type: "INTEGER" },
+            { name: "banned_at", type: "TEXT" },
+          ],
+          sampleRows: [
+            [1, "dev_ada", null, "US", 800, null],
+            [2, "dev_nova", "Nova", "EU", 950, null],
+            [3, "dev_ban", "Cheater", "US", 9999, "2026-01-01"],
+            [4, "dev_kai", "Kai", "US", 800, null],
+          ],
+        },
+      ],
+      seedSql: `CREATE TABLE players (id INTEGER, handle TEXT, nickname TEXT, region TEXT, xp INTEGER, banned_at TEXT);
+INSERT INTO players VALUES
+  (1, 'dev_ada', NULL, 'US', 800, NULL),
+  (2, 'dev_nova', 'Nova', 'EU', 950, NULL),
+  (3, 'dev_ban', 'Cheater', 'US', 9999, '2026-01-01'),
+  (4, 'dev_kai', 'Kai', 'US', 800, NULL);`,
+    },
+    hints: [
+      "Combine `WHERE banned_at IS NULL AND region IN ('US', 'EU') AND handle LIKE 'dev_%'`.",
+      "Order by `xp DESC, id ASC` and finish with `LIMIT 3;`.",
+    ],
+  },
+  {
+    id: "sql-recap-ch2",
+    title: "Chapter II SQL Recap: Channel Revenue Analytics Rollup",
+    track: "sql_databases",
+    category: "🏆 CHAPTER II RECAP",
+    difficulty: "Medium",
+    tree_row: 1002,
+    lesson_order: 102,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 2,
+    recap_topics: ["WHERE", "GROUP BY", "CASE WHEN", "HAVING"],
+    description:
+      "Conclusive Chapter II SQL boss: exclude test traffic, compute conditional paid revenue per channel, and filter high-performing channels with HAVING.",
+    content:
+      "Welcome to the **Chapter II Analytics Boss Challenge**!\n\nCombine `WHERE`, `GROUP BY`, `SUM(CASE WHEN ...)`, and `HAVING` in one executive query:\n1. Exclude sandbox events (`WHERE is_test = 0`).\n2. Group by `channel` and compute `COUNT(*) AS total_orders` + `SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_revenue`.\n3. Keep only channels with `COUNT(*) >= 2` AND `paid_revenue >= 100`.\n\n```sql\n-- Sibling example: real traffic campaigns with >= 2 events & >= 50 revenue\nSELECT campaign, COUNT(*) AS events, SUM(CASE WHEN ok = 1 THEN usd ELSE 0 END) AS rev\nFROM ad_events\nWHERE sandbox = 0\nGROUP BY campaign\nHAVING COUNT(*) >= 2 AND SUM(CASE WHEN ok = 1 THEN usd ELSE 0 END) >= 50\nORDER BY rev DESC, campaign ASC;\n```",
+    assignment:
+      "Query `checkout_events(channel, status, amount, is_test)` where `is_test = 0`. Group by `channel` and return `channel, COUNT(*) AS total_orders, SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_revenue` for channels with **at least 2 non-test events AND paid_revenue >= 100**, ordered by `paid_revenue DESC, channel ASC`.",
+    constraints: [
+      "Filter `WHERE is_test = 0` before grouping",
+      "Use `SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)` so failed attempts still count in `total_orders` but add `0` to `paid_revenue`",
+      "Keep groups with `HAVING COUNT(*) >= 2 AND SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) >= 100`",
+    ],
+    examples: [
+      {
+        input: "web: 1 paid(120) + 1 failed(50) -> 2 orders, 120 paid_revenue",
+        output: "[['web', 2, 120]]",
+        explanation: "Failed checkouts still count in total_orders, while paid_revenue only sums paid rows.",
+      },
+    ],
+    complexities: { time: "O(n log k)", space: "O(k)" },
+    initial_code: "-- Chapter II Boss: channel, total_orders, paid_revenue for non-test events meeting HAVING thresholds\n",
+    expected_output: "[['web', 3, 220], ['ios', 2, 120]]",
+    hidden_tests: buildSqlHarness([
+      {
+        label: "excludes test rows, counts all non-test orders, sums paid revenue",
+        seedSql: `CREATE TABLE checkout_events (channel TEXT, status TEXT, amount INTEGER, is_test INTEGER);
+INSERT INTO checkout_events VALUES
+  ('web', 'paid', 120, 0),
+  ('web', 'paid', 100, 0),
+  ('web', 'failed', 90, 0),
+  ('web', 'paid', 999, 1),
+  ('ios', 'paid', 120, 0),
+  ('ios', 'failed', 40, 0),
+  ('android', 'paid', 300, 0),
+  ('email', 'paid', 40, 0),
+  ('email', 'paid', 50, 0);`,
+        expected: [
+          ["web", 3, 220],
+          ["ios", 2, 120],
+        ],
+      },
+      {
+        label: "exact 100 paid_revenue boundary included",
+        seedSql: `CREATE TABLE checkout_events (channel TEXT, status TEXT, amount INTEGER, is_test INTEGER);
+INSERT INTO checkout_events VALUES ('cli', 'paid', 100, 0), ('cli', 'failed', 10, 0);`,
+        expected: [["cli", 2, 100]],
+      },
+      {
+        label: "no channels pass HAVING",
+        seedSql: `CREATE TABLE checkout_events (channel TEXT, status TEXT, amount INTEGER, is_test INTEGER);
+INSERT INTO checkout_events VALUES ('web', 'failed', 500, 0), ('web', 'failed', 500, 0);`,
+        expected: [],
+      },
+    ]),
+    visual_type: "sql_schema",
+    visual_data: {
+      tables: [
+        {
+          name: "checkout_events",
+          columns: [
+            { name: "channel", type: "TEXT" },
+            { name: "status", type: "TEXT" },
+            { name: "amount", type: "INTEGER" },
+            { name: "is_test", type: "INTEGER" },
+          ],
+          sampleRows: [
+            ["web", "paid", 120, 0],
+            ["web", "failed", 90, 0],
+            ["web", "paid", 999, 1],
+            ["ios", "paid", 120, 0],
+            ["ios", "failed", 40, 0],
+          ],
+        },
+      ],
+      seedSql: `CREATE TABLE checkout_events (channel TEXT, status TEXT, amount INTEGER, is_test INTEGER);
+INSERT INTO checkout_events VALUES
+  ('web', 'paid', 120, 0),
+  ('web', 'paid', 100, 0),
+  ('web', 'failed', 90, 0),
+  ('web', 'paid', 999, 1),
+  ('ios', 'paid', 120, 0),
+  ('ios', 'failed', 40, 0);`,
+    },
+    hints: [
+      "Do NOT put `status = 'paid'` inside `WHERE`, or you'll lose failed events from `total_orders`!",
+      "Use `SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)` in both `SELECT` and `HAVING`.",
+    ],
+  },
+  {
+    id: "sql-recap-ch3",
+    title: "Chapter III SQL Recap: Complete Customer Paid-Order Report",
+    track: "sql_databases",
+    category: "🏆 CHAPTER III RECAP",
+    difficulty: "Hard",
+    tree_row: 1003,
+    lesson_order: 103,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 3,
+    recap_topics: ["LEFT JOIN", "ON vs WHERE", "COUNT(col)", "COALESCE"],
+    description:
+      "Conclusive Chapter III SQL boss: produce a zero-loss customer billing report keeping customers with 0 paid orders via ON-filtered LEFT JOIN.",
+    content:
+      "Welcome to the **Chapter III Relational Joins Boss Challenge**!\n\nWatch out for the #1 production `LEFT JOIN` trap: putting `o.status = 'paid'` in `WHERE` silently deletes every customer who has no paid orders! Instead, put `AND o.status = 'paid'` directly inside the **`ON`** clause:\n\n```sql\n-- Sibling example: every team with completed sprint count & total points\nSELECT t.name, COUNT(s.id) AS done_sprints, COALESCE(SUM(s.pts), 0) AS total_pts\nFROM teams t\nLEFT JOIN sprints s ON s.team_id = t.id AND s.state = 'done'\nGROUP BY t.id, t.name\nORDER BY total_pts DESC, t.name ASC;\n```",
+    assignment:
+      "Query EVERY customer in `customers(id, name)` via `LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'`. Return `c.name`, `COUNT(o.id) AS paid_orders`, and `COALESCE(SUM(o.total), 0) AS paid_spend`, grouped by `c.id, c.name`, ordered by `paid_spend DESC, c.name ASC`.",
+    constraints: [
+      "Put `o.status = 'paid'` inside the `ON` clause (NOT `WHERE`!) so customers with only refunded/zero orders still appear with `0, 0`",
+      "Use `COUNT(o.id)` (not `COUNT(*)`) and `COALESCE(SUM(o.total), 0)`",
+      "Order by `paid_spend DESC, c.name ASC`",
+    ],
+    examples: [
+      {
+        input: "Nova: 2 paid(150); Kai: 1 refunded(90); Aria: 0 orders",
+        output: "[['Nova', 2, 150], ['Aria', 0, 0], ['Kai', 0, 0]]",
+        explanation: "Kai's refunded order is skipped in ON, so both Aria and Kai stay in the report with 0 paid orders and 0 spend.",
+      },
+    ],
+    complexities: { time: "O(n + m)", space: "O(n)" },
+    initial_code: "-- Chapter III Boss: every customer's name, paid_orders, and paid_spend (0 if none)\n",
+    expected_output: "[['Nova', 2, 150], ['Aria', 0, 0], ['Kai', 0, 0]]",
+    hidden_tests: buildSqlHarness([
+      {
+        label: "keeps customers with only refunded or zero orders as (0, 0)",
+        seedSql: `CREATE TABLE customers (id INTEGER, name TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, total INTEGER, status TEXT);
+INSERT INTO customers VALUES (1, 'Nova'), (2, 'Kai'), (3, 'Aria');
+INSERT INTO orders VALUES
+  (10, 1, 100, 'paid'),
+  (11, 1, 50, 'paid'),
+  (12, 2, 90, 'refunded');`,
+        expected: [
+          ["Nova", 2, 150],
+          ["Aria", 0, 0],
+          ["Kai", 0, 0],
+        ],
+      },
+      {
+        label: "all orders refunded still returns every customer with 0",
+        seedSql: `CREATE TABLE customers (id INTEGER, name TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, total INTEGER, status TEXT);
+INSERT INTO customers VALUES (1, 'Zed'), (2, 'Amy');
+INSERT INTO orders VALUES (1, 1, 200, 'refunded');`,
+        expected: [
+          ["Amy", 0, 0],
+          ["Zed", 0, 0],
+        ],
+      },
+      {
+        label: "customer with mix of paid and canceled orders",
+        seedSql: `CREATE TABLE customers (id INTEGER, name TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, total INTEGER, status TEXT);
+INSERT INTO customers VALUES (1, 'Ada');
+INSERT INTO orders VALUES (1, 1, 75, 'paid'), (2, 1, 300, 'canceled');`,
+        expected: [["Ada", 1, 75]],
+      },
+    ]),
+    visual_type: "sql_schema",
+    visual_data: {
+      tables: [
+        {
+          name: "customers",
+          columns: [
+            { name: "id", type: "INTEGER", key: "PK" },
+            { name: "name", type: "TEXT" },
+          ],
+          sampleRows: [
+            [1, "Nova"],
+            [2, "Kai"],
+            [3, "Aria"],
+          ],
+        },
+        {
+          name: "orders",
+          columns: [
+            { name: "id", type: "INTEGER", key: "PK" },
+            { name: "customer_id", type: "INTEGER", key: "FK" },
+            { name: "total", type: "INTEGER" },
+            { name: "status", type: "TEXT" },
+          ],
+          sampleRows: [
+            [10, 1, 100, "paid"],
+            [11, 1, 50, "paid"],
+            [12, 2, 90, "refunded"],
+          ],
+        },
+      ],
+      seedSql: `CREATE TABLE customers (id INTEGER, name TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, total INTEGER, status TEXT);
+INSERT INTO customers VALUES (1, 'Nova'), (2, 'Kai'), (3, 'Aria');
+INSERT INTO orders VALUES
+  (10, 1, 100, 'paid'),
+  (11, 1, 50, 'paid'),
+  (12, 2, 90, 'refunded');`,
+    },
+    hints: [
+      "Join using `LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'`.",
+      "Select `c.name, COUNT(o.id) AS paid_orders, COALESCE(SUM(o.total), 0) AS paid_spend`.",
+    ],
+  },
+  {
+    id: "sql-recap-ch4",
+    title: "Chapter IV SQL Capstone: #1 Regional Spender (CTEs + Windows)",
+    track: "sql_databases",
+    category: "🏆 CHAPTER IV RECAP",
+    difficulty: "Hard",
+    tree_row: 1004,
+    lesson_order: 104,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 4,
+    recap_topics: ["JOIN", "Chained CTEs", "ROW_NUMBER()", "PARTITION BY"],
+    description:
+      "Principal SQL Engineer Capstone: chain CTEs, INNER JOIN aggregation, and ROW_NUMBER() window ranking to crown the #1 paid spender in every region.",
+    content:
+      "Welcome to the **Principal SQL Capstone**!\n\nReal Staff-level analytics queries compose cleanly in three stages:\n1. **CTE 1 (`customer_spend`)**: Join `customers` and `orders` (`status = 'paid'`), summing `o.amount` per `(c.region, c.id, c.name)`.\n2. **CTE 2 (`ranked`)**: Rank customers inside each region with `ROW_NUMBER() OVER (PARTITION BY region ORDER BY total_spend DESC, name ASC) AS rn`.\n3. **Outer `SELECT`**: Filter `WHERE rn = 1` and order by `region ASC`!\n\n```sql\n-- Sibling example: #1 contributor per repo via chained CTEs + ROW_NUMBER\nWITH totals AS (\n    SELECT p.repo, u.handle, SUM(p.lines) AS loc\n    FROM users u JOIN prs p ON p.user_id = u.id\n    WHERE p.merged = 1\n    GROUP BY p.repo, u.id, u.handle\n),\nranked AS (\n    SELECT repo, handle, loc, ROW_NUMBER() OVER (PARTITION BY repo ORDER BY loc DESC, handle ASC) AS rn\n    FROM totals\n)\nSELECT repo, handle, loc FROM ranked WHERE rn = 1 ORDER BY repo ASC;\n```",
+    assignment:
+      "Given `customers(id, name, region)` and `orders(id, customer_id, amount, status)`, find the **#1 highest-spending paid customer in each region**. Return `region, name, total_spend` (breaking ties alphabetically by `name ASC`), ordered by `region ASC`.",
+    constraints: [
+      "Count ONLY rows with `o.status = 'paid'`",
+      "Use chained CTEs + `ROW_NUMBER() OVER (PARTITION BY region ORDER BY total_spend DESC, name ASC)`",
+      "Return 1 winner per region ordered by `region ASC`",
+    ],
+    examples: [
+      {
+        input: "EU: Nova(300), Leo(120); US: Ada(250), Kai(250)",
+        output: "[['EU', 'Nova', 300], ['US', 'Ada', 250]]",
+        explanation: "Nova leads EU (300); Ada wins the US tie-breaker over Kai alphabetically.",
+      },
+    ],
+    complexities: { time: "O(n log n)", space: "O(n)" },
+    initial_code: "-- Principal SQL Capstone: #1 paid spender per region (region, name, total_spend)\n",
+    expected_output: "[['EU', 'Nova', 300], ['US', 'Ada', 250]]",
+    hidden_tests: buildSqlHarness([
+      {
+        label: "crowns #1 paid spender per region with tie-breaker and ignores refunds",
+        seedSql: `CREATE TABLE customers (id INTEGER, name TEXT, region TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount INTEGER, status TEXT);
+INSERT INTO customers VALUES
+  (1, 'Nova', 'EU'), (2, 'Leo', 'EU'),
+  (3, 'Kai', 'US'), (4, 'Ada', 'US');
+INSERT INTO orders VALUES
+  (10, 1, 180, 'paid'), (11, 1, 120, 'paid'),
+  (12, 2, 120, 'paid'), (13, 2, 900, 'refunded'),
+  (14, 3, 250, 'paid'), (15, 4, 250, 'paid');`,
+        expected: [
+          ["EU", "Nova", 300],
+          ["US", "Ada", 250],
+        ],
+      },
+      {
+        label: "3 regions including single-customer APAC",
+        seedSql: `CREATE TABLE customers (id INTEGER, name TEXT, region TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount INTEGER, status TEXT);
+INSERT INTO customers VALUES (1, 'Yuki', 'APAC'), (2, 'Max', 'EU'), (3, 'Sam', 'US');
+INSERT INTO orders VALUES (1, 1, 400, 'paid'), (2, 2, 90, 'paid'), (3, 3, 150, 'paid');`,
+        expected: [
+          ["APAC", "Yuki", 400],
+          ["EU", "Max", 90],
+          ["US", "Sam", 150],
+        ],
+      },
+      {
+        label: "no paid orders returns empty",
+        seedSql: `CREATE TABLE customers (id INTEGER, name TEXT, region TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount INTEGER, status TEXT);
+INSERT INTO customers VALUES (1, 'Nova', 'EU');
+INSERT INTO orders VALUES (1, 1, 100, 'refunded');`,
+        expected: [],
+      },
+    ]),
+    visual_type: "sql_schema",
+    visual_data: {
+      tables: [
+        {
+          name: "customers",
+          columns: [
+            { name: "id", type: "INTEGER", key: "PK" },
+            { name: "name", type: "TEXT" },
+            { name: "region", type: "TEXT" },
+          ],
+          sampleRows: [
+            [1, "Nova", "EU"],
+            [2, "Leo", "EU"],
+            [3, "Kai", "US"],
+            [4, "Ada", "US"],
+          ],
+        },
+        {
+          name: "orders",
+          columns: [
+            { name: "id", type: "INTEGER", key: "PK" },
+            { name: "customer_id", type: "INTEGER", key: "FK" },
+            { name: "amount", type: "INTEGER" },
+            { name: "status", type: "TEXT" },
+          ],
+          sampleRows: [
+            [10, 1, 180, "paid"],
+            [11, 1, 120, "paid"],
+            [12, 2, 120, "paid"],
+            [13, 2, 900, "refunded"],
+            [14, 3, 250, "paid"],
+            [15, 4, 250, "paid"],
+          ],
+        },
+      ],
+      seedSql: `CREATE TABLE customers (id INTEGER, name TEXT, region TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount INTEGER, status TEXT);
+INSERT INTO customers VALUES
+  (1, 'Nova', 'EU'), (2, 'Leo', 'EU'),
+  (3, 'Kai', 'US'), (4, 'Ada', 'US');
+INSERT INTO orders VALUES
+  (10, 1, 180, 'paid'), (11, 1, 120, 'paid'),
+  (12, 2, 120, 'paid'), (13, 2, 900, 'refunded'),
+  (14, 3, 250, 'paid'), (15, 4, 250, 'paid');`,
+    },
+    hints: [
+      "First CTE: join `customers c` and `orders o` with `WHERE o.status = 'paid'` and `GROUP BY c.region, c.id, c.name`.",
+      "Second CTE: apply `ROW_NUMBER() OVER (PARTITION BY region ORDER BY total_spend DESC, name ASC) AS rn`.",
+      "Final query: `SELECT region, name, total_spend FROM ranked WHERE rn = 1 ORDER BY region ASC;`.",
     ],
   },
 ];

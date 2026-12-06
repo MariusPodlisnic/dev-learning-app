@@ -11,8 +11,10 @@ import { recordDailyQuestStep } from "../utils/dailyQuests";
 import {
   executeLessonVerification,
   executePlaygroundPython,
+  executePlaygroundSql,
   executePythonTrace,
 } from "../utils/pyodideRunner";
+import { isSqlLesson } from "../utils/sqlRunner";
 import type { PythonTraceResult } from "../utils/pythonTrace";
 import {
   getIsoDateKey,
@@ -139,10 +141,13 @@ export function useLessonExecution({
       const trimmedSnippet =
         typeof customSnippet === "string" ? customSnippet.trim() : "";
       const codeToExecute = trimmedSnippet ? `${code}\n${trimmedSnippet}` : code;
-      const consoleOut = await executePlaygroundPython(
-        pyodideRef.current,
-        codeToExecute,
-      );
+      const consoleOut = isSqlLesson(selectedLesson)
+        ? await executePlaygroundSql(
+            pyodideRef.current,
+            codeToExecute,
+            selectedLesson,
+          )
+        : await executePlaygroundPython(pyodideRef.current, codeToExecute);
       setOutput(consoleOut);
     } finally {
       setIsExecuting(false);
