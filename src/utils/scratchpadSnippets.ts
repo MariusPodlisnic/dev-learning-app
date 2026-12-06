@@ -1,3 +1,5 @@
+import * as Linking from "expo-linking";
+import { Platform } from "react-native";
 import { readLocalJson, writeLocalJson } from "./storage";
 
 export type ScratchpadTemplateId =
@@ -279,4 +281,89 @@ export function resetScratchpadForTesting(): void {
   writeLocalJson(STORAGE_SCRATCHPAD_DRAFT_KEY, null);
   writeLocalJson(STORAGE_SCRATCHPAD_SNIPPETS_KEY, []);
   emitSnippets([]);
+}
+
+export const MAX_SHARED_SNIPPET_CHARS = 3500;
+
+export interface SharedPlaygroundSnippet {
+  title?: string;
+  code: string;
+}
+
+function encodeUtf8Base64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeUtf8Base64Url(token: string): string | null {
+  try {
+    const normalized = token.replace(/-/g, "+").replace(/_/g, "/");
+    const pad =
+      normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
+    const bin = atob(normalized + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+export function encodePlaygroundShareToken(
+  snippet: SharedPlaygroundSnippet,
+): string {
+  const cleanCode = String(snippet.code || "").slice(0, MAX_SHARED_SNIPPET_CHARS);
+  const cleanTitle = snippet.title ? snippet.title.trim().slice(0, 40) : "";
+  const payload: Record<string, unknown> = { v: 1, c: cleanCode };
+  if (cleanTitle) payload.t = cleanTitle;
+  return encodeUtf8Base64Url(JSON.stringify(payload));
+}
+
+export function decodePlaygroundShareToken(
+  token: string | undefined | null,
+): SharedPlaygroundSnippet | null {
+  if (!token || typeof token !== "string" || token.length > 8000) {
+    return null;
+  }
+  const raw = decodeUtf8Base64Url(token.trim());
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || typeof parsed.c !== "string") {
+      return null;
+    }
+    const code = parsed.c.slice(0, MAX_SHARED_SNIPPET_CHARS);
+    if (!code.trim()) return null;
+    const title =
+      typeof parsed.t === "string" && parsed.t.trim()
+        ? parsed.t.trim().slice(0, 40)
+        : undefined;
+    return { title, code };
+  } catch {
+    return null;
+  }
+}
+
+export function buildPlaygroundShareUrl(
+  snippet: SharedPlaygroundSnippet,
+  originBase?: string,
+): string {
+  const token = encodePlaygroundShareToken(snippet);
+  const qs = `mode=playground&snippet=${encodeURIComponent(token)}`;
+  if (originBase) {
+    return `${originBase.replace(/\?.*$/, "")}?${qs}`;
+  }
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}?${qs}`;
+  }
+  return Linking.createURL("/", {
+    queryParams: { mode: "playground", snippet: token },
+  });
 }

@@ -18,6 +18,7 @@ import {
 import { useThemedStyles } from "../constants/themeContext";
 import { computePythonAutoEdit } from "../utils/editorHelpers";
 import {
+  buildPlaygroundShareUrl,
   deleteScratchpadSnippet,
   readSavedSnippets,
   readScratchpadDraft,
@@ -25,8 +26,10 @@ import {
   saveScratchpadSnippet,
   SCRATCHPAD_TEMPLATES,
   type ScratchpadTemplateId,
+  type SharedPlaygroundSnippet,
   writeScratchpadDraft,
 } from "../utils/scratchpadSnippets";
+import { shareOrCopyText } from "../utils/shareUtils";
 import {
   playErrorBuzz,
   playKeyClick,
@@ -46,6 +49,7 @@ import { StudioIcon, type StudioIconName, Text } from "./StudioIcon";
 interface PythonScratchpadProps {
   pyodideReady: boolean;
   onRunPython: (script: string) => Promise<string>;
+  initialSharedSnippet?: SharedPlaygroundSnippet | null;
 }
 
 function getTemplateIcon(id: ScratchpadTemplateId): StudioIconName {
@@ -60,22 +64,35 @@ function getTemplateIcon(id: ScratchpadTemplateId): StudioIconName {
 export default function PythonScratchpad({
   pyodideReady,
   onRunPython,
+  initialSharedSnippet = null,
 }: PythonScratchpadProps) {
   const styles = useThemedStyles(createStyles);
   const { width: windowWidth } = useWindowDimensions();
   const isNarrow = windowWidth > 0 && windowWidth < 780;
 
-  const [code, setCode] = useState<string>(() => readScratchpadDraft());
+  const [code, setCode] = useState<string>(() =>
+    initialSharedSnippet?.code || readScratchpadDraft(),
+  );
   const [activeTemplateId, setActiveTemplateId] =
-    useState<ScratchpadTemplateId | null>("welcome");
+    useState<ScratchpadTemplateId | null>(
+      initialSharedSnippet ? null : "welcome",
+    );
   const [output, setOutput] = useState<string>("");
   const [lastRunMs, setLastRunMs] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [snippets, setSnippets] = useState<SavedScratchpadSnippet[]>(() =>
     readSavedSnippets(),
   );
-  const [snippetTitle, setSnippetTitle] = useState<string>("");
+  const [snippetTitle, setSnippetTitle] = useState<string>(
+    () => initialSharedSnippet?.title || "",
+  );
   const [saveNotice, setSaveNotice] = useState<boolean>(false);
+  const [shareState, setShareState] = useState<"idle" | "copied" | "shared">(
+    "idle",
+  );
+  const [showSharedBanner, setShowSharedBanner] = useState<boolean>(
+    Boolean(initialSharedSnippet),
+  );
   const [typingProfile, setTypingProfile] = useState<TypingSoundProfile>(() =>
     getTypingSoundProfile(),
   );
@@ -151,6 +168,27 @@ export default function PythonScratchpad({
   function handleDeleteSnippet(id: string) {
     playKeyClick();
     setSnippets(deleteScratchpadSnippet(id));
+  }
+
+  async function handleShareLink() {
+    if (!code.trim()) return;
+    playKeyClick();
+    const url = buildPlaygroundShareUrl({
+      title: snippetTitle.trim() || undefined,
+      code,
+    });
+    const outcome = await shareOrCopyText({
+      title: snippetTitle.trim()
+        ? `Devy Playground: ${snippetTitle.trim()}`
+        : "Devy Python 3.11 Playground Snippet",
+      message: url,
+      channel: "playground_link",
+    });
+    if (outcome === "copied" || outcome === "shared") {
+      playSuccessChime();
+      setShareState(outcome);
+      setTimeout(() => setShareState("idle"), 2200);
+    }
   }
 
   return (
@@ -238,6 +276,30 @@ export default function PythonScratchpad({
               <View style={styles.ideActions}>
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel="Copy shareable link to this Python playground script"
+                  style={[
+                    styles.microBtn,
+                    styles.shareMicroBtn,
+                    shareState !== "idle" && styles.shareMicroBtnDone,
+                  ]}
+                  onPress={() => void handleShareLink()}
+                >
+                  <Text
+                    style={[
+                      styles.microBtnText,
+                      styles.shareMicroBtnText,
+                      shareState !== "idle" && styles.shareMicroBtnTextDone,
+                    ]}
+                  >
+                    {shareState === "copied"
+                      ? "✓ LINK COPIED!"
+                      : shareState === "shared"
+                        ? "✓ SHARED!"
+                        : "🔗 SHARE LINK"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel={`Switch typing sound (${activeTypingMeta.label})`}
                   style={styles.microBtn}
                   onPress={() => cycleTypingSoundProfile()}
@@ -253,6 +315,7 @@ export default function PythonScratchpad({
                   onPress={() => {
                     playKeyClick();
                     setActiveTemplateId(null);
+                    setShowSharedBanner(false);
                     handleCodeChange("");
                   }}
                 >
@@ -260,6 +323,25 @@ export default function PythonScratchpad({
                 </Pressable>
               </View>
             </View>
+
+            {showSharedBanner && (
+              <View style={styles.sharedBanner}>
+                <Text style={styles.sharedBannerText}>
+                  🔗 SHARED SNIPPET LOADED
+                  {initialSharedSnippet?.title
+                    ? `: "${initialSharedSnippet.title}"`
+                    : ""}{" "}
+                  · RUN OR FORK IT!
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss shared snippet banner"
+                  onPress={() => setShowSharedBanner(false)}
+                >
+                  <Text style={styles.sharedBannerDismiss}>✕</Text>
+                </Pressable>
+              </View>
+            )}
 
             <TextInput
               ref={editorRef}
@@ -623,6 +705,45 @@ const createStyles = (StudioColors: StudioThemeColors) =>
       fontSize: 9,
       fontWeight: "900",
       fontFamily: MonoFont,
+    },
+    shareMicroBtn: {
+      backgroundColor: "rgba(56, 189, 248, 0.16)",
+      borderColor: "#38BDF8",
+    },
+    shareMicroBtnDone: {
+      backgroundColor: StudioColors.lime,
+      borderColor: StudioColors.ink,
+    },
+    shareMicroBtnText: {
+      color: "#38BDF8",
+    },
+    shareMicroBtnTextDone: {
+      color: StudioColors.ink,
+    },
+    sharedBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      backgroundColor: "rgba(56, 189, 248, 0.14)",
+      borderBottomWidth: 1,
+      borderBottomColor: "rgba(56, 189, 248, 0.35)",
+    },
+    sharedBannerText: {
+      color: "#BAE6FD",
+      fontFamily: MonoFont,
+      fontSize: 10,
+      fontWeight: "900",
+      flex: 1,
+    },
+    sharedBannerDismiss: {
+      color: "#BAE6FD",
+      fontFamily: MonoFont,
+      fontSize: 11,
+      fontWeight: "900",
+      paddingHorizontal: 4,
     },
     codeInput: {
       minHeight: 280,

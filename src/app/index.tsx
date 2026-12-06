@@ -116,6 +116,10 @@ import {
   revealNextScaffoldBlank,
   writeGuidedAssistPreference,
 } from "../utils/scaffolding";
+import {
+  decodePlaygroundShareToken,
+  type SharedPlaygroundSnippet,
+} from "../utils/scratchpadSnippets";
 import { recordWeeklyXpSnapshot } from "../utils/weeklyLeague";
 
 const AchievementsHall = React.lazy(
@@ -423,6 +427,7 @@ export default function HomeScreen() {
   const searchParams = useLocalSearchParams<{
     home?: string;
     quick?: string;
+    snippet?: string;
     code?: string;
     lesson?: string;
     mode?: string;
@@ -443,6 +448,7 @@ export default function HomeScreen() {
   const hasShowcaseBypass = Boolean(
     searchParams.home === "1" ||
       searchParams.quick === "1" ||
+      searchParams.snippet ||
       searchParams.lesson ||
       searchParams.mode ||
       searchParams.track ||
@@ -452,6 +458,8 @@ export default function HomeScreen() {
       searchParams.code,
   );
   const [showShowcase, setShowShowcase] = useState<boolean>(!hasShowcaseBypass);
+  const [sharedPlaygroundSnippet, setSharedPlaygroundSnippet] =
+    useState<SharedPlaygroundSnippet | null>(null);
   const [guidedAssistEnabled, setGuidedAssistEnabled] = useState<boolean>(() =>
     readGuidedAssistPreference(),
   );
@@ -578,8 +586,20 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (handledDeepLinkRef.current) return;
-    const { lesson, mode, track, paywall, duel, quick } = searchParams;
-    if (!lesson && !mode && !track && !paywall && !duel && quick !== "1") return;
+    const { lesson, mode, track, paywall, duel, quick, snippet } = searchParams;
+    if (!lesson && !mode && !track && !paywall && !duel && quick !== "1" && !snippet) return;
+
+    if (snippet) {
+      const decodedSnippet = decodePlaygroundShareToken(snippet);
+      if (decodedSnippet) {
+        handledDeepLinkRef.current = true;
+        queueMicrotask(() => {
+          setSharedPlaygroundSnippet(decodedSnippet);
+          setViewMode("playground");
+        });
+        return;
+      }
+    }
 
     if (duel) {
       const decoded = decodeGhostDuelToken(duel);
@@ -1666,7 +1686,9 @@ export default function HomeScreen() {
               />
             ) : viewMode === "playground" ? (
               <PythonScratchpad
+                key={sharedPlaygroundSnippet ? sharedPlaygroundSnippet.code.slice(0, 24) : "default"}
                 pyodideReady={pyodideReady}
+                initialSharedSnippet={sharedPlaygroundSnippet}
                 onRunPython={(script) =>
                   executePlaygroundPython(pyodideRef.current, script)
                 }

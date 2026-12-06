@@ -4,8 +4,12 @@ import test from "node:test";
 import { loadTsModule } from "./helpers/loadTs.mjs";
 
 const {
+  MAX_SHARED_SNIPPET_CHARS,
   SCRATCHPAD_TEMPLATES,
+  buildPlaygroundShareUrl,
+  decodePlaygroundShareToken,
   deleteScratchpadSnippet,
+  encodePlaygroundShareToken,
   readSavedSnippets,
   readScratchpadDraft,
   resetScratchpadForTesting,
@@ -58,4 +62,32 @@ test("scratchpadSnippets persists live draft and manages saved snippets cleanly"
   assert.deepEqual(afterDelete, []);
 
   resetScratchpadForTesting();
+});
+
+test("playground share link tokens round-trip UTF-8/emoji Python scripts safely and reject malformed inputs", () => {
+  const sample = {
+    title: "Cozy FizzBuzz 🐍",
+    code: 'for i in range(1, 6):\n    print("🔥", i * i)\n',
+  };
+  const token = encodePlaygroundShareToken(sample);
+  assert.ok(token.length > 10);
+  assert.equal(/[+/=]/.test(token), false, "token must be URL-safe base64url");
+
+  const decoded = decodePlaygroundShareToken(token);
+  assert.deepEqual(decoded, sample);
+
+  const shareUrl = buildPlaygroundShareUrl(sample, "https://devy.app/");
+  assert.ok(shareUrl.startsWith("https://devy.app/?mode=playground&snippet="));
+  const parsedToken = new URL(shareUrl).searchParams.get("snippet");
+  assert.deepEqual(decodePlaygroundShareToken(parsedToken), sample);
+
+  // Reject invalid / empty tokens gracefully
+  assert.equal(decodePlaygroundShareToken(""), null);
+  assert.equal(decodePlaygroundShareToken("!!!not-base64!!!"), null);
+  assert.equal(decodePlaygroundShareToken("x".repeat(9000)), null);
+
+  // Enforces safe character limit
+  const huge = encodePlaygroundShareToken({ code: "a".repeat(MAX_SHARED_SNIPPET_CHARS + 500) });
+  const hugeDecoded = decodePlaygroundShareToken(huge);
+  assert.equal(hugeDecoded?.code.length, MAX_SHARED_SNIPPET_CHARS);
 });

@@ -2120,4 +2120,20 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   assert.ok(homeSpotlightText.includes("5 TRACKS"));
   assert.ok(homeSpotlightText.includes("8 CARTRIDGES"));
   assert.ok(homeSpotlightText.includes("1/2 SHIELD"));
+
+  const scratchpadText = visibleText(
+    renderThemed(
+      React.createElement(PythonScratchpad, {
+        pyodideReady: true,
+        onRunPython: async () => "ok",
+        initialSharedSnippet: {
+          title: "Cool Fib",
+          code: "print(42)",
+        },
+      }),
+    ),
+  );
+  assert.ok(scratchpadText.includes("SHARE LINK"));
+  assert.ok(scratchpadText.includes("SHARED SNIPPET LOADED"));
+  assert.ok(scratchpadText.includes("Cool Fib"));
 });
