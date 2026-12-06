@@ -106,6 +106,30 @@ export const createRoadmapStyles = (StudioColors: StudioThemeColors) =>
       letterSpacing: 0.4,
       flexShrink: 1,
     },
+    heroNextStepWrap: {
+      marginTop: 6,
+      gap: 6,
+    },
+    heroNextStepMetaRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: 6,
+    },
+    heroNextStepEyebrow: {
+      color: StudioColors.lime,
+      fontFamily: MonoFont,
+      fontSize: 9.5,
+      fontWeight: "900",
+      letterSpacing: 0.7,
+    },
+    heroNextStepMilestone: {
+      color: StudioColors.yellow,
+      fontFamily: MonoFont,
+      fontSize: 9.5,
+      fontWeight: "900",
+      letterSpacing: 0.4,
+    },
     heroSecondaryBtn: {
       flexDirection: "row",
       alignItems: "center",

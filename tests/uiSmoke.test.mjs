@@ -2090,4 +2090,33 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
     renderThemed(React.createElement(ShowcaseLandingScreen, {})),
   );
   assert.ok(showcaseText.includes("Try a 15-Sec Challenge"));
+
+  const allCurr = mergeCurriculumLessons([]);
+  const pyCh1 = allCurr.filter(
+    (l) => l.track === "python_basics" && !l.is_recap && l.lesson_order <= 4,
+  );
+  const homeSpotlightText = visibleText(
+    renderThemed(
+      React.createElement(HomeMenuScreen, {
+        lessons: allCurr,
+        completedLessons: {
+          [pyCh1[0].id]: true,
+          [pyCh1[1].id]: true,
+          [pyCh1[2].id]: true,
+        },
+        isPremium: false,
+        activeTrack: "python_basics",
+        totalXp: 150,
+        streakCount: 2,
+        totalSolvedCount: 3,
+        onSelectTrack: () => {},
+        onSelectLesson: () => {},
+        onNavigateMode: () => {},
+      }),
+    ),
+  );
+  assert.ok(homeSpotlightText.includes("NEXT STEP"));
+  assert.ok(homeSpotlightText.includes("1 MORE TO CH. I BOSS"));
+  assert.ok(homeSpotlightText.includes("5 TRACKS"));
+  assert.ok(homeSpotlightText.includes("8 CARTRIDGES"));
 });

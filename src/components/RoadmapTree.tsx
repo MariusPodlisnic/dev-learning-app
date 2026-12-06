@@ -14,7 +14,8 @@ import {
 import { ChapterTierMeta, TRACK_CHAPTERS } from "../constants/certificates";
 import { TrackThemes } from "../constants/theme";
 import { useThemedStyles } from "../constants/themeContext";
-import { isLessonLockedForUser, PracticeChallenge } from "../types/lesson";
+import { PracticeChallenge } from "../types/lesson";
+import { buildDailyNextStepPlan } from "../utils/dailyNextStep";
 import { playKeyClick } from "../utils/soundEffects";
 import {
   buildDueReviewQueue,
@@ -154,25 +155,6 @@ export default function RoadmapTree({
   const trackChapters =
     TRACK_CHAPTERS[activeTrack] || TRACK_CHAPTERS.python_basics;
 
-  const nextUpLesson =
-    trackLessons.find(
-      (l) => !completedLessons[l.id] && !isLessonLockedForUser(l, isPremium),
-    ) ||
-    trackLessons.find((l) => !completedLessons[l.id]) ||
-    trackLessons[0];
-
-  const heroTargetLesson =
-    resumeLesson &&
-    resumeLesson.track === activeTrack &&
-    !completedLessons[resumeLesson.id] &&
-    !isLessonLockedForUser(resumeLesson, isPremium)
-      ? resumeLesson
-      : nextUpLesson;
-  const isResumingDraft =
-    Boolean(resumeLesson) && heroTargetLesson?.id === resumeLesson?.id;
-  const isBrandNewHero =
-    totalXp === 0 && totalSolvedCount === 0 && completedCount === 0;
-
   const dueReviewItems = buildDueReviewQueue({
     lessons,
     completedLessons,
@@ -182,6 +164,21 @@ export default function RoadmapTree({
     trackFilter: activeTrack,
   });
   const dueReviewIdSet = new Set(dueReviewItems.map((item) => item.lesson.id));
+
+  const nextStepPlan = buildDailyNextStepPlan({
+    lessons,
+    completedLessons,
+    activeTrack,
+    isPremium,
+    resumeLesson,
+    totalXp,
+    totalSolvedCount,
+    dueReviewCount: dueReviewItems.length,
+    restrictToActiveTrack: true,
+  });
+  const heroTargetLesson = nextStepPlan.targetLesson;
+  const isResumingDraft = nextStepPlan.isResumingDraft;
+  const nextUpLesson = heroTargetLesson;
 
   return (
     <View style={styles.rootWrap}>
@@ -210,59 +207,64 @@ export default function RoadmapTree({
               <Text style={styles.subHeading}>{currentTrackMeta.subtitle}</Text>
 
               {heroTargetLesson ? (
-                <View style={styles.heroActionRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isResumingDraft
-                        ? `Resume draft lesson ${heroTargetLesson.title}`
-                        : `Continue learning ${heroTargetLesson.title}`
-                    }
-                    style={({ pressed }) => [
-                      styles.heroPrimaryBtn,
-                      pressed && {
-                        transform: [{ translateX: 1 }, { translateY: 1 }],
-                      },
-                    ]}
-                    onPress={() => {
-                      playKeyClick();
-                      onSelectLesson(heroTargetLesson);
-                    }}
-                  >
-                    <StudioIcon name="mission_play" size={16} />
-                    <Text style={styles.heroPrimaryBtnText} numberOfLines={1}>
-                      {isResumingDraft
-                        ? `RESUME DRAFT: ${heroTargetLesson.title} →`
-                        : isBrandNewHero
-                          ? "START LESSON 01 (+50 XP) →"
-                          : completedCount === trackLessons.length &&
-                              trackLessons.length > 0
-                            ? "REPLAY TRACK →"
-                            : `CONTINUE: ${heroTargetLesson.title} →`}
+                <View style={styles.heroNextStepWrap}>
+                  <View style={styles.heroNextStepMetaRow}>
+                    <Text style={styles.heroNextStepEyebrow}>
+                      {nextStepPlan.eyebrow}
                     </Text>
-                  </Pressable>
-
-                  {onStartQuickMode ? (
+                    {nextStepPlan.milestoneHint ? (
+                      <Text style={styles.heroNextStepMilestone}>
+                        · {nextStepPlan.milestoneHint}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={styles.heroActionRow}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Open Devy Mini-Game Arcade"
+                      accessibilityLabel={
+                        isResumingDraft
+                          ? `Resume draft lesson ${heroTargetLesson.title}`
+                          : `Continue learning ${heroTargetLesson.title}`
+                      }
                       style={({ pressed }) => [
-                        styles.heroSecondaryBtn,
+                        styles.heroPrimaryBtn,
                         pressed && {
                           transform: [{ translateX: 1 }, { translateY: 1 }],
                         },
                       ]}
                       onPress={() => {
                         playKeyClick();
-                        onStartQuickMode("arcade");
+                        onSelectLesson(heroTargetLesson);
                       }}
                     >
-                      <StudioIcon name="nav_arcade" size={15} />
-                      <Text style={styles.heroSecondaryBtnText}>
-                        ARCADE (6 GAMES) →
+                      <StudioIcon name="mission_play" size={16} />
+                      <Text style={styles.heroPrimaryBtnText} numberOfLines={1}>
+                        {nextStepPlan.ctaLabel}
                       </Text>
                     </Pressable>
-                  ) : null}
+
+                    {onStartQuickMode ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Open Devy Mini-Game Arcade"
+                        style={({ pressed }) => [
+                          styles.heroSecondaryBtn,
+                          pressed && {
+                            transform: [{ translateX: 1 }, { translateY: 1 }],
+                          },
+                        ]}
+                        onPress={() => {
+                          playKeyClick();
+                          onStartQuickMode("arcade");
+                        }}
+                      >
+                        <StudioIcon name="nav_arcade" size={15} />
+                        <Text style={styles.heroSecondaryBtnText}>
+                          ARCADE (8 GAMES) →
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
                 </View>
               ) : null}
             </View>

@@ -31,6 +31,7 @@ import {
 import type { LoftHighlightZone } from "../utils/loftGeometry";
 import { computeLoftMilestoneTrophies } from "../utils/loftMilestones";
 import { readCompletedMiniBuilds } from "../utils/miniBuilds";
+import { buildDailyNextStepPlan } from "../utils/dailyNextStep";
 import { playKeyClick } from "../utils/soundEffects";
 import {
   buildDueReviewQueue,
@@ -129,31 +130,6 @@ export default function HomeMenuScreen({
 
   const currentTrackMeta =
     TrackThemes[activeTrack] || TrackThemes.python_basics;
-  const trackLessons = useMemo(
-    () => lessons.filter((l) => l.track === activeTrack),
-    [activeTrack, lessons],
-  );
-
-  const nextUpLesson = useMemo(() => {
-    return (
-      trackLessons.find(
-        (l) => !completedLessons[l.id] && !isLessonLockedForUser(l, isPremium),
-      ) ||
-      trackLessons.find((l) => !completedLessons[l.id]) ||
-      trackLessons[0] ||
-      lessons[0]
-    );
-  }, [completedLessons, isPremium, lessons, trackLessons]);
-
-  const heroLesson =
-    resumeLesson &&
-    !completedLessons[resumeLesson.id] &&
-    !isLessonLockedForUser(resumeLesson, isPremium)
-      ? resumeLesson
-      : nextUpLesson;
-  const isResumingDraft =
-    Boolean(resumeLesson) && heroLesson?.id === resumeLesson?.id;
-  const isBrandNew = totalXp === 0 && totalSolvedCount === 0;
 
   const solvedBugCount = useMemo(
     () => Object.values(solvedIncidents || {}).filter(Boolean).length,
@@ -208,13 +184,40 @@ export default function HomeMenuScreen({
     [completedLessons, isPremium, lessons, peekedSolutions, reviewSchedule],
   );
 
+  const nextStepPlan = useMemo(
+    () =>
+      buildDailyNextStepPlan({
+        lessons,
+        completedLessons,
+        activeTrack,
+        isPremium,
+        resumeLesson,
+        totalXp,
+        totalSolvedCount,
+        dueReviewCount: dueReviewItems.length,
+      }),
+    [
+      activeTrack,
+      completedLessons,
+      dueReviewItems.length,
+      isPremium,
+      lessons,
+      resumeLesson,
+      totalSolvedCount,
+      totalXp,
+    ],
+  );
+  const heroLesson = nextStepPlan.targetLesson;
+  const isResumingDraft = nextStepPlan.isResumingDraft;
+  const isBrandNew = nextStepPlan.isBrandNew;
+
   const portals: PortalCardMeta[] = useMemo(
     () => [
       {
         id: "portal-map",
         title: "Skill Map",
-        tag: "3 TRACKS",
-        stat: `${totalSolvedCount}/${lessons.length || 64} MODULES SOLVED`,
+        tag: "5 TRACKS",
+        stat: `${totalSolvedCount}/${lessons.length || 150} MODULES SOLVED`,
         icon: "nav_skillmap",
         accent: StudioColors.yellow,
         loftZone: "roadmap",
@@ -223,7 +226,7 @@ export default function HomeMenuScreen({
       {
         id: "portal-studio",
         title: "Code Studio",
-        tag: "PY 3.11 IDE",
+        tag: "PY 3.11 + SQL",
         stat: heroLesson ? heroLesson.title.toUpperCase() : "INTERACTIVE WORKSPACE",
         icon: "nav_studio",
         accent: "#38BDF8",
@@ -233,7 +236,7 @@ export default function HomeMenuScreen({
       {
         id: "portal-arcade",
         title: "Mini-Game Arcade",
-        tag: "7 CARTRIDGES",
+        tag: "8 CARTRIDGES",
         stat:
           arcadeRecords.blitzBestHits > 0
             ? `BEST BLITZ: ${arcadeRecords.blitzBestHits} HITS · ${getBlitzRankFromHits(arcadeRecords.blitzBestHits)}`
@@ -300,72 +303,105 @@ export default function HomeMenuScreen({
 
             <Text style={[styles.heroHeadline, isPhone && styles.heroHeadlinePhone]}>
               {isBrandNew
-                ? "Master Python, Algorithms & Systems — by building."
+                ? "Master Python, SQL, APIs & Systems — by building."
                 : `Ready for your next ${currentTrackMeta.label} session?`}
             </Text>
 
             <Text style={styles.heroSubtitle}>
-              Live Python 3.11 in your browser, visual algorithm labs, retro
-              coding mini-games, and your cozy interactive Lo-Fi desk loft.
+              Live Python 3.11 &amp; SQLite in your browser, visual algorithm
+              labs, retro coding mini-games, and your cozy Lo-Fi desk loft.
             </Text>
 
-            {/* Primary + Secondary Hero Actions */}
-            <View style={styles.heroActionsRow}>
-              {heroLesson ? (
+            {/* Unmistakable Single Daily Next Step Spotlight Card */}
+            {heroLesson ? (
+              <View style={styles.nextStepCard}>
+                <View style={styles.nextStepTopRow}>
+                  <Text style={styles.nextStepEyebrow}>
+                    {nextStepPlan.eyebrow}
+                  </Text>
+                  {nextStepPlan.milestoneHint ? (
+                    <View style={styles.nextStepMilestonePill}>
+                      <Text style={styles.nextStepMilestoneText}>
+                        {nextStepPlan.milestoneHint}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.nextStepChapter} numberOfLines={1}>
+                  {nextStepPlan.chapterLabel}
+                </Text>
+                <View style={styles.heroActionsRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isResumingDraft
+                        ? `Resume draft ${heroLesson.title}`
+                        : `Start or continue ${heroLesson.title}`
+                    }
+                    style={({ pressed }) => [
+                      styles.primaryCtaBtn,
+                      pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+                    ]}
+                    onHoverIn={() => setActiveZone("studio")}
+                    onHoverOut={() => setActiveZone(null)}
+                    onPress={() => {
+                      playKeyClick();
+                      onSelectLesson(heroLesson);
+                    }}
+                  >
+                    <StudioIcon name="mission_play" size={16} />
+                    <Text style={styles.primaryCtaText} numberOfLines={1}>
+                      {nextStepPlan.ctaLabel}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Open Skill Map Roadmap"
+                    style={({ pressed }) => [
+                      styles.secondaryCtaBtn,
+                      pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+                    ]}
+                    onHoverIn={() => setActiveZone("roadmap")}
+                    onHoverOut={() => setActiveZone(null)}
+                    onPress={() => {
+                      playKeyClick();
+                      onNavigateMode("roadmap");
+                    }}
+                  >
+                    <StudioIcon name="nav_skillmap" size={15} />
+                    <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.heroActionsRow}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    isResumingDraft
-                      ? `Resume draft ${heroLesson.title}`
-                      : `Start or continue ${heroLesson.title}`
-                  }
+                  accessibilityLabel="Open Skill Map Roadmap"
                   style={({ pressed }) => [
-                    styles.primaryCtaBtn,
+                    styles.secondaryCtaBtn,
                     pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
                   ]}
-                  onHoverIn={() => setActiveZone("studio")}
+                  onHoverIn={() => setActiveZone("roadmap")}
                   onHoverOut={() => setActiveZone(null)}
                   onPress={() => {
                     playKeyClick();
-                    onSelectLesson(heroLesson);
+                    onNavigateMode("roadmap");
                   }}
                 >
-                  <StudioIcon name="mission_play" size={16} />
-                  <Text style={styles.primaryCtaText} numberOfLines={1}>
-                    {isResumingDraft
-                      ? `RESUME DRAFT: ${heroLesson.title} →`
-                      : isBrandNew
-                        ? "START LESSON 01 (+50 XP) →"
-                        : `CONTINUE: ${heroLesson.title} →`}
-                  </Text>
+                  <StudioIcon name="nav_skillmap" size={15} />
+                  <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
                 </Pressable>
-              ) : null}
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Skill Map Roadmap"
-                style={({ pressed }) => [
-                  styles.secondaryCtaBtn,
-                  pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-                ]}
-                onHoverIn={() => setActiveZone("roadmap")}
-                onHoverOut={() => setActiveZone(null)}
-                onPress={() => {
-                  playKeyClick();
-                  onNavigateMode("roadmap");
-                }}
-              >
-                <StudioIcon name="nav_skillmap" size={15} />
-                <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
-              </Pressable>
-            </View>
+              </View>
+            )}
 
             {/* Compact Telemetry Pills */}
             <View style={styles.statsStrip}>
               <View style={styles.statChip}>
                 <StudioIcon name="check_box" size={13} />
                 <Text style={styles.statChipText}>
-                  {totalSolvedCount}/{lessons.length || 64} SOLVED
+                  {totalSolvedCount}/{lessons.length || 150} SOLVED
                 </Text>
               </View>
               <View style={styles.statChip}>
@@ -617,6 +653,51 @@ const createStyles = (colors: StudioThemeColors) =>
       fontSize: 13,
       lineHeight: 19,
       fontWeight: "600",
+    },
+    nextStepCard: {
+      backgroundColor: colors.surfaceElevated,
+      borderWidth: 1.5,
+      borderColor: colors.borderSubtle,
+      borderRadius: 12,
+      padding: 12,
+      gap: 7,
+      marginTop: 4,
+    },
+    nextStepTopRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 6,
+    },
+    nextStepEyebrow: {
+      color: StudioColors.lime,
+      fontFamily: MonoFont,
+      fontSize: 9.5,
+      fontWeight: "900",
+      letterSpacing: 0.7,
+    },
+    nextStepMilestonePill: {
+      backgroundColor: "rgba(255, 222, 89, 0.14)",
+      borderWidth: 1,
+      borderColor: "rgba(255, 222, 89, 0.45)",
+      borderRadius: 6,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+    },
+    nextStepMilestoneText: {
+      color: StudioColors.yellow,
+      fontFamily: MonoFont,
+      fontSize: 9,
+      fontWeight: "900",
+      letterSpacing: 0.4,
+    },
+    nextStepChapter: {
+      color: colors.textMuted,
+      fontFamily: MonoFont,
+      fontSize: 10,
+      fontWeight: "800",
+      letterSpacing: 0.4,
     },
     heroActionsRow: {
       flexDirection: "row",
