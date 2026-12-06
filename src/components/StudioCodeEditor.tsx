@@ -49,6 +49,10 @@ import {
 } from "../utils/editorHelpers";
 import { isSqlLesson, translateSqlError } from "../utils/sqlRunner";
 import {
+  buildLessonWordBank,
+  type WordBankChip,
+} from "../utils/lessonWordBank";
+import {
   findNextScaffoldBlankRange,
   findUnfilledScaffoldLines,
 } from "../utils/scaffolding";
@@ -407,6 +411,13 @@ export default function StudioCodeEditor({
   }
 
   const isSqlMode = isSqlLesson(selectedLesson);
+  const wordBankChips = useMemo(
+    () => buildLessonWordBank(selectedLesson, isSqlMode, 8),
+    [selectedLesson, isSqlMode],
+  );
+  const showWordBankBar =
+    wordBankChips.length > 0 &&
+    (guidedAssistEnabled !== false || !isStickyDesktop || showSymbolBar);
   const totalLines = (code || "").split("\n").length;
   const lineCount = Math.max(totalLines, 11);
   const unfilledScaffoldLines = useMemo(
@@ -523,6 +534,27 @@ export default function StudioCodeEditor({
     playKeyClick();
     setSelectionRange(nextBlank.start, nextBlank.end);
     return true;
+  }
+
+  function insertWordBankChip(chip: WordBankChip) {
+    playMechanicalKeystroke("char");
+    let start = Math.min(Math.max(0, selectionRef.current.start), code.length);
+    let end = Math.min(Math.max(start, selectionRef.current.end), code.length);
+
+    // If cursor is still at start (0) while scaffold `___` blanks exist, snap right into the first blank!
+    if (start === 0 && end === 0 && unfilledScaffoldLines.length > 0) {
+      const firstBlank = findNextScaffoldBlankRange(code, 0);
+      if (firstBlank) {
+        start = firstBlank.start;
+        end = firstBlank.end;
+      }
+    }
+
+    const nextCode = code.slice(0, start) + chip.insertText + code.slice(end);
+    const nextPos =
+      start + chip.insertText.length - Math.max(0, chip.cursorBack || 0);
+    onChangeCode(nextCode);
+    setCursorAt(nextPos);
   }
 
   function insertSymbol(symbol: string) {
@@ -967,11 +999,58 @@ export default function StudioCodeEditor({
           </View>
         )}
 
+        {showWordBankBar && (
+          <View style={styles.wordBankBar}>
+            <Text style={styles.wordBankLabel}>WORD BANK</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.wordBankScroll}
+            >
+              {wordBankChips.map((chip) => {
+                const isHovered = hoveredChip === chip.id;
+                return (
+                  <Pressable
+                    key={chip.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Insert ${chip.label}`}
+                    onHoverIn={() => setHoveredChip(chip.id)}
+                    onHoverOut={() =>
+                      setHoveredChip((prev) => (prev === chip.id ? null : prev))
+                    }
+                    style={({ pressed }) => [
+                      styles.wordBankChip,
+                      chip.kind === "param" && styles.wordBankChipParam,
+                      chip.kind === "sql_col" && styles.wordBankChipCol,
+                      isHovered && styles.wordBankChipHover,
+                      pressed && { transform: [{ translateY: 1 }] },
+                    ]}
+                    onPress={() => insertWordBankChip(chip)}
+                  >
+                    <Text
+                      style={[
+                        styles.wordBankChipText,
+                        chip.kind === "param" && styles.wordBankChipTextParam,
+                        chip.kind === "sql_col" && styles.wordBankChipTextCol,
+                      ]}
+                    >
+                      {chip.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
         {showSymbolBar && (
         <View style={styles.symbolBar}>
           <Text style={styles.quickInsertLabel}>INSERT</Text>
           {(isSqlMode
             ? [
+                ...(unfilledScaffoldLines.length > 0
+                  ? [{ label: "⇥ Blank", action: "next_blank" as const }]
+                  : []),
                 { label: "SELECT", val: "SELECT " },
                 { label: "FROM", val: "FROM " },
                 { label: "WHERE", val: "WHERE " },
@@ -984,7 +1063,9 @@ export default function StudioCodeEditor({
                 { label: "''", val: "''" },
               ]
             : [
-                { label: "⇥ Tab", val: "    " },
+                unfilledScaffoldLines.length > 0
+                  ? { label: "⇥ Blank", action: "next_blank" as const }
+                  : { label: "⇥ Tab", val: "    " },
                 { label: "⇤ Outdent", action: "outdent" as const },
                 { label: "# Comment", action: "comment" as const },
                 { label: "print()", val: "print()" },
@@ -1011,11 +1092,13 @@ export default function StudioCodeEditor({
                 ]}
                 onPress={() => {
                   playMechanicalKeystroke("char");
-                  if (item.action === "outdent") {
+                  if ("action" in item && item.action === "next_blank") {
+                    jumpToNextScaffoldBlank();
+                  } else if ("action" in item && item.action === "outdent") {
                     handleIndent("outdent");
-                  } else if (item.action === "comment") {
+                  } else if ("action" in item && item.action === "comment") {
                     handleToggleComment();
-                  } else if (item.val !== undefined) {
+                  } else if ("val" in item && item.val !== undefined) {
                     insertSymbol(item.val);
                   }
                 }}

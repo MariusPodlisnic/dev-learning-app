@@ -2080,6 +2080,8 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   assert.ok(editorText.includes("1 BLANK (TAB)"));
   assert.ok(editorText.includes("FILL 1 BLANK"));
   assert.ok(editorText.includes("EASY MODE"));
+  assert.ok(editorText.includes("WORD BANK"));
+  assert.ok(editorText.includes("return"));
 
   const { default: ShowcaseLandingScreen } = loadTsModule(
     "src/components/ShowcaseLandingScreen.tsx",

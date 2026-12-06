@@ -322,6 +322,63 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
       fontWeight: "900",
       color: StudioColors.ink,
     },
+    wordBankBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      backgroundColor: "#14161A",
+      borderBottomWidth: 1,
+      borderBottomColor: StudioColors.codeBorder,
+    },
+    wordBankLabel: {
+      color: StudioColors.codeMuted,
+      fontSize: 9,
+      fontWeight: "900",
+      fontFamily: MonoFont,
+      letterSpacing: 0.9,
+      flexShrink: 0,
+    },
+    wordBankScroll: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingRight: 8,
+    },
+    wordBankChip: {
+      backgroundColor: "rgba(255, 222, 89, 0.10)",
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: "rgba(255, 222, 89, 0.34)",
+      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
+    },
+    wordBankChipParam: {
+      backgroundColor: "rgba(56, 189, 248, 0.12)",
+      borderColor: "rgba(56, 189, 248, 0.42)",
+    },
+    wordBankChipCol: {
+      backgroundColor: "rgba(110, 231, 183, 0.12)",
+      borderColor: "rgba(110, 231, 183, 0.4)",
+    },
+    wordBankChipHover: {
+      borderColor: StudioColors.lime,
+      backgroundColor: "rgba(184, 255, 59, 0.16)",
+    },
+    wordBankChipText: {
+      color: StudioColors.yellow,
+      fontSize: 11,
+      fontFamily: MonoFont,
+      fontWeight: "800",
+    },
+    wordBankChipTextParam: {
+      color: "#38BDF8",
+    },
+    wordBankChipTextCol: {
+      color: StudioColors.mint,
+    },
     symbolBar: {
       flexDirection: "row",
       alignItems: "center",
