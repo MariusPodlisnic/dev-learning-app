@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { getCurriculumLessonSortKey } from "../constants/certificates";
+import { MAX_STREAK_SHIELDS } from "../constants/streaks";
 import {
   HardShadow,
   HardShadowSm,
@@ -62,6 +63,7 @@ interface HomeMenuScreenProps {
   activeTrack: string;
   totalXp: number;
   streakCount: number;
+  streakShields?: number;
   lastActiveDate?: string | null;
   totalSolvedCount: number;
   resumeLesson?: Lesson | null;
@@ -95,6 +97,7 @@ export default function HomeMenuScreen({
   activeTrack,
   totalXp,
   streakCount,
+  streakShields = 1,
   totalSolvedCount,
   resumeLesson = null,
   onSelectTrack,
@@ -408,6 +411,23 @@ export default function HomeMenuScreen({
                 <StudioIcon name="flame" size={13} />
                 <Text style={styles.statChipText}>
                   {streakCount}D STREAK
+                </Text>
+              </View>
+              <View
+                accessibilityLabel={`${streakShields} of ${MAX_STREAK_SHIELDS} streak shields active — automatically saves your streak if you miss 1 day`}
+                style={[
+                  styles.statChip,
+                  streakShields > 0 && styles.shieldStatChipActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statChipText,
+                    streakShields > 0 && styles.shieldStatChipTextActive,
+                  ]}
+                >
+                  🛡️ {streakShields}/{MAX_STREAK_SHIELDS}{" "}
+                  {streakShields === 1 ? "SHIELD" : "SHIELDS"}
                 </Text>
               </View>
               <View style={styles.statChip}>
@@ -774,6 +794,13 @@ const createStyles = (colors: StudioThemeColors) =>
       borderRadius: 7,
       paddingHorizontal: 9,
       paddingVertical: 4,
+    },
+    shieldStatChipActive: {
+      backgroundColor: "rgba(56, 189, 248, 0.14)",
+      borderColor: "#38BDF8",
+    },
+    shieldStatChipTextActive: {
+      color: "#38BDF8",
     },
     statChipText: {
       color: colors.textSecondary,

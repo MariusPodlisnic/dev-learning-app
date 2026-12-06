@@ -10,6 +10,7 @@ import {
   CertificateData,
   getUnlockedCertificates,
 } from "../constants/certificates";
+import { MAX_STREAK_SHIELDS } from "../constants/streaks";
 import {
   HardShadow,
   HardShadowSm,
@@ -46,6 +47,7 @@ import { Lesson } from "./RoadmapTree";
 interface ProfileStatsModalProps {
   xpPoints: number;
   streakCount: number;
+  streakShields?: number;
   lastActiveDate?: string | null;
   isPremium: boolean;
   userEmail?: string;
@@ -206,6 +208,7 @@ export function getDeveloperRank(xp: number): DeveloperRankInfo {
 export default function ProfileStatsModal({
   xpPoints,
   streakCount,
+  streakShields = 1,
   lastActiveDate = null,
   isPremium,
   userEmail,
@@ -554,6 +557,10 @@ export default function ProfileStatsModal({
           <View style={[styles.statBox, { backgroundColor: StudioColors.yellow }]}>
             <Text style={styles.statValue}>🔥 {streakCount}</Text>
             <Text style={styles.statLabel}>DAY STREAK</Text>
+            <Text style={styles.statSubLabel}>
+              🛡️ {streakShields}/{MAX_STREAK_SHIELDS}{" "}
+              {streakShields === 1 ? "SHIELD" : "SHIELDS"}
+            </Text>
           </View>
           <View style={[styles.statBox, { backgroundColor: StudioColors.pink }]}>
             <Text style={styles.statValue}>⚡ {xpPoints}</Text>
@@ -945,6 +952,14 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     fontWeight: "900",
     letterSpacing: 1,
     fontFamily: MonoFont,
+  },
+  statSubLabel: {
+    color: StudioColors.ink,
+    fontSize: 8.5,
+    fontWeight: "900",
+    letterSpacing: 0.4,
+    fontFamily: MonoFont,
+    opacity: 0.85,
   },
   sectionHeading: {
     color: StudioColors.textPrimary,

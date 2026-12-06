@@ -5,6 +5,7 @@ import {
   TRACK_CHAPTERS,
 } from "../constants/certificates";
 import {
+  awardStreakShield,
   computeStreakUpdate,
   type StreakMilestone,
 } from "../constants/streaks";
@@ -74,6 +75,7 @@ export function useArenaRewards({
     newXp: number;
     newStreak: number;
     newLastActiveDate: string;
+    remainingShields: number;
   } {
     recordCodingActivity(1);
     const streakUpdate = computeStreakUpdate({
@@ -109,7 +111,12 @@ export function useArenaRewards({
       });
     }
 
-    return { newXp, newStreak, newLastActiveDate };
+    return {
+      newXp,
+      newStreak,
+      newLastActiveDate,
+      remainingShields: streakUpdate.remainingShields,
+    };
   }
 
   async function handleAwardBugHuntXp(xpEarned: number, incidentId: string) {
@@ -261,13 +268,16 @@ export function useArenaRewards({
     const awardedXp = claimDailyQuestBonus();
     if (awardedXp <= 0) return;
     playVictoryFanfare();
-    const { newXp, newStreak, newLastActiveDate } =
+    const { newXp, newStreak, newLastActiveDate, remainingShields } =
       recordActiveDevSession(awardedXp);
+    const nextShields = awardStreakShield(remainingShields);
+    setStreakShields(nextShields);
     const nextSnapshot: CloudProgressState = {
       ...latestGuestStateRef.current,
       xpPoints: newXp,
       streakCount: newStreak,
       lastActiveDate: newLastActiveDate,
+      streakShields: nextShields,
       updatedAt: new Date().toISOString(),
     };
     latestGuestStateRef.current = nextSnapshot;

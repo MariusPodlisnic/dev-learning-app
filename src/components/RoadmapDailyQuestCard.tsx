@@ -130,7 +130,7 @@ export default function RoadmapDailyQuestCard({
             >
               <StudioIcon name="gift" size={14} />
               <Text style={styles.claimBtnText}>
-                CLAIM +{DAILY_QUEST_BONUS_XP} XP
+                CLAIM +{DAILY_QUEST_BONUS_XP} XP + 🛡️
               </Text>
             </Pressable>
           ) : (
@@ -147,8 +147,8 @@ export default function RoadmapDailyQuestCard({
                 ]}
               >
                 {quest.claimed
-                  ? `+${DAILY_QUEST_BONUS_XP} XP CLAIMED ✓`
-                  : `REWARD: +${DAILY_QUEST_BONUS_XP} XP`}
+                  ? `+${DAILY_QUEST_BONUS_XP} XP CLAIMED ✓ (+🛡️)`
+                  : `REWARD: +${DAILY_QUEST_BONUS_XP} XP + 🛡️`}
               </Text>
             </View>
           )}

@@ -2119,4 +2119,5 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   assert.ok(homeSpotlightText.includes("1 MORE TO CH. I BOSS"));
   assert.ok(homeSpotlightText.includes("5 TRACKS"));
   assert.ok(homeSpotlightText.includes("8 CARTRIDGES"));
+  assert.ok(homeSpotlightText.includes("1/2 SHIELD"));
 });

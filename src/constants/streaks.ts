@@ -196,6 +196,12 @@ export function buildWeeklyRhythmDays(params: {
   };
 }
 
+export const MAX_STREAK_SHIELDS = 2;
+
+export function awardStreakShield(currentShields: number = 0): number {
+  return Math.min(MAX_STREAK_SHIELDS, Math.max(0, currentShields) + 1);
+}
+
 export interface StreakUpdateResult {
   newStreak: number;
   newLastActiveDate: string;

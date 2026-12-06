@@ -47,6 +47,7 @@ interface StudioModalsProps {
   xpPoints: number;
   totalSolvedCount: number;
   streakCount: number;
+  streakShields?: number;
   hasSession: boolean;
   paywallContext: PaywallTriggerContext;
   paywallFreePreviewLesson?: Lesson;
@@ -116,6 +117,7 @@ export default function StudioModals({
   xpPoints,
   totalSolvedCount,
   streakCount,
+  streakShields = 1,
   hasSession,
   paywallContext,
   paywallFreePreviewLesson,
@@ -325,6 +327,7 @@ export default function StudioModals({
           <ProfileStatsModal
             xpPoints={xpPoints}
             streakCount={streakCount}
+            streakShields={streakShields}
             lastActiveDate={lastActiveDate}
             isPremium={effectiveIsPremium}
             userEmail={userEmail}

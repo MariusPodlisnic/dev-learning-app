@@ -1455,6 +1455,7 @@ export default function HomeScreen() {
           activeTrack={activeTrack}
           totalXp={xpPoints}
           streakCount={streakCount}
+          streakShields={streakShields}
           lastActiveDate={lastActiveDate}
           totalSolvedCount={totalSolvedCount}
           resumeLesson={hasSavedDraft && selectedLesson ? selectedLesson : null}
@@ -2107,6 +2108,7 @@ export default function HomeScreen() {
         xpPoints={xpPoints}
         totalSolvedCount={totalSolvedCount}
         streakCount={streakCount}
+        streakShields={streakShields}
         hasSession={Boolean(session)}
         paywallContext={paywallContext}
         paywallFreePreviewLesson={paywallFreePreviewLesson}
