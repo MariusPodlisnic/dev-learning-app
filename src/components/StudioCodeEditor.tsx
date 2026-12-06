@@ -52,6 +52,7 @@ import {
   buildLessonWordBank,
   type WordBankChip,
 } from "../utils/lessonWordBank";
+import { lookupTokenGlossary } from "../utils/tokenGlossary";
 import {
   findNextScaffoldBlankRange,
   findUnfilledScaffoldLines,
@@ -240,6 +241,9 @@ export default function StudioCodeEditor({
   const [cursorPos, setCursorPos] = useState<number>(0);
   const [hoveredChip, setHoveredChip] = useState<string | null>(null);
   const [hoveredTestIdx, setHoveredTestIdx] = useState<number | null>(null);
+  const [wordBankExplainMode, setWordBankExplainMode] =
+    useState<boolean>(false);
+  const [inspectedChipKey, setInspectedChipKey] = useState<string | null>(null);
   const [typingProfile, setTypingProfile] = useState<TypingSoundProfile>(() =>
     getTypingSoundProfile(),
   );
@@ -418,6 +422,48 @@ export default function StudioCodeEditor({
   const showWordBankBar =
     wordBankChips.length > 0 &&
     (guidedAssistEnabled !== false || !isStickyDesktop || showSymbolBar);
+  const inspectedWordBank = useMemo(() => {
+    if (!wordBankExplainMode || !inspectedChipKey) return null;
+    const prefix = `${selectedLesson.id}:`;
+    if (!inspectedChipKey.startsWith(prefix)) return null;
+    const chipId = inspectedChipKey.slice(prefix.length);
+    const chip = wordBankChips.find((c) => c.id === chipId);
+    if (!chip) return null;
+    const glossary = lookupTokenGlossary(chip.label);
+    if (glossary) {
+      return {
+        chip,
+        category: glossary.category,
+        plainEnglish: glossary.plainEnglish.replace(/`/g, ""),
+        example: glossary.example,
+        watchOut: glossary.watchOut.replace(/`/g, ""),
+      };
+    }
+    if (chip.kind === "param") {
+      return {
+        chip,
+        category: isSqlMode ? "TABLE" : "INPUT PARAM",
+        plainEnglish: isSqlMode
+          ? `Table "${chip.label}" from this lesson's SQLite database schema. Query it in your FROM or JOIN clause.`
+          : `Input parameter "${chip.label}" already passed into your function — use it directly without redefining it.`,
+        example: null as string | null,
+        watchOut: null as string | null,
+      };
+    }
+    return {
+      chip,
+      category: "COLUMN",
+      plainEnglish: `Column "${chip.label}" available in this lesson's SQLite table schema.`,
+      example: null as string | null,
+      watchOut: null as string | null,
+    };
+  }, [
+    wordBankExplainMode,
+    inspectedChipKey,
+    selectedLesson.id,
+    wordBankChips,
+    isSqlMode,
+  ]);
   const totalLines = (code || "").split("\n").length;
   const lineCount = Math.max(totalLines, 11);
   const unfilledScaffoldLines = useMemo(
@@ -1000,47 +1046,169 @@ export default function StudioCodeEditor({
         )}
 
         {showWordBankBar && (
-          <View style={styles.wordBankBar}>
-            <Text style={styles.wordBankLabel}>WORD BANK</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.wordBankScroll}
-            >
-              {wordBankChips.map((chip) => {
-                const isHovered = hoveredChip === chip.id;
-                return (
-                  <Pressable
-                    key={chip.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Insert ${chip.label}`}
-                    onHoverIn={() => setHoveredChip(chip.id)}
-                    onHoverOut={() =>
-                      setHoveredChip((prev) => (prev === chip.id ? null : prev))
+          <>
+            <View style={styles.wordBankBar}>
+              <Text style={styles.wordBankLabel}>WORD BANK</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  wordBankExplainMode
+                    ? "Turn off Word Bank plain-English explanations"
+                    : "Turn on Word Bank plain-English explanations"
+                }
+                accessibilityState={{ selected: wordBankExplainMode }}
+                style={[
+                  styles.wordBankHelpBtn,
+                  wordBankExplainMode && styles.wordBankHelpBtnActive,
+                ]}
+                onPress={() => {
+                  playKeyClick();
+                  setWordBankExplainMode((prev) => {
+                    const next = !prev;
+                    if (!next) {
+                      setInspectedChipKey(null);
+                    } else if (wordBankChips.length > 0) {
+                      const firstIdiom =
+                        wordBankChips.find((c) => c.kind === "idiom") ||
+                        wordBankChips[0];
+                      setInspectedChipKey(`${selectedLesson.id}:${firstIdiom.id}`);
                     }
-                    style={({ pressed }) => [
-                      styles.wordBankChip,
-                      chip.kind === "param" && styles.wordBankChipParam,
-                      chip.kind === "sql_col" && styles.wordBankChipCol,
-                      isHovered && styles.wordBankChipHover,
-                      pressed && { transform: [{ translateY: 1 }] },
-                    ]}
-                    onPress={() => insertWordBankChip(chip)}
-                  >
-                    <Text
-                      style={[
-                        styles.wordBankChipText,
-                        chip.kind === "param" && styles.wordBankChipTextParam,
-                        chip.kind === "sql_col" && styles.wordBankChipTextCol,
+                    return next;
+                  });
+                }}
+              >
+                <Text
+                  style={[
+                    styles.wordBankHelpBtnText,
+                    wordBankExplainMode && styles.wordBankHelpBtnTextActive,
+                  ]}
+                >
+                  {wordBankExplainMode ? "? EXPLAIN" : "?"}
+                </Text>
+              </Pressable>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.wordBankScroll}
+              >
+                {wordBankChips.map((chip) => {
+                  const isHovered = hoveredChip === chip.id;
+                  const chipKey = `${selectedLesson.id}:${chip.id}`;
+                  const isInspected =
+                    wordBankExplainMode && inspectedChipKey === chipKey;
+                  return (
+                    <Pressable
+                      key={chip.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        wordBankExplainMode
+                          ? `Explain ${chip.label}`
+                          : `Insert ${chip.label}`
+                      }
+                      onHoverIn={() => setHoveredChip(chip.id)}
+                      onHoverOut={() =>
+                        setHoveredChip((prev) => (prev === chip.id ? null : prev))
+                      }
+                      style={({ pressed }) => [
+                        styles.wordBankChip,
+                        chip.kind === "param" && styles.wordBankChipParam,
+                        chip.kind === "sql_col" && styles.wordBankChipCol,
+                        isHovered && styles.wordBankChipHover,
+                        isInspected && styles.wordBankChipInspected,
+                        pressed && { transform: [{ translateY: 1 }] },
                       ]}
+                      onPress={() => {
+                        if (wordBankExplainMode) {
+                          playKeyClick();
+                          setInspectedChipKey((prev) =>
+                            prev === chipKey ? null : chipKey,
+                          );
+                          return;
+                        }
+                        insertWordBankChip(chip);
+                      }}
                     >
-                      {chip.label}
+                      <Text
+                        style={[
+                          styles.wordBankChipText,
+                          chip.kind === "param" && styles.wordBankChipTextParam,
+                          chip.kind === "sql_col" && styles.wordBankChipTextCol,
+                          isInspected && styles.wordBankChipTextInspected,
+                        ]}
+                      >
+                        {chip.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {wordBankExplainMode && (
+              <View style={styles.wordBankPopover}>
+                {inspectedWordBank ? (
+                  <>
+                    <View style={styles.wordBankPopoverHeader}>
+                      <View style={styles.wordBankPopoverTitleGroup}>
+                        <View style={styles.wordBankPopoverBadge}>
+                          <Text style={styles.wordBankPopoverBadgeText}>
+                            {inspectedWordBank.category}
+                          </Text>
+                        </View>
+                        <Text style={styles.wordBankPopoverTitle}>
+                          {inspectedWordBank.chip.label}
+                        </Text>
+                      </View>
+                      <View style={styles.wordBankPopoverActions}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Insert ${inspectedWordBank.chip.label} into editor`}
+                          style={styles.wordBankInsertBtn}
+                          onPress={() => {
+                            insertWordBankChip(inspectedWordBank.chip);
+                          }}
+                        >
+                          <Text style={styles.wordBankInsertBtnText}>
+                            + INSERT
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Close Word Bank explanation"
+                          hitSlop={8}
+                          onPress={() => {
+                            playKeyClick();
+                            setWordBankExplainMode(false);
+                            setInspectedChipKey(null);
+                          }}
+                        >
+                          <Text style={styles.wordBankPopoverClose}>✕</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                    <Text style={styles.wordBankPopoverText}>
+                      {inspectedWordBank.plainEnglish}
                     </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+                    {inspectedWordBank.example ? (
+                      <Text style={styles.wordBankPopoverExample}>
+                        {inspectedWordBank.example}
+                      </Text>
+                    ) : null}
+                    {inspectedWordBank.watchOut ? (
+                      <Text style={styles.wordBankPopoverTip}>
+                        💡 {inspectedWordBank.watchOut}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.wordBankPopoverHint}>
+                    Tap any Word Bank chip above to see what it does in plain
+                    English.
+                  </Text>
+                )}
+              </View>
+            )}
+          </>
         )}
 
         {showSymbolBar && (

@@ -661,6 +661,7 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
     ),
   );
   assert.ok(cheatText.includes("PYTHON SYNTAX PATTERN"));
+  assert.ok(cheatText.includes("WHAT DOES THIS DO?"));
   assert.equal(cheatText.includes("CONCEPT CHECK · QUICK RECALL"), false);
   assert.equal(cheatText.includes("COMMON PITFALL TO AVOID"), false);
 
@@ -2081,6 +2082,7 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   assert.ok(editorText.includes("FILL 1 BLANK"));
   assert.ok(editorText.includes("EASY MODE"));
   assert.ok(editorText.includes("WORD BANK"));
+  assert.ok(editorText.includes("?"));
   assert.ok(editorText.includes("return"));
 
   const { default: ShowcaseLandingScreen } = loadTsModule(

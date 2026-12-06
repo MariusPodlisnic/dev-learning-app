@@ -25,6 +25,7 @@ import { buildConceptTinkerSpec } from "../utils/conceptTinkerXray";
 import { buildOrganizedLearnView } from "../utils/lessonContent";
 import type { PythonTraceResult } from "../utils/pythonTrace";
 import { isSqlLesson } from "../utils/sqlRunner";
+import { extractGlossaryTokensFromCode } from "../utils/tokenGlossary";
 import {
   playErrorBuzz,
   playKeyClick,
@@ -106,6 +107,9 @@ export default function LessonProblemPanel({
   >({});
   const [showMasteryInfo, setShowMasteryInfo] = useState<boolean>(false);
   const [pitfallCollapsed, setPitfallCollapsed] = useState<boolean>(false);
+  const [selectedGlossaryKey, setSelectedGlossaryKey] = useState<string | null>(
+    null,
+  );
   const selectedQuizOpt = quizAnswerByLesson[selectedLesson.id] ?? null;
   const currentTrackTheme =
     TrackThemes[activeTrack] || TrackThemes.python_basics;
@@ -131,6 +135,17 @@ export default function LessonProblemPanel({
     () => buildOrganizedLearnView(selectedLesson.content, lessonEnrichment),
     [selectedLesson.content, lessonEnrichment],
   );
+  const cheatSheetGlossaryTokens = useMemo(
+    () => extractGlossaryTokensFromCode(learnView.cheatSheetCode, 6),
+    [learnView.cheatSheetCode],
+  );
+  const activeGlossaryToken = useMemo(() => {
+    if (!selectedGlossaryKey) return null;
+    const prefix = `${selectedLesson.id}:`;
+    if (!selectedGlossaryKey.startsWith(prefix)) return null;
+    const tokenId = selectedGlossaryKey.slice(prefix.length);
+    return cheatSheetGlossaryTokens.find((t) => t.id === tokenId) || null;
+  }, [selectedGlossaryKey, selectedLesson.id, cheatSheetGlossaryTokens]);
   const tinkerSpec = useMemo(
     () => buildConceptTinkerSpec(selectedLesson, lessonEnrichment),
     [selectedLesson, lessonEnrichment],
@@ -788,6 +803,89 @@ export default function LessonProblemPanel({
                       : renderHighlightedPython(learnView.cheatSheetCode)}
                   </Text>
                 </View>
+
+                {cheatSheetGlossaryTokens.length > 0 && (
+                  <View style={styles.glossaryStrip}>
+                    <Text style={styles.glossaryStripLabel}>
+                      ? WHAT DOES THIS DO? · TAP ANY TOKEN
+                    </Text>
+                    <View style={styles.glossaryChipsRow}>
+                      {cheatSheetGlossaryTokens.map((tok) => {
+                        const tokKey = `${selectedLesson.id}:${tok.id}`;
+                        const isSelected = selectedGlossaryKey === tokKey;
+                        return (
+                          <Pressable
+                            key={tok.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Explain ${tok.label}`}
+                            accessibilityState={{ expanded: isSelected }}
+                            style={({ pressed }) => [
+                              styles.glossaryChip,
+                              isSelected && styles.glossaryChipActive,
+                              pressed && { opacity: 0.85 },
+                            ]}
+                            onPress={() => {
+                              playKeyClick();
+                              setSelectedGlossaryKey((prev) =>
+                                prev === tokKey ? null : tokKey,
+                              );
+                            }}
+                          >
+                            <Text
+                              style={[
+                                styles.glossaryChipText,
+                                isSelected && styles.glossaryChipTextActive,
+                              ]}
+                            >
+                              ? {tok.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    {activeGlossaryToken && (
+                      <View style={styles.glossaryPopoverCard}>
+                        <View style={styles.glossaryPopoverHeader}>
+                          <View style={styles.glossaryPopoverTitleGroup}>
+                            <View style={styles.glossaryCategoryPill}>
+                              <Text style={styles.glossaryCategoryText}>
+                                {activeGlossaryToken.category}
+                              </Text>
+                            </View>
+                            <Text style={styles.glossaryTokenTitle}>
+                              {activeGlossaryToken.label}
+                            </Text>
+                          </View>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Close token explanation"
+                            hitSlop={8}
+                            onPress={() => {
+                              playKeyClick();
+                              setSelectedGlossaryKey(null);
+                            }}
+                          >
+                            <Text style={styles.glossaryCloseText}>✕</Text>
+                          </Pressable>
+                        </View>
+                        <FormattedText
+                          text={activeGlossaryToken.plainEnglish}
+                          style={styles.glossaryPlainText}
+                        />
+                        <View style={styles.glossaryExampleBox}>
+                          <Text style={styles.glossaryExampleText}>
+                            {activeGlossaryToken.example}
+                          </Text>
+                        </View>
+                        <FormattedText
+                          text={`💡 **Tip:** ${activeGlossaryToken.watchOut}`}
+                          style={styles.glossaryTipText}
+                        />
+                      </View>
+                    )}
+                  </View>
+                )}
               </View>
             ) : (
               <View style={styles.analogyContainer}>
