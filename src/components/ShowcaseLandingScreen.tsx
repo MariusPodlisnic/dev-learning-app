@@ -137,10 +137,12 @@ const EMPTY_SUBSCRIBE = () => () => {};
 
 interface ShowcaseLandingScreenProps {
   onEnterHome?: () => void;
+  onQuickStartChallenge?: () => void;
 }
 
 export default function ShowcaseLandingScreen({
   onEnterHome,
+  onQuickStartChallenge,
 }: ShowcaseLandingScreenProps = {}) {
   const isMounted = useSyncExternalStore(
     EMPTY_SUBSCRIBE,
@@ -180,6 +182,19 @@ export default function ShowcaseLandingScreen({
         router.push("/?home=1");
       }
     }, 420);
+  }
+
+  function handleQuickStart() {
+    if (isWarping) return;
+    playKeyClick();
+    setIsWarping(true);
+    warpTimerRef.current = setTimeout(() => {
+      if (onQuickStartChallenge) {
+        onQuickStartChallenge();
+      } else {
+        router.push("/?quick=1");
+      }
+    }, 320);
   }
 
   function scrollToSection(section: "top" | "features" | "tracks") {
@@ -327,20 +342,36 @@ export default function ShowcaseLandingScreen({
               coding mini-games, and earn track diplomas.
             </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Begin Your Adventure"
-              style={({ pressed }) => [
-                styles.adventureBtn,
-                pressed && { transform: [{ translateX: 2 }, { translateY: 2 }] },
-              ]}
-              onPress={handleBeginAdventure}
-            >
-              <Text style={styles.adventureBtnText}>Begin Your Adventure</Text>
-              <View style={styles.adventureArrowBox}>
-                <Text style={styles.adventureArrowText}>→</Text>
-              </View>
-            </Pressable>
+            <View style={styles.heroCtaRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Begin Your Adventure"
+                style={({ pressed }) => [
+                  styles.adventureBtn,
+                  pressed && { transform: [{ translateX: 2 }, { translateY: 2 }] },
+                ]}
+                onPress={handleBeginAdventure}
+              >
+                <Text style={styles.adventureBtnText}>Begin Your Adventure</Text>
+                <View style={styles.adventureArrowBox}>
+                  <Text style={styles.adventureArrowText}>→</Text>
+                </View>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Try a 15-Second Coding Challenge"
+                style={({ pressed }) => [
+                  styles.quickChallengeBtn,
+                  pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+                ]}
+                onPress={handleQuickStart}
+              >
+                <Text style={styles.quickChallengeBtnText}>
+                  ⚡ Try a 15-Sec Challenge
+                </Text>
+              </Pressable>
+            </View>
 
             <View style={styles.microStatsRow}>
               {[
@@ -916,6 +947,35 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     includeFontPadding: false,
     fontWeight: "900",
+  },
+  heroCtaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+  quickChallengeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "rgba(18, 12, 36, 0.88)",
+    borderWidth: 2,
+    borderColor: StudioColors.lime,
+    ...HardShadowSm,
+    ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
+  },
+  quickChallengeBtnText: {
+    color: StudioColors.lime,
+    fontSize: 13.5,
+    lineHeight: 16,
+    includeFontPadding: false,
+    fontWeight: "900",
+    fontFamily: MonoFont,
+    letterSpacing: 0.3,
   },
   microStatsRow: {
     flexDirection: "row",

@@ -48,7 +48,10 @@ import {
   translatePythonError,
 } from "../utils/editorHelpers";
 import { isSqlLesson, translateSqlError } from "../utils/sqlRunner";
-import { findUnfilledScaffoldLines } from "../utils/scaffolding";
+import {
+  findNextScaffoldBlankRange,
+  findUnfilledScaffoldLines,
+} from "../utils/scaffolding";
 import { renderHighlightedPython, renderHighlightedSql } from "./FormattedText";
 import { getStudioCodeEditorStyles } from "./studioCodeEditorStyles";
 
@@ -97,6 +100,9 @@ interface StudioCodeEditorProps {
   isZenMode?: boolean;
   mobileGoalSummary?: MobileGoalSummary | null;
   onJumpToLessonPane?: () => void;
+  guidedAssistEnabled?: boolean;
+  onToggleGuidedAssist?: () => void;
+  onRevealOneBlank?: () => void;
 }
 
 const EMPTY_SUBSCRIBE = () => () => {};
@@ -195,6 +201,9 @@ export default function StudioCodeEditor({
   isZenMode = false,
   mobileGoalSummary = null,
   onJumpToLessonPane,
+  guidedAssistEnabled,
+  onToggleGuidedAssist,
+  onRevealOneBlank,
 }: StudioCodeEditorProps) {
   const styles = useThemedStyles(getStudioCodeEditorStyles);
   const isMounted = useSyncExternalStore(
@@ -485,20 +494,35 @@ export default function StudioCodeEditor({
     applySelectionResult(indentSelection(code || "", start, end, direction));
   }
 
-  function setCursorAt(pos: number) {
-    selectionRef.current = { start: pos, end: pos };
-    setCursorPos(pos);
+  function setSelectionRange(start: number, end: number) {
+    selectionRef.current = { start, end };
+    setCursorPos(start);
     if (Platform.OS === "web") {
       setTimeout(() => {
         try {
           const el = inputRef.current;
           if (el && typeof el.setSelectionRange === "function") {
             el.focus();
-            el.setSelectionRange(pos, pos);
+            el.setSelectionRange(start, end);
           }
         } catch {}
       }, 0);
     }
+  }
+
+  function setCursorAt(pos: number) {
+    setSelectionRange(pos, pos);
+  }
+
+  function jumpToNextScaffoldBlank(): boolean {
+    const nextBlank = findNextScaffoldBlankRange(
+      code || "",
+      selectionRef.current.end,
+    );
+    if (!nextBlank) return false;
+    playKeyClick();
+    setSelectionRange(nextBlank.start, nextBlank.end);
+    return true;
   }
 
   function insertSymbol(symbol: string) {
@@ -700,18 +724,68 @@ export default function StudioCodeEditor({
               </View>
             )}
             {unfilledScaffoldLines.length > 0 && (
-              <Pressable
-                style={styles.scaffoldStatusPill}
-                onPress={() => jumpToLine(unfilledScaffoldLines[0])}
-              >
-                <Text style={styles.scaffoldStatusPillText}>
-                  🧩 {unfilledScaffoldLines.length}{" "}
-                  {unfilledScaffoldLines.length === 1 ? "BLANK" : "BLANKS"} →
-                </Text>
-              </Pressable>
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Jump to next scaffold blank"
+                  style={styles.scaffoldStatusPill}
+                  onPress={() => {
+                    if (!jumpToNextScaffoldBlank()) {
+                      jumpToLine(unfilledScaffoldLines[0]);
+                    }
+                  }}
+                >
+                  <Text style={styles.scaffoldStatusPillText}>
+                    🧩 {unfilledScaffoldLines.length}{" "}
+                    {unfilledScaffoldLines.length === 1 ? "BLANK" : "BLANKS"} (TAB) →
+                  </Text>
+                </Pressable>
+                {onRevealOneBlank && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Fill one scaffold blank"
+                    style={styles.revealBlankBtn}
+                    onPress={() => {
+                      playKeyClick();
+                      onRevealOneBlank();
+                    }}
+                  >
+                    <Text style={styles.revealBlankBtnText}>
+                      💡 FILL 1 BLANK
+                    </Text>
+                  </Pressable>
+                )}
+              </>
             )}
           </View>
           <View style={styles.ideHeaderActions}>
+            {onToggleGuidedAssist && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  guidedAssistEnabled
+                    ? "Switch to Standard bare editor mode"
+                    : "Switch to Guided Easy mode with blanks"
+                }
+                style={[
+                  styles.guidedToggleBtn,
+                  guidedAssistEnabled && styles.guidedToggleBtnActive,
+                ]}
+                onPress={() => {
+                  playKeyClick();
+                  onToggleGuidedAssist();
+                }}
+              >
+                <Text
+                  style={[
+                    styles.guidedToggleBtnText,
+                    guidedAssistEnabled && styles.guidedToggleBtnTextActive,
+                  ]}
+                >
+                  {guidedAssistEnabled ? "🧩 EASY MODE" : "STANDARD"}
+                </Text>
+              </Pressable>
+            )}
             {pomodoro.isRunning ? (
               <Pressable
                 accessibilityRole="button"
@@ -1094,9 +1168,21 @@ export default function StudioCodeEditor({
                   return;
                 }
 
-                // Tab / Shift+Tab -> indent or outdent selected lines by 4 spaces
+                // Tab -> jump to next `___` scaffold blank when present; otherwise indent/outdent
                 if (nativeEv.key === "Tab") {
                   e.preventDefault?.();
+                  if (!nativeEv.shiftKey && unfilledScaffoldLines.length > 0) {
+                    const selText = (code || "").slice(
+                      selectionRef.current.start,
+                      selectionRef.current.end,
+                    );
+                    const noMultiSelection =
+                      selectionRef.current.start === selectionRef.current.end ||
+                      selText === "___";
+                    if (noMultiSelection && jumpToNextScaffoldBlank()) {
+                      return;
+                    }
+                  }
                   handleIndent(nativeEv.shiftKey ? "outdent" : "indent");
                   return;
                 }

@@ -2043,3 +2043,49 @@ test("LessonProblemPanel renders Chapter Progress Ribbon, structured I/O example
   assert.ok(missionText.includes("INPUT"));
   assert.ok(missionText.includes("OUTPUT"));
 });
+
+test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, and Showcase renders 15-Sec Challenge CTA", () => {
+  const editorText = visibleText(
+    renderThemed(
+      React.createElement(StudioCodeEditor, {
+        selectedLesson: {
+          id: "exp-py-01",
+          track: "python_basics",
+          lesson_order: 1,
+          title: "Vars",
+          description: "Desc",
+          initial_code: "def solve(x):\n    pass",
+          is_free: true,
+        },
+        code: "def solve(x):\n    return ___",
+        onChangeCode: () => {},
+        hasSavedDraft: false,
+        pyodideReady: true,
+        isExecuting: false,
+        onRunPlaygroundOnly: () => {},
+        onRunPythonCode: () => {},
+        bottomTab: "console",
+        onChangeBottomTab: () => {},
+        output: "",
+        onClearOutput: () => {},
+        testResults: null,
+        selectedTestIndex: 0,
+        onSelectTestIndex: () => {},
+        guidedAssistEnabled: true,
+        onToggleGuidedAssist: () => {},
+        onRevealOneBlank: () => {},
+      }),
+    ),
+  );
+  assert.ok(editorText.includes("1 BLANK (TAB)"));
+  assert.ok(editorText.includes("FILL 1 BLANK"));
+  assert.ok(editorText.includes("EASY MODE"));
+
+  const { default: ShowcaseLandingScreen } = loadTsModule(
+    "src/components/ShowcaseLandingScreen.tsx",
+  );
+  const showcaseText = visibleText(
+    renderThemed(React.createElement(ShowcaseLandingScreen, {})),
+  );
+  assert.ok(showcaseText.includes("Try a 15-Sec Challenge"));
+});

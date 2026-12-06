@@ -110,6 +110,12 @@ import {
   subscribePomodoroComplete,
   togglePomodoro,
 } from "../utils/pomodoroTimer";
+import {
+  buildGuidedScaffoldPlan,
+  readGuidedAssistPreference,
+  revealNextScaffoldBlank,
+  writeGuidedAssistPreference,
+} from "../utils/scaffolding";
 import { recordWeeklyXpSnapshot } from "../utils/weeklyLeague";
 
 const AchievementsHall = React.lazy(
@@ -338,6 +344,7 @@ export default function HomeScreen() {
   const studioActionsRef = useRef({
     handleSelectLesson: (_lesson: { id: string }) => {},
     handleSwitchTrack: (_trackName: string) => {},
+    handleQuickStartChallenge: () => {},
   });
 
   const resumePaywallAfterAuthRef = useRef<boolean>(false);
@@ -415,6 +422,7 @@ export default function HomeScreen() {
   });
   const searchParams = useLocalSearchParams<{
     home?: string;
+    quick?: string;
     code?: string;
     lesson?: string;
     mode?: string;
@@ -434,6 +442,7 @@ export default function HomeScreen() {
 
   const hasShowcaseBypass = Boolean(
     searchParams.home === "1" ||
+      searchParams.quick === "1" ||
       searchParams.lesson ||
       searchParams.mode ||
       searchParams.track ||
@@ -443,6 +452,9 @@ export default function HomeScreen() {
       searchParams.code,
   );
   const [showShowcase, setShowShowcase] = useState<boolean>(!hasShowcaseBypass);
+  const [guidedAssistEnabled, setGuidedAssistEnabled] = useState<boolean>(() =>
+    readGuidedAssistPreference(),
+  );
 
   useEffect(() => {
     const hash =
@@ -470,6 +482,36 @@ export default function HomeScreen() {
     }
     const drill = lessonObj.practiceChallenges?.[stageIdx - 1];
     return (drill?.initial_code || "").replace(/\\n/g, "\n");
+  }
+
+  function getStageGuidedCode(lessonObj: Lesson, stageIdx: number): string {
+    const activeDrill =
+      stageIdx > 0 ? lessonObj.practiceChallenges?.[stageIdx - 1] : undefined;
+    const enrich = getLessonEnrichment(lessonObj);
+    return buildGuidedScaffoldPlan(lessonObj, enrich, activeDrill).scaffoldCode;
+  }
+
+  function resolveInitialStageCode(
+    lessonObj: Lesson,
+    stageIdx: number,
+    useGuided: boolean,
+  ): { code: string; usedScaffold: boolean } {
+    const defaultCode = getStageDefaultCode(lessonObj, stageIdx);
+    const isSolved =
+      stageIdx <= 0
+        ? Boolean(completedLessons[lessonObj.id])
+        : Boolean(
+            completedChallenges[
+              lessonObj.practiceChallenges?.[stageIdx - 1]?.id || ""
+            ],
+          );
+    if (useGuided && !isSolved) {
+      return {
+        code: getStageGuidedCode(lessonObj, stageIdx),
+        usedScaffold: true,
+      };
+    }
+    return { code: defaultCode, usedScaffold: false };
   }
 
   function updateCodeWithDraft(
@@ -536,8 +578,8 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (handledDeepLinkRef.current) return;
-    const { lesson, mode, track, paywall, duel } = searchParams;
-    if (!lesson && !mode && !track && !paywall && !duel) return;
+    const { lesson, mode, track, paywall, duel, quick } = searchParams;
+    if (!lesson && !mode && !track && !paywall && !duel && quick !== "1") return;
 
     if (duel) {
       const decoded = decodeGhostDuelToken(duel);
@@ -578,6 +620,14 @@ export default function HomeScreen() {
       return;
     }
     if (lessons.length === 0) return;
+
+    if (quick === "1") {
+      handledDeepLinkRef.current = true;
+      queueMicrotask(() => {
+        studioActionsRef.current.handleQuickStartChallenge();
+      });
+      return;
+    }
 
     if (lesson) {
       handledDeepLinkRef.current = true;
@@ -624,13 +674,24 @@ export default function HomeScreen() {
     const targetLesson = lessonObj || selectedLesson;
     if (!targetLesson) return;
     usedSolutionInAttemptRef.current = false;
-    usedScaffoldInAttemptRef.current = false;
     setActiveChallengeIdx(stageIdx);
     const draftKey = getStageDraftKey(targetLesson, stageIdx);
     const defaultCode = getStageDefaultCode(targetLesson, stageIdx);
     const draft = codeDraftsRef.current[draftKey];
-    setCode(draft !== undefined ? draft : defaultCode);
-    setHasSavedDraft(draft !== undefined && draft !== defaultCode);
+    if (draft !== undefined) {
+      usedScaffoldInAttemptRef.current = false;
+      setCode(draft);
+      setHasSavedDraft(draft !== defaultCode);
+    } else {
+      const resolved = resolveInitialStageCode(
+        targetLesson,
+        stageIdx,
+        guidedAssistEnabled,
+      );
+      usedScaffoldInAttemptRef.current = resolved.usedScaffold;
+      setCode(resolved.code);
+      setHasSavedDraft(false);
+    }
     setOutput("");
     setTestResults(null);
     setDrillClearBanner(null);
@@ -644,28 +705,94 @@ export default function HomeScreen() {
     setBottomTab("console");
   }
 
-  function openLessonInStudio(fullLesson: Lesson) {
+  function openLessonInStudio(
+    fullLesson: Lesson,
+    options?: { initialTab?: "problem" | "mission" | "visual"; forceGuided?: boolean },
+  ) {
     usedSolutionInAttemptRef.current = false;
-    usedScaffoldInAttemptRef.current = false;
     setActiveTrack(fullLesson.track);
     setSelectedLesson(fullLesson);
     setActiveChallengeIdx(0);
     const defaultCode = (fullLesson.initial_code || "").replace(/\\n/g, "\n");
     const draft = codeDraftsRef.current[fullLesson.id];
-    setCode(draft !== undefined ? draft : defaultCode);
-    setHasSavedDraft(draft !== undefined && draft !== defaultCode);
+    const useGuided = options?.forceGuided ?? guidedAssistEnabled;
+    if (draft !== undefined && !options?.forceGuided) {
+      usedScaffoldInAttemptRef.current = false;
+      setCode(draft);
+      setHasSavedDraft(draft !== defaultCode);
+    } else {
+      const resolved = resolveInitialStageCode(fullLesson, 0, useGuided);
+      usedScaffoldInAttemptRef.current = resolved.usedScaffold;
+      setCode(resolved.code);
+      setHasSavedDraft(false);
+    }
     setOutput("");
     setTestResults(null);
     setDrillClearBanner(null);
     setLiveTraceResult(null);
     setTracedLineNumber(null);
-    setActiveTab(completedLessons[fullLesson.id] ? "mission" : "problem");
+    setActiveTab(
+      options?.initialTab ??
+        (completedLessons[fullLesson.id] ? "mission" : "problem"),
+    );
     setBottomTab("console");
     setMobileDrawerOpen(false);
     setViewMode("studio");
+    if (isCompactStudio && options?.initialTab === "mission") {
+      setMobileStudioPane("code");
+    }
     setTimeout(() => {
       studioScrollRef.current?.scrollTo({ y: 0, animated: false });
     }, 0);
+  }
+
+  function handleToggleGuidedAssist() {
+    const next = !guidedAssistEnabled;
+    setGuidedAssistEnabled(next);
+    writeGuidedAssistPreference(next);
+    if (!selectedLesson) return;
+    const defaultCode = getStageDefaultCode(selectedLesson, activeChallengeIdx);
+    const scaffoldCode = getStageGuidedCode(selectedLesson, activeChallengeIdx);
+    if (next) {
+      if (code.trim() === defaultCode.trim()) {
+        usedScaffoldInAttemptRef.current = true;
+        setCode(scaffoldCode);
+        setHasSavedDraft(false);
+      }
+    } else {
+      if (code.trim() === scaffoldCode.trim() || code.includes("___")) {
+        usedScaffoldInAttemptRef.current = false;
+        setCode(defaultCode);
+        setHasSavedDraft(false);
+      }
+    }
+  }
+
+  function handleRevealOneBlank() {
+    if (!selectedLesson || activeChallengeIdx > 0) return;
+    const solCode = getLessonEnrichment(selectedLesson)?.solutionCode;
+    if (!solCode) return;
+    const revealed = revealNextScaffoldBlank(code, solCode);
+    if (!revealed) return;
+    updateCodeWithDraft(revealed.nextCode, selectedLesson, activeChallengeIdx);
+  }
+
+  function handleQuickStartChallenge() {
+    const starterLesson =
+      lessons.find((l) => l.id === "exp-py-01") ||
+      lessons.find((l) => l.track === "python_basics" && !l.is_recap) ||
+      lessons[0];
+    setShowShowcase(false);
+    setGuidedAssistEnabled(true);
+    writeGuidedAssistPreference(true);
+    if (starterLesson) {
+      openLessonInStudio(starterLesson, {
+        initialTab: "mission",
+        forceGuided: true,
+      });
+    } else {
+      setViewMode("studio");
+    }
   }
 
   useEffect(() => {
@@ -779,8 +906,20 @@ export default function HomeScreen() {
         "\n",
       );
       const draft = codeDraftsRef.current[firstInTrack.id];
-      setCode(draft !== undefined ? draft : defaultCode);
-      setHasSavedDraft(draft !== undefined && draft !== defaultCode);
+      if (draft !== undefined) {
+        usedScaffoldInAttemptRef.current = false;
+        setCode(draft);
+        setHasSavedDraft(draft !== defaultCode);
+      } else {
+        const resolved = resolveInitialStageCode(
+          firstInTrack,
+          0,
+          guidedAssistEnabled,
+        );
+        usedScaffoldInAttemptRef.current = resolved.usedScaffold;
+        setCode(resolved.code);
+        setHasSavedDraft(false);
+      }
       setOutput("");
       setTestResults(null);
       setDrillClearBanner(null);
@@ -810,6 +949,7 @@ export default function HomeScreen() {
     studioActionsRef.current = {
       handleSelectLesson,
       handleSwitchTrack,
+      handleQuickStartChallenge,
     };
   });
 
@@ -1213,6 +1353,7 @@ export default function HomeScreen() {
             setViewMode("home");
             setShowShowcase(false);
           }}
+          onQuickStartChallenge={handleQuickStartChallenge}
         />
       </>
     );
@@ -1898,6 +2039,13 @@ export default function HomeScreen() {
                     testRunGeneration={testRunGeneration}
                     isStickyDesktop={!isCompactStudio}
                     isZenMode={studioZenMode}
+                    guidedAssistEnabled={guidedAssistEnabled}
+                    onToggleGuidedAssist={handleToggleGuidedAssist}
+                    onRevealOneBlank={
+                      activeChallengeIdx === 0 && lessonEnrichment?.solutionCode
+                        ? handleRevealOneBlank
+                        : undefined
+                    }
                     mobileGoalSummary={
                       isCompactStudio
                         ? buildMobileGoalSummary(

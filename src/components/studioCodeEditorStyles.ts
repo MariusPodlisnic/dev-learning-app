@@ -174,6 +174,43 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
       fontWeight: "900",
       fontFamily: MonoFont,
     },
+    revealBlankBtn: {
+      backgroundColor: "rgba(255, 222, 89, 0.16)",
+      borderWidth: 1,
+      borderColor: StudioColors.yellow,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 4,
+      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
+    },
+    revealBlankBtnText: {
+      color: StudioColors.yellow,
+      fontSize: 9,
+      fontWeight: "900",
+      fontFamily: MonoFont,
+    },
+    guidedToggleBtn: {
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+      backgroundColor: StudioColors.codeBg,
+      borderRadius: 5,
+      borderWidth: 1,
+      borderColor: StudioColors.codeBorder,
+      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
+    },
+    guidedToggleBtnActive: {
+      backgroundColor: "rgba(110, 231, 183, 0.16)",
+      borderColor: StudioColors.mint,
+    },
+    guidedToggleBtnText: {
+      color: StudioColors.codeMuted,
+      fontSize: 9.5,
+      fontWeight: "900",
+      fontFamily: MonoFont,
+    },
+    guidedToggleBtnTextActive: {
+      color: StudioColors.mint,
+    },
     ideHeaderActions: {
       flexDirection: "row",
       alignItems: "center",

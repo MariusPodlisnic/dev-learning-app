@@ -1,5 +1,36 @@
 import type { LessonEnrichment } from "../constants/curriculum";
 import type { Lesson, PracticeChallenge } from "../types/lesson";
+import { readLocalJson, writeLocalJson } from "./storage";
+
+export const STORAGE_GUIDED_ASSIST_KEY = "devlearn_guided_assist_v1";
+
+export function readGuidedAssistPreference(): boolean {
+  const saved = readLocalJson<{ enabled?: boolean } | null>(
+    STORAGE_GUIDED_ASSIST_KEY,
+    null,
+  );
+  if (saved && typeof saved.enabled === "boolean") {
+    return saved.enabled;
+  }
+  // Default ON for beginners so new learners never hit a blank-editor cliff
+  return true;
+}
+
+export function writeGuidedAssistPreference(enabled: boolean): void {
+  writeLocalJson(STORAGE_GUIDED_ASSIST_KEY, { enabled });
+}
+
+export interface ScaffoldBlankRange {
+  start: number;
+  end: number;
+  lineNumber: number;
+}
+
+export interface RevealBlankResult {
+  nextCode: string;
+  revealedLineNumber: number;
+  remainingBlanks: number;
+}
 
 export interface ScaffoldStep {
   stepNumber: number;
@@ -34,6 +65,7 @@ function stripStringLiteralsAndComments(line: string): string {
       continue;
     }
     if (ch === "#") break;
+    if (ch === "-" && line[i + 1] === "-") break;
     out += ch;
   }
 
@@ -54,6 +86,128 @@ export function findUnfilledScaffoldLines(code: string): number[] {
     }
   });
   return result;
+}
+
+/**
+ * Finds the character offset `{ start, end, lineNumber }` of the next `___`
+ * scaffold blank after `cursorPos` (wrapping around to the first blank if none
+ * remains after `cursorPos`). Ignores `___` inside strings and comments.
+ */
+export function findNextScaffoldBlankRange(
+  code: string,
+  cursorPos: number = 0,
+): ScaffoldBlankRange | null {
+  const source = code || "";
+  const lines = source.split("\n");
+  const allMatches: ScaffoldBlankRange[] = [];
+  let lineStartOffset = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const stripped = stripStringLiteralsAndComments(rawLine);
+    const regex = /\b___\b/g;
+    let m: RegExpExecArray | null;
+    while ((m = regex.exec(stripped)) !== null) {
+      allMatches.push({
+        start: lineStartOffset + m.index,
+        end: lineStartOffset + m.index + 3,
+        lineNumber: i + 1,
+      });
+    }
+    lineStartOffset += rawLine.length + 1;
+  }
+
+  if (allMatches.length === 0) return null;
+  const clampedCursor = Math.max(0, cursorPos);
+  const nextAfter = allMatches.find((r) => r.start >= clampedCursor);
+  return nextAfter || allMatches[0];
+}
+
+function isCommentOrBlankLine(line: string): boolean {
+  const t = line.trim();
+  return !t || t.startsWith("#") || t.startsWith("--");
+}
+
+/**
+ * Fills ONLY the first remaining unfilled `___` blank line in `code` using the
+ * corresponding line from `solutionCode` — never revealing the full solution.
+ */
+export function revealNextScaffoldBlank(
+  code: string,
+  solutionCode?: string | null,
+): RevealBlankResult | null {
+  if (!code || !solutionCode) return null;
+  const blankLines = findUnfilledScaffoldLines(code);
+  if (blankLines.length === 0) return null;
+
+  const targetLineNum = blankLines[0];
+  const codeLines = code.split("\n");
+  const targetIdx = targetLineNum - 1;
+  const rawTargetLine = codeLines[targetIdx] ?? "";
+
+  const solLines = solutionCode
+    .split("# 💡 HELPFUL EXAMPLE:")[0]
+    .replace(/\\n/g, "\n")
+    .trim()
+    .split("\n");
+
+  const nonCommentSolLines = solLines.filter((l) => !isCommentOrBlankLine(l));
+  if (nonCommentSolLines.length === 0) return null;
+
+  // Count how many non-comment code lines precede targetIdx in the editor
+  let nonCommentRank = 0;
+  for (let i = 0; i < targetIdx; i++) {
+    if (!isCommentOrBlankLine(codeLines[i])) {
+      nonCommentRank += 1;
+    }
+  }
+
+  // Prefer matching by same leading token prefix (e.g. `return `, `if `, `WHERE `, `var = `)
+  const targetTrim = rawTargetLine.trim();
+  const targetPrefix = targetTrim.split("___")[0].trim();
+  let replacementLine: string | null = null;
+
+  if (
+    nonCommentRank < nonCommentSolLines.length &&
+    (!targetPrefix ||
+      nonCommentSolLines[nonCommentRank].trim().startsWith(targetPrefix))
+  ) {
+    replacementLine = nonCommentSolLines[nonCommentRank];
+  }
+
+  if (!replacementLine && targetPrefix) {
+    const existingSet = new Set(
+      codeLines.filter((l) => !isCommentOrBlankLine(l)).map((l) => l.trim()),
+    );
+    const byPrefix = nonCommentSolLines.find(
+      (sl) =>
+        sl.trim().startsWith(targetPrefix) && !existingSet.has(sl.trim()),
+    );
+    if (byPrefix) {
+      replacementLine = byPrefix;
+    }
+  }
+
+  if (!replacementLine) {
+    const clampedRank = Math.min(
+      nonCommentRank,
+      nonCommentSolLines.length - 1,
+    );
+    replacementLine = nonCommentSolLines[clampedRank];
+  }
+
+  if (!replacementLine) return null;
+
+  const targetIndent = rawTargetLine.match(/^([ \t]*)/)?.[1] ?? "";
+  const updatedLines = [...codeLines];
+  updatedLines[targetIdx] = `${targetIndent}${replacementLine.trim()}`;
+  const nextCode = updatedLines.join("\n");
+
+  return {
+    nextCode,
+    revealedLineNumber: targetLineNum,
+    remainingBlanks: findUnfilledScaffoldLines(nextCode).length,
+  };
 }
 
 function deriveSyntaxClue(
@@ -269,9 +423,53 @@ function buildStructureScaffoldFromSolution(
   return joined;
 }
 
+function buildSqlScaffoldFromSolution(
+  solutionSource: string,
+  constraints: string[],
+): string | null {
+  const clean = solutionSource.replace(/\\n/g, "\n").trim();
+  if (!clean) return null;
+
+  const lines = clean.split("\n");
+  const resultLines: string[] = [];
+  let constraintIdx = 0;
+  let maskedLines = 0;
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("--")) {
+      resultLines.push(rawLine);
+      continue;
+    }
+    const indent = rawLine.match(/^([ \t]*)/)?.[1] ?? "";
+    const clauseMatch = trimmed.match(
+      /^(SELECT|WHERE|HAVING|ORDER BY|GROUP BY|LIMIT|ON|AND)\s+(.+)$/i,
+    );
+    if (clauseMatch && maskedLines < 3) {
+      const hint =
+        constraintIdx < constraints.length ? constraints[constraintIdx++] : null;
+      if (hint) {
+        resultLines.push(`${indent}-- TODO: ${hint}`);
+      }
+      const trailingSemi = trimmed.endsWith(";") ? ";" : "";
+      resultLines.push(`${indent}${clauseMatch[1].toUpperCase()} ___${trailingSemi}`);
+      maskedLines += 1;
+      continue;
+    }
+    resultLines.push(rawLine);
+  }
+
+  const joined = resultLines.join("\n").trim();
+  if (!joined || maskedLines === 0 || joined === clean) {
+    return null;
+  }
+  return joined;
+}
+
 function buildConstraintsScaffoldFromStarter(
   starterCode: string,
   constraints: string[],
+  isSql: boolean = false,
 ): string {
   const cleanStarter = (starterCode || "").replace(/\\n/g, "\n").trimEnd();
   const lines = cleanStarter.split("\n");
@@ -279,6 +477,11 @@ function buildConstraintsScaffoldFromStarter(
     constraints.length > 0
       ? constraints
       : ["Implement the logic described in the mission briefing"];
+
+  if (isSql) {
+    const sqlTodos = todos.map((c, idx) => `-- TODO 0${idx + 1}: ${c}`);
+    return [...sqlTodos, "SELECT ___", "FROM ___;"].join("\n");
+  }
 
   // Find the first `pass` line to replace with indented TODO plan + `___` placeholder
   const passIdx = lines.findIndex((l) => l.trim() === "pass");
@@ -343,23 +546,36 @@ export function buildGuidedScaffoldPlan(
   let scaffoldCode: string | null = null;
   let sourceKind: "structure" | "constraints" = "constraints";
 
+  const isSql = lesson.track === "sql_databases";
+
   if (candidateSolution) {
-    const starterSym = extractSignatureName(targetStarter);
-    const solutionSym = extractSignatureName(candidateSolution);
-    if (!starterSym || starterSym === solutionSym) {
-      scaffoldCode = buildStructureScaffoldFromSolution(
-        candidateSolution,
-        constraints,
-        enrichment,
-      );
+    if (isSql) {
+      scaffoldCode = buildSqlScaffoldFromSolution(candidateSolution, constraints);
       if (scaffoldCode) {
         sourceKind = "structure";
+      }
+    } else {
+      const starterSym = extractSignatureName(targetStarter);
+      const solutionSym = extractSignatureName(candidateSolution);
+      if (!starterSym || starterSym === solutionSym) {
+        scaffoldCode = buildStructureScaffoldFromSolution(
+          candidateSolution,
+          constraints,
+          enrichment,
+        );
+        if (scaffoldCode) {
+          sourceKind = "structure";
+        }
       }
     }
   }
 
   if (!scaffoldCode) {
-    scaffoldCode = buildConstraintsScaffoldFromStarter(targetStarter, constraints);
+    scaffoldCode = buildConstraintsScaffoldFromStarter(
+      targetStarter,
+      constraints,
+      isSql,
+    );
     sourceKind = "constraints";
   }
 
