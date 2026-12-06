@@ -7,7 +7,8 @@ export type CodexTrackId =
   | "python_basics"
   | "algorithms"
   | "system_design"
-  | "sql_databases";
+  | "sql_databases"
+  | "backend_apis";
 export type CodexFilterTab = "all" | CodexTrackId | "pinned";
 
 export const STORAGE_CODEX_PINS_KEY = "devlearn_codex_pins_v1";
@@ -781,6 +782,107 @@ ORDER BY department ASC, rnk ASC;`,
     pitfallWarning:
       "You cannot filter `ROW_NUMBER()` directly inside `WHERE` because SQL evaluates `WHERE` before window functions.",
     keywords: ["sql", "cte", "with", "window", "row_number", "rank", "lag", "index", "explain"],
+  },
+
+  // ── BACKEND APIS & SECURITY (4 ENTRIES: CH I..IV) ──
+  {
+    id: "api-ch1-porta-routing",
+    track: "backend_apis",
+    chapterId: 1,
+    chapterRoman: "I",
+    constellationName: "PORTA",
+    title: "REST Envelopes, Path Routing & Onion Middleware",
+    badge: "API CH. I · ROUTING",
+    complexityLabel: "O(k) Dispatch",
+    accent: "#FF90E8",
+    summary:
+      "Return consistent 2xx/4xx JSON envelopes, capture :param path tokens after normalizing slashes, clamp pagination limits, and compose short-circuiting onion middlewares.",
+    codeSnippet: `def run_middleware(request, middlewares, handler):
+    def dispatch(idx, req):
+        if idx == len(middlewares):
+            return handler(req)
+        return middlewares[idx](req, lambda nxt: dispatch(idx + 1, nxt))
+    return dispatch(0, request)`,
+    keyInvariant:
+      "Always whitelist ORDER BY sort fields and clamp ?limit= to [1, 100] before touching databases.",
+    pitfallWarning:
+      "Never leak internal data fields alongside 4xx/5xx error responses or interpolate raw ?sort= into SQL!",
+    keywords: ["rest", "http", "route", "middleware", "pagination", "envelope", "api"],
+  },
+  {
+    id: "api-ch2-clavis-auth",
+    track: "backend_apis",
+    chapterId: 2,
+    chapterRoman: "II",
+    constellationName: "CLAVIS",
+    title: "Bearer Headers, Salted PBKDF2, RBAC & HS256 JWTs",
+    badge: "API CH. II · AUTH",
+    complexityLabel: "Constant-Time HMAC",
+    accent: StudioColors.yellow,
+    summary:
+      "Parse case-insensitive Authorization headers, stretch salted passwords with PBKDF2, enforce RBAC+ownership against IDOR, and verify HS256 JWT signatures + expiry.",
+    codeSnippet: `import hmac, hashlib
+
+def verify_secret(computed_hex, stored_hex):
+    # Constant-time comparison blocks timing side-channel leaks
+    return hmac.compare_digest(computed_hex, stored_hex)`,
+    keyInvariant:
+      "Check Authentication (401) first, enforce explicit alg == 'HS256', then verify Authorization/ownership (403) with default-deny.",
+    pitfallWarning:
+      "Never accept header['alg'] == 'none' in JWTs or skip resource ownership checks (IDOR is OWASP API #1)!",
+    keywords: ["jwt", "bearer", "pbkdf2", "hmac", "rbac", "idor", "auth", "password"],
+  },
+  {
+    id: "api-ch3-scutum-resilience",
+    track: "backend_apis",
+    chapterId: 3,
+    chapterRoman: "III",
+    constellationName: "SCUTUM",
+    title: "422 Validation, ETag 304 Caching, CORS & Rate Limits",
+    badge: "API CH. III · RESILIENCE",
+    complexityLabel: "Edge Guard",
+    accent: "#38BDF8",
+    summary:
+      "Aggregate all 422 field errors in one pass, cut bandwidth with SHA-256 ETag/304 responses, enforce exact CORS allowlists with Vary: Origin, and emit Retry-After on 429.",
+    codeSnippet: `def build_cors_headers(origin, allowed_origins):
+    if not origin or origin.lower() not in {a.lower() for a in allowed_origins}:
+        return {}
+    return {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Credentials": "true",
+        "Vary": "Origin",
+    }`,
+    keyInvariant:
+      "Check exact set membership for CORS origins (never .startswith()) and reject bools inside Python int validators.",
+    pitfallWarning:
+      "In Python `isinstance(True, int)` is True — and `origin.startswith('https://app.io')` lets `https://app.io.evil.com` slip right through!",
+    keywords: ["cors", "etag", "304", "422", "validation", "rate limit", "retry-after", "429"],
+  },
+  {
+    id: "api-ch4-aegis-security",
+    track: "backend_apis",
+    chapterId: 4,
+    chapterRoman: "IV",
+    constellationName: "AEGIS",
+    title: "OWASP Defense: XSS, Path Traversal, SSRF & CSRF",
+    badge: "API CH. IV · OWASP",
+    complexityLabel: "Defense in Depth",
+    accent: StudioColors.mint,
+    summary:
+      "Escape HTML + allowlist http/https URLs against XSS, canonicalize uploads with posixpath.normpath, block private/169.254.169.254 IPs against SSRF, and verify double-submit CSRF tokens.",
+    codeSnippet: `import posixpath
+
+def resolve_safe_path(base_dir, user_path):
+    if not user_path or "\\x00" in user_path or user_path.startswith("/"):
+        return None
+    base = posixpath.normpath(base_dir)
+    full = posixpath.normpath(posixpath.join(base, user_path))
+    return full if full.startswith(base + "/") else None`,
+    keyInvariant:
+      "Validate every trust boundary explicitly: escape + scheme-check URLs, require `base + '/'` containment, block non-global IPs, and compare CSRF tokens in constant time.",
+    pitfallWarning:
+      "`html.escape` does NOT block `javascript:alert(1)` in `<a href>`, and `full.startswith(base)` without `'/'` allows `/uploads_secret` sibling bypasses!",
+    keywords: ["xss", "csrf", "ssrf", "path traversal", "owasp", "security", "sanitize"],
   },
 ] as const;
 

@@ -1,6 +1,9 @@
 import { ALGORITHMS_ENRICHMENTS } from "./curriculumData/algorithmsEnrichments";
 import { ALGORITHMS_EXPANSION_LESSONS } from "./curriculumData/algorithmsLessons";
 import { ALGORITHMS_PRACTICE_DRILLS } from "./curriculumData/algorithmsPracticeDrills";
+import { BACKEND_API_ENRICHMENTS } from "./curriculumData/backendApiEnrichments";
+import { BACKEND_API_EXPANSION_LESSONS } from "./curriculumData/backendApiLessons";
+import { BACKEND_API_PRACTICE_DRILLS } from "./curriculumData/backendApiPracticeDrills";
 import { getCurriculumLessonSortKey } from "./certificates";
 import { CHAPTER_RECAP_ENRICHMENTS } from "./curriculumData/chapterRecapEnrichments";
 import { CHAPTER_RECAP_LESSONS } from "./curriculumData/chapterRecapLessons";
@@ -32,6 +35,7 @@ export const LESSON_ENRICHMENTS: EnrichedLessonData[] = [
   ...ALGORITHMS_ENRICHMENTS,
   ...SYSTEM_DESIGN_ENRICHMENTS,
   ...SQL_ENRICHMENTS,
+  ...BACKEND_API_ENRICHMENTS,
   ...CHAPTER_RECAP_ENRICHMENTS,
 ];
 
@@ -40,16 +44,30 @@ export const EXPANSION_LESSONS = [
   ...ALGORITHMS_EXPANSION_LESSONS,
   ...SYSTEM_DESIGN_EXPANSION_LESSONS,
   ...SQL_EXPANSION_LESSONS,
+  ...BACKEND_API_EXPANSION_LESSONS,
   ...CHAPTER_RECAP_LESSONS,
 ];
 
 function attachDefaultPitfallAndGuided(
   item: LessonEnrichment,
-  track: "python_basics" | "algorithms" | "system_design" | "sql_databases",
+  track:
+    | "python_basics"
+    | "algorithms"
+    | "system_design"
+    | "sql_databases"
+    | "backend_apis",
   initialCode?: string,
 ): LessonEnrichment {
   const defaultPitfall: CommonPitfall =
-    track === "sql_databases"
+    track === "backend_apis"
+      ? {
+          title: "Using plain '==' for secret tokens or case-sensitive header lookups",
+          wrongCode: "if headers.get('Authorization') == expected_token:",
+          rightCode: "if hmac.compare_digest(actual_token, expected_token):",
+          explanation:
+            "HTTP headers are case-insensitive (`k.lower()`) and secrets/HMACs must always be checked with `hmac.compare_digest`!",
+        }
+      : track === "sql_databases"
       ? {
           title: "Using '= NULL' instead of 'IS NULL' or putting aggregates in WHERE",
           wrongCode: "WHERE deleted_at = NULL AND COUNT(*) > 1",
@@ -113,7 +131,8 @@ export function getLessonEnrichment(lesson: {
     | "python_basics"
     | "algorithms"
     | "system_design"
-    | "sql_databases";
+    | "sql_databases"
+    | "backend_apis";
 
   if (lesson.lesson_order !== undefined) {
     const byOrder = LESSON_ENRICHMENTS.find(
@@ -454,6 +473,7 @@ export function mergeCurriculumLessons<
     algorithms: ALGORITHMS_PRACTICE_DRILLS,
     system_design: SYSTEM_DESIGN_PRACTICE_DRILLS,
     sql_databases: SQL_PRACTICE_DRILLS,
+    backend_apis: BACKEND_API_PRACTICE_DRILLS,
   };
 
   for (let i = 0; i < merged.length; i++) {

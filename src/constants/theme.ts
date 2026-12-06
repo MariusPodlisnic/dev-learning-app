@@ -519,6 +519,19 @@ export const TrackThemes: Record<
     accentBorder: '#111111',
     stickerBg: '#38BDF8',
   },
+  backend_apis: {
+    key: 'backend_apis',
+    label: 'Backend APIs & Security',
+    shortLabel: 'APIs',
+    subtitle: 'REST routing, JWT & PBKDF2 auth, RBAC, CORS, XSS, SSRF & CSRF',
+    tag: '05',
+    icon: 'API',
+    isPro: true,
+    accent: '#FF90E8',
+    accentSoft: '#FF90E8',
+    accentBorder: '#111111',
+    stickerBg: '#FF90E8',
+  },
 };
 
 export const Fonts = Platform.select({

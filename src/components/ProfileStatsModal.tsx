@@ -65,6 +65,7 @@ const TRACK_KEYS = [
   "algorithms",
   "system_design",
   "sql_databases",
+  "backend_apis",
 ] as const;
 
 export const MAX_DEVELOPER_LEVEL = 10;

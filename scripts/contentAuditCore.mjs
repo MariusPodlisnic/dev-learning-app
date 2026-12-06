@@ -7,6 +7,7 @@ const VALID_TRACKS = new Set([
   "algorithms",
   "system_design",
   "sql_databases",
+  "backend_apis",
 ]);
 const VALID_DIFFICULTIES = new Set(["Easy", "Medium", "Hard"]);
 
@@ -145,6 +146,9 @@ export function auditCurriculumAndSolutions() {
   const { SQL_PRACTICE_DRILLS } = loadTsModule(
     "src/constants/curriculumData/sqlPracticeDrills.ts",
   );
+  const { BACKEND_API_PRACTICE_DRILLS } = loadTsModule(
+    "src/constants/curriculumData/backendApiPracticeDrills.ts",
+  );
 
   const errors = [];
   const merged = mergeCurriculumLessons([]);
@@ -203,6 +207,7 @@ export function auditCurriculumAndSolutions() {
     ...Object.values(ALGORITHMS_PRACTICE_DRILLS),
     ...Object.values(SYSTEM_DESIGN_PRACTICE_DRILLS),
     ...Object.values(SQL_PRACTICE_DRILLS),
+    ...Object.values(BACKEND_API_PRACTICE_DRILLS),
   ];
   for (const group of allDrillGroups) {
     for (const drill of group) {

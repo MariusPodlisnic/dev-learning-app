@@ -13,6 +13,7 @@ export const TRACK_KEYS = [
   "algorithms",
   "system_design",
   "sql_databases",
+  "backend_apis",
 ] as const;
 
 export const TRACK_PITCH_META: Record<
@@ -47,6 +48,12 @@ export const TRACK_PITCH_META: Record<
     badge: "DATA & SQL",
     shortName: "SQL & Databases",
     hook: "Write real SQL queries, joins, CTEs, window functions & indexes",
+  },
+  backend_apis: {
+    emoji: "🔐",
+    badge: "API & SECURITY",
+    shortName: "Backend APIs",
+    hook: "Build REST routers, JWT & PBKDF2 auth, RBAC, CORS, XSS, SSRF & CSRF guards",
   },
 };
 

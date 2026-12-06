@@ -85,6 +85,13 @@ const TRACK_FILTER_OPTIONS: readonly {
     isProTrack: true,
   },
   {
+    id: "backend_apis",
+    label: "BACKEND APIS & SECURITY",
+    shortLabel: "APIS",
+    accent: "#FF90E8",
+    isProTrack: true,
+  },
+  {
     id: "all",
     label: "MIXED DECK",
     shortLabel: "MIXED",

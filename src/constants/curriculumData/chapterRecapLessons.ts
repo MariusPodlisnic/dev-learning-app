@@ -1763,4 +1763,275 @@ INSERT INTO orders VALUES
       "Final query: `SELECT region, name, total_spend FROM ranked WHERE rn = 1 ORDER BY region ASC;`.",
     ],
   },
+
+  // =========================================================================
+  // TRACK 5: BACKEND APIS, AUTH & SECURITY — 4 CHAPTER BOSS RECAPS (PRO)
+  // =========================================================================
+  {
+    id: "api-recap-ch1",
+    title: "Chapter I API Recap: Mini REST Request Dispatcher",
+    track: "backend_apis",
+    category: "🏆 CHAPTER I RECAP",
+    difficulty: "Medium",
+    tree_row: 1001,
+    lesson_order: 101,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 1,
+    recap_topics: ["REST Envelopes", "Route Params", "Pagination Clamp", "Sort Allowlist"],
+    description:
+      "Conclusive Chapter I API capstone: match an incoming URL against parameterized routes, sanitize pagination & sort query params, and wrap the outcome in a standard JSON envelope.",
+    content:
+      "Unite **Chapter I (PORTA)** into `dispatch_api_request(path, query_params, routes, allowed_sorts)`:\n1. Find the first `(pattern, handler_name)` in `routes` whose `:param` segments match `path` (ignoring leading/trailing `'/'`). If none matches, return `{'status': 404, 'ok': False, 'data': None, 'error': 'Route not found'}`.\n2. Parse `query_params.get('limit', 20)` safely as an int clamped to `[1, 100]` and whitelist `sort` against `allowed_sorts` (fallback `allowed_sorts[0]`).\n3. Return `{'status': 200, 'ok': True, 'data': {'handler': handler_name, 'params': captured, 'limit': limit, 'sort': sort}, 'error': None}`.",
+    assignment:
+      "Complete `dispatch_api_request(path, query_params, routes, allowed_sorts)` uniting route matching, query clamping/whitelisting, and JSON response envelopes.",
+    constraints: [
+      "Return a 404 error envelope when no route matches `path`",
+      "Clamp `limit` to `[1, 100]` (default `20` on invalid/missing) and whitelist `sort`",
+    ],
+    examples: [
+      {
+        input: "path='/orgs/devy/users/', query_params={'limit': '250', 'sort': 'evil'}, routes=[('/orgs/:org/users', 'list_users')], allowed_sorts=['id', 'name']",
+        output: "{'status': 200, 'ok': True, 'data': {'handler': 'list_users', 'params': {'org': 'devy'}, 'limit': 100, 'sort': 'id'}, 'error': None}",
+        explanation: "Route captures org='devy', limit clamps to 100, untrusted sort falls back to 'id'.",
+      },
+    ],
+    complexities: { time: "O(r * k)", space: "O(k)" },
+    initial_code: `def dispatch_api_request(path, query_params, routes, allowed_sorts):
+    pass`,
+    expected_output: "{'status': 200, 'ok': True, 'data': {'handler': 'list_users', 'params': {'org': 'devy'}, 'limit': 100, 'sort': 'id'}, 'error': None}",
+    hidden_tests: `import json
+results = []
+try:
+    routes = [("/health", "health"), ("/orgs/:org/users", "list_users")]
+    r1 = dispatch_api_request("/orgs/devy/users/", {"limit": "250", "sort": "evil"}, routes, ["id", "name"])
+    exp1 = {"status": 200, "ok": True, "data": {"handler": "list_users", "params": {"org": "devy"}, "limit": 100, "sort": "id"}, "error": None}
+    results.append({"id": 1, "input": "route match + clamped query", "expected": str(exp1), "actual": str(r1), "passed": r1 == exp1})
+    r2 = dispatch_api_request("/missing/path", {}, routes, ["id"])
+    exp2 = {"status": 404, "ok": False, "data": None, "error": "Route not found"}
+    results.append({"id": 2, "input": "unknown route -> 404 envelope", "expected": str(exp2), "actual": str(r2), "passed": r2 == exp2})
+    r3 = dispatch_api_request("/health", {"limit": "bad", "sort": "name"}, routes, ["id", "name"])
+    exp3 = {"status": 200, "ok": True, "data": {"handler": "health", "params": {}, "limit": 20, "sort": "name"}, "error": None}
+    results.append({"id": 3, "input": "static route + default limit", "expected": str(exp3), "actual": str(r3), "passed": r3 == exp3})
+    print(json.dumps({"is_test_suite": True, "all_passed": all(x["passed"] for x in results), "results": results}))
+except Exception as e:
+    print(json.dumps({"is_test_suite": True, "error": str(e)}))`,
+    visual_type: "http_inspector",
+    visual_data: {
+      method: "GET",
+      path: "/orgs/devy/users/?limit=250&sort=evil",
+      headers: { Accept: "application/json" },
+      body: "RouteMatcher -> QuerySanitizer -> Envelope",
+      status: 200,
+      response: '{ "status": 200, "ok": true, "data": { "handler": "list_users", "limit": 100, "sort": "id" } }',
+      securityNote: "Unified dispatchers ensure every endpoint enforces pagination caps and consistent error formats.",
+    },
+    hints: [
+      "Split `path.strip('/').split('/')` once and test each `(pattern, handler_name)` in order.",
+      "Clamp `limit` inside a `try/except (TypeError, ValueError)` block defaulting to `20`.",
+    ],
+  },
+  {
+    id: "api-recap-ch2",
+    title: "Chapter II API Recap: Authenticated RBAC Gatekeeper",
+    track: "backend_apis",
+    category: "🏆 CHAPTER II RECAP",
+    difficulty: "Hard",
+    tree_row: 1002,
+    lesson_order: 102,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 2,
+    recap_topics: ["Bearer Header", "HS256 JWT Verify", "RBAC Roles", "IDOR Protection"],
+    description:
+      "Conclusive Chapter II Auth capstone: extract Bearer token, verify HS256 JWT + expiry, and enforce RBAC/ownership returning 401, 403, or 200.",
+    content:
+      "Unite **Chapter II (CLAVIS)** in `guard_api_endpoint(headers, secret, now_ts, action, resource_owner_id)`:\n1. Extract the case-insensitive `Authorization: Bearer <jwt>` token and verify its HS256 signature, `alg == 'HS256'`, and `exp > now_ts`. On any failure return `(401, None)`.\n2. Enforce RBAC + ownership using `claims['role']` and `claims['sub'] == resource_owner_id` (`admin`: all; `editor`: read/write any, delete own; `member`: read any, write/delete own). If denied, return `(403, claims.get('sub'))`.\n3. If permitted, return `(200, claims.get('sub'))`.",
+    assignment:
+      "Complete `guard_api_endpoint(headers, secret, now_ts, action, resource_owner_id)` combining Bearer extraction, HS256 JWT validation, and RBAC+IDOR enforcement.",
+    constraints: [
+      "Return `(401, None)` for missing/invalid/expired tokens or `alg != 'HS256'`",
+      "Return `(403, sub)` when authenticated but forbidden by RBAC/ownership",
+      "Return `(200, sub)` when both authentication and authorization pass",
+    ],
+    examples: [
+      {
+        input: "headers={'authorization': 'Bearer bad.jwt.sig'}, secret='sec', now_ts=100, action='delete', resource_owner_id='u2'",
+        output: "(401, None)",
+        explanation: "Invalid JWT fails authentication immediately with 401 before authorization runs.",
+      },
+    ],
+    complexities: { time: "O(n)", space: "O(n)" },
+    initial_code: `def guard_api_endpoint(headers, secret, now_ts, action, resource_owner_id):
+    pass`,
+    expected_output: "(200, 'u1')",
+    hidden_tests: `import base64, hashlib, hmac, json
+def __mk_jwt__(pay, sec, alg="HS256"):
+    def enc(o):
+        return base64.urlsafe_b64encode(json.dumps(o, separators=(",", ":")).encode()).rstrip(b"=").decode()
+    h, p = enc({"alg": alg, "typ": "JWT"}), enc(pay)
+    s = base64.urlsafe_b64encode(hmac.new(sec.encode(), f"{h}.{p}".encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+    return f"{h}.{p}.{s}"
+
+results = []
+try:
+    sec = "clavis_key"
+    t_mem = __mk_jwt__({"sub": "u1", "role": "member", "exp": 500}, sec)
+    t_adm = __mk_jwt__({"sub": "a0", "role": "admin", "exp": 500}, sec)
+    r1 = guard_api_endpoint({"authorization": "Bearer " + t_mem}, sec, 200, "delete", "u1")
+    results.append({"id": 1, "input": "member deletes own resource -> 200", "expected": "(200, 'u1')", "actual": str(r1), "passed": r1 == (200, "u1")})
+    r2 = guard_api_endpoint({"Authorization": "Bearer " + t_mem}, sec, 200, "delete", "u9")
+    results.append({"id": 2, "input": "member IDOR delete -> 403", "expected": "(403, 'u1')", "actual": str(r2), "passed": r2 == (403, "u1")})
+    r3 = guard_api_endpoint({"Authorization": "Bearer " + t_mem}, sec, 600, "read", "u1")
+    results.append({"id": 3, "input": "expired JWT -> 401", "expected": "(401, None)", "actual": str(r3), "passed": r3 == (401, None)})
+    r4 = guard_api_endpoint({"AUTHORIZATION": "Bearer " + t_adm}, sec, 200, "delete", "u9")
+    results.append({"id": 4, "input": "admin deletes any -> 200", "expected": "(200, 'a0')", "actual": str(r4), "passed": r4 == (200, "a0")})
+    print(json.dumps({"is_test_suite": True, "all_passed": all(x["passed"] for x in results), "results": results}))
+except Exception as e:
+    print(json.dumps({"is_test_suite": True, "error": str(e)}))`,
+    visual_type: "http_inspector",
+    visual_data: {
+      method: "DELETE",
+      path: "/api/v1/workspaces/u9",
+      headers: { Authorization: "Bearer <member_u1_jwt>" },
+      body: "AuthN OK (sub=u1) -> AuthZ FAIL (owner=u9)",
+      status: 403,
+      response: '(403, "u1") — Authenticated, IDOR blocked!',
+      securityNote: "Always distinguish 401 Unauthorized (who are you?) from 403 Forbidden (you may not touch this resource).",
+    },
+    hints: [
+      "First extract Bearer token case-insensitively and verify HS256 JWT + `exp > now_ts` (return `(401, None)` on any failure).",
+      "Then evaluate RBAC + `claims.get('sub') == resource_owner_id`, returning `(403, sub)` or `(200, sub)`.",
+    ],
+  },
+  {
+    id: "api-recap-ch3",
+    title: "Chapter III API Recap: Resilient Edge Gateway Handler",
+    track: "backend_apis",
+    category: "🏆 CHAPTER III RECAP",
+    difficulty: "Hard",
+    tree_row: 1003,
+    lesson_order: 103,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 3,
+    recap_topics: ["CORS Allowlist", "Sliding Rate Limit", "Retry-After", "ETag 304 Cache"],
+    description:
+      "Conclusive Chapter III Resilience capstone: combine exact CORS headers, sliding-window rate limiting (429 + Retry-After), and ETag 304 conditional caching.",
+    content:
+      "Unite **Chapter III (SCUTUM)** in `handle_gateway_request(origin, allowed_origins, timestamps, now_ts, limit, window_sec, body_str, if_none_match=None)`:\n1. Start `headers = {}`. If `origin` exactly matches an entry in `allowed_origins` (case-insensitive), set `'Access-Control-Allow-Origin': origin` and `'Vary': 'Origin'`.\n2. Filter `active = [t for t in timestamps if t > now_ts - window_sec]`. If `len(active) >= limit`, set `headers['Retry-After'] = str(min(active) + window_sec - now_ts)` and return `{'status': 429, 'headers': headers, 'body': ''}`.\n3. Compute 16-char quoted SHA-256 `etag`, set `headers['ETag'] = etag`, and return `{'status': 304, 'headers': headers, 'body': ''}` if `if_none_match` matches (supporting `W/` and `'*'`), else `{'status': 200, 'headers': headers, 'body': body_str}`.",
+    assignment:
+      "Complete `handle_gateway_request(...)` uniting exact CORS headers, 429 sliding-window rate limiting, and 304 ETag caching.",
+    constraints: [
+      "Emit CORS headers ONLY for exact allowlisted origins",
+      "Enforce rate limit before ETag computation and include string `Retry-After` on 429",
+      "Return empty body `''` on both 429 and 304 responses",
+    ],
+    examples: [
+      {
+        input: "origin='https://devy.app', allowed_origins=['https://devy.app'], timestamps=[100, 110], now_ts=120, limit=2, window_sec=60, body_str='{}', if_none_match=None",
+        output: "{'status': 429, 'headers': {'Access-Control-Allow-Origin': 'https://devy.app', 'Vary': 'Origin', 'Retry-After': '40'}, 'body': ''}",
+        explanation: "2/2 slots used -> 429 with Retry-After=40 and exact CORS headers.",
+      },
+    ],
+    complexities: { time: "O(n)", space: "O(n)" },
+    initial_code: `def handle_gateway_request(origin, allowed_origins, timestamps, now_ts, limit, window_sec, body_str, if_none_match=None):
+    pass`,
+    expected_output: "{'status': 429, 'headers': {'Access-Control-Allow-Origin': 'https://devy.app', 'Vary': 'Origin', 'Retry-After': '40'}, 'body': ''}",
+    hidden_tests: `import hashlib, json
+results = []
+try:
+    body = '{"ok":true}'
+    etag = '"' + hashlib.sha256(body.encode()).hexdigest()[:16] + '"'
+    r1 = handle_gateway_request("https://devy.app", ["https://devy.app"], [100, 110], 120, 2, 60, body, None)
+    exp1 = {"status": 429, "headers": {"Access-Control-Allow-Origin": "https://devy.app", "Vary": "Origin", "Retry-After": "40"}, "body": ""}
+    results.append({"id": 1, "input": "rate limited 429 + CORS", "expected": str(exp1), "actual": str(r1), "passed": r1 == exp1})
+    r2 = handle_gateway_request("https://devy.app", ["https://devy.app"], [100], 120, 2, 60, body, "W/" + etag)
+    exp2 = {"status": 304, "headers": {"Access-Control-Allow-Origin": "https://devy.app", "Vary": "Origin", "ETag": etag}, "body": ""}
+    results.append({"id": 2, "input": "weak ETag hit -> 304", "expected": str(exp2), "actual": str(r2), "passed": r2 == exp2})
+    r3 = handle_gateway_request("https://devy.app.evil.com", ["https://devy.app"], [], 120, 2, 60, body, None)
+    exp3 = {"status": 200, "headers": {"ETag": etag}, "body": body}
+    results.append({"id": 3, "input": "spoofed origin gets no CORS + 200 body", "expected": str(exp3), "actual": str(r3), "passed": r3 == exp3})
+    print(json.dumps({"is_test_suite": True, "all_passed": all(x["passed"] for x in results), "results": results}))
+except Exception as e:
+    print(json.dumps({"is_test_suite": True, "error": str(e)}))`,
+    visual_type: "http_inspector",
+    visual_data: {
+      method: "GET",
+      path: "/api/v1/feed",
+      headers: { Origin: "https://devy.app", "If-None-Match": 'W/"..."' },
+      body: "CORS -> RateLimit -> ETag",
+      status: 304,
+      response: "Headers: Vary: Origin · ETag: \"...\" · (empty body)",
+      securityNote: "Edge gateways layer rate limiting, strict CORS, and conditional caching before touching origin servers.",
+    },
+    hints: [
+      "Populate `headers` with CORS if allowed, then check `len(active) >= limit` for 429.",
+      "Compute `etag` via `hashlib.sha256(body_str.encode('utf-8')).hexdigest()[:16]` and check `if_none_match` for 304.",
+    ],
+  },
+  {
+    id: "api-recap-ch4",
+    title: "Final API Security Capstone: Zero-Trust Production Mutation",
+    track: "backend_apis",
+    category: "🏆 TRACK CAPSTONE",
+    difficulty: "Hard",
+    tree_row: 1004,
+    lesson_order: 104,
+    is_free: false,
+    is_recap: true,
+    recap_chapter: 4,
+    recap_topics: ["CSRF Token", "Path Containment", "SSRF Guard", "XSS Escaping"],
+    description:
+      "The Backend APIs graduation capstone defending one profile-mutation endpoint against CSRF, Path Traversal, SSRF, and XSS simultaneously.",
+    content:
+      "Conquer the **Backend APIs & Security Finale** inside `process_secure_mutation(method, csrf_cookie, csrf_header, base_dir, avatar_path, webhook_url, bio_text)`:\n1. **CSRF Gate:** For non-safe methods (not `GET`/`HEAD`/`OPTIONS`), require matching `csrf_cookie` and `csrf_header` strings of length `>= 16` via `hmac.compare_digest`, else return `{'status': 403, 'error': 'csrf_failed'}`.\n2. **Path Gate:** Reject null bytes, absolute paths, or escapes outside `base_dir + '/'` via `posixpath.normpath`, else return `{'status': 400, 'error': 'unsafe_path'}`.\n3. **SSRF Gate:** Require `https` webhook URL with non-local/non-internal host and global IP (if IP literal), else return `{'status': 400, 'error': 'unsafe_webhook'}`.\n4. **XSS Escape:** Return `{'status': 200, 'avatar_path': safe_path, 'webhook_url': webhook_url, 'safe_bio': html.escape(bio_text or '', quote=True)}`.",
+    assignment:
+      "Complete `process_secure_mutation(...)` locking all 4 OWASP defense gates (CSRF -> Path Traversal -> SSRF -> XSS) in order.",
+    constraints: [
+      "Enforce gates strictly in order: CSRF (403) -> Path (400) -> SSRF (400) -> Escaped 200 response",
+      "Use `hmac.compare_digest`, `posixpath.normpath`, `ipaddress.ip_address`, and `html.escape(..., quote=True)`",
+    ],
+    examples: [
+      {
+        input: "method='POST', csrf_cookie='tok_0123456789abcdef', csrf_header='tok_0123456789abcdef', base_dir='/uploads', avatar_path='u1/pic.png', webhook_url='https://hooks.devy.app/cb', bio_text='<b>Hi</b>'",
+        output: "{'status': 200, 'avatar_path': '/uploads/u1/pic.png', 'webhook_url': 'https://hooks.devy.app/cb', 'safe_bio': '&lt;b&gt;Hi&lt;/b&gt;'}",
+        explanation: "All 4 security checks pass and bio_text is safely HTML-escaped.",
+      },
+    ],
+    complexities: { time: "O(n)", space: "O(n)" },
+    initial_code: `def process_secure_mutation(method, csrf_cookie, csrf_header, base_dir, avatar_path, webhook_url, bio_text):
+    pass`,
+    expected_output: "{'status': 200, 'avatar_path': '/uploads/u1/pic.png', 'webhook_url': 'https://hooks.devy.app/cb', 'safe_bio': '&lt;b&gt;Hi&lt;/b&gt;'}",
+    hidden_tests: `import json
+results = []
+try:
+    tok = "tok_0123456789abcdef"
+    r1 = process_secure_mutation("POST", tok, tok, "/uploads", "u1/pic.png", "https://hooks.devy.app/cb", "<b>Hi</b>")
+    exp1 = {"status": 200, "avatar_path": "/uploads/u1/pic.png", "webhook_url": "https://hooks.devy.app/cb", "safe_bio": "&lt;b&gt;Hi&lt;/b&gt;"}
+    results.append({"id": 1, "input": "all 4 security gates pass", "expected": str(exp1), "actual": str(r1), "passed": r1 == exp1})
+    r2 = process_secure_mutation("POST", tok, "wrong_token_0123456", "/uploads", "u1/pic.png", "https://hooks.devy.app/cb", "Hi")
+    results.append({"id": 2, "input": "CSRF mismatch -> 403", "expected": "{'status': 403, 'error': 'csrf_failed'}", "actual": str(r2), "passed": r2 == {"status": 403, "error": "csrf_failed"}})
+    r3 = process_secure_mutation("POST", tok, tok, "/uploads", "../../etc/passwd", "https://hooks.devy.app/cb", "Hi")
+    results.append({"id": 3, "input": "path traversal -> 400", "expected": "{'status': 400, 'error': 'unsafe_path'}", "actual": str(r3), "passed": r3 == {"status": 400, "error": "unsafe_path"}})
+    r4 = process_secure_mutation("POST", tok, tok, "/uploads", "u1/pic.png", "https://169.254.169.254/latest", "Hi")
+    results.append({"id": 4, "input": "SSRF metadata IP -> 400", "expected": "{'status': 400, 'error': 'unsafe_webhook'}", "actual": str(r4), "passed": r4 == {"status": 400, "error": "unsafe_webhook"}})
+    print(json.dumps({"is_test_suite": True, "all_passed": all(x["passed"] for x in results), "results": results}))
+except Exception as e:
+    print(json.dumps({"is_test_suite": True, "error": str(e)}))`,
+    visual_type: "http_inspector",
+    visual_data: {
+      method: "POST",
+      path: "/api/v1/profile/update",
+      headers: { "X-CSRF-Token": "tok_0123456789abcdef" },
+      body: "CSRF -> Path -> SSRF -> XSS Escape",
+      status: 200,
+      response: '{ "status": 200, "avatar_path": "/uploads/u1/pic.png", "safe_bio": "&lt;b&gt;Hi&lt;/b&gt;" }',
+      securityNote: "Defense in depth: validating every trust boundary stops attackers even when multiple inputs are hostile.",
+    },
+    hints: [
+      "Check CSRF first (`403`), then canonicalize `posixpath.normpath(posixpath.join(base, avatar_path))` (`400`).",
+      "Then parse `webhook_url` with `urlparse` + `ipaddress.ip_address` (`400`), and finally escape `bio_text` with `html.escape(..., quote=True)`.",
+    ],
+  },
 ];

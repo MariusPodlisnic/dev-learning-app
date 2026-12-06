@@ -34,7 +34,7 @@ import {
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
 const TRACK_SIDEBAR_META: Record<
-  "python_basics" | "algorithms" | "system_design" | "sql_databases",
+  "python_basics" | "algorithms" | "system_design" | "sql_databases" | "backend_apis",
   { emoji: string; hook: string }
 > = {
   python_basics: {
@@ -52,6 +52,10 @@ const TRACK_SIDEBAR_META: Record<
   sql_databases: {
     emoji: "🗄️",
     hook: "Queries, joins & windows",
+  },
+  backend_apis: {
+    emoji: "🔐",
+    hook: "REST, JWT, RBAC & OWASP",
   },
 };
 
@@ -153,7 +157,12 @@ function SidebarTrackButton({
   onPress,
   styles,
 }: {
-  trackKey: "python_basics" | "algorithms" | "system_design" | "sql_databases";
+  trackKey:
+    | "python_basics"
+    | "algorithms"
+    | "system_design"
+    | "sql_databases"
+    | "backend_apis";
   isSelected: boolean;
   isTrackLocked: boolean;
   onPress: () => void;
@@ -445,6 +454,7 @@ export default function StudioSidebar({
             "algorithms",
             "system_design",
             "sql_databases",
+            "backend_apis",
           ] as const
         ).map(
           (tKey) => {

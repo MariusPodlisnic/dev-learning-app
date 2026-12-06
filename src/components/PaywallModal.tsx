@@ -112,8 +112,8 @@ export default function PaywallModal({
     },
     {
       icon: "03",
-      title: `SQL & Databases Workbench (20 Modules / 52 Stages)`,
-      desc: "Native in-browser SQLite editor: JOINs, CTEs, Window Functions & B-Tree Index Plans",
+      title: `SQL Workbench + Backend APIs & Security (104 Stages)`,
+      desc: "Live SQLite JOINs/CTEs/Window Functions + REST routing, JWT auth, RBAC, CORS, XSS, SSRF & CSRF",
     },
     {
       icon: "04",

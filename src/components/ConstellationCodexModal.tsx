@@ -173,6 +173,9 @@ export default function ConstellationCodexModal({
   const sqlCount = allResolved.filter(
     (r) => r.entry.track === "sql_databases",
   ).length;
+  const apiCount = allResolved.filter(
+    (r) => r.entry.track === "backend_apis",
+  ).length;
 
   const tabs: { id: CodexFilterTab; label: string }[] = [
     { id: "all", label: `✦ ALL (${allResolved.length})` },
@@ -180,6 +183,7 @@ export default function ConstellationCodexModal({
     { id: "algorithms", label: `⚡ ALGORITHMS (${algoCount})` },
     { id: "system_design", label: `🏛 ARCHITECTURE (${sysCount})` },
     { id: "sql_databases", label: `🗄️ SQL (${sqlCount})` },
+    { id: "backend_apis", label: `🔐 APIS (${apiCount})` },
     { id: "pinned", label: `★ PINNED (${pinnedIds.length})` },
   ];
 

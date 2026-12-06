@@ -104,6 +104,11 @@ export default function VisualLessonPanel({
   const [fastSpeed, setFastSpeed] = useState<boolean>(false);
 
   const hasTraceData = Array.isArray(data) && data.length > 0;
+  const hasHttpInspector =
+    type === "http_inspector" &&
+    Boolean(data) &&
+    typeof data === "object" &&
+    !Array.isArray(data);
   const isSystemDesign = lesson?.track === "system_design";
   const isAlgorithms = lesson?.track === "algorithms";
   const [modeOverride, setModeOverride] = useState<{
@@ -122,9 +127,11 @@ export default function VisualLessonPanel({
             ? "arch"
             : isAlgorithms
               ? "bigo"
-              : !hasTraceData
-                ? "live"
-                : "concept";
+              : hasHttpInspector
+                ? "concept"
+                : !hasTraceData
+                  ? "live"
+                  : "concept";
 
   useEffect(() => {
     if (visualMode === "concept") {
@@ -272,7 +279,7 @@ export default function VisualLessonPanel({
             </Text>
           </Pressable>
         )}
-        {hasTraceData && (
+        {(hasTraceData || hasHttpInspector) && (
           <Pressable
             style={[
               styles.visualModeBtn,
@@ -289,7 +296,7 @@ export default function VisualLessonPanel({
                 visualMode === "concept" && styles.visualModeBtnTextActive,
               ]}
             >
-              📘 CONCEPT TRACE
+              {hasHttpInspector ? "🌐 HTTP INSPECTOR" : "📘 CONCEPT TRACE"}
             </Text>
           </Pressable>
         )}
@@ -455,6 +462,178 @@ export default function VisualLessonPanel({
           onRunTrace={onRunLiveTrace}
           onActiveLineChange={onTracedLineChange}
         />
+        {runtimeTraceCard}
+      </View>
+    );
+  }
+
+  if (visualMode === "concept" && hasHttpInspector) {
+    const http = data as {
+      method?: string;
+      path?: string;
+      headers?: Record<string, string>;
+      body?: string;
+      status?: number;
+      response?: string;
+      securityNote?: string;
+    };
+    const statusNum = Number(http.status || 200);
+    const statusColor =
+      statusNum >= 200 && statusNum < 300
+        ? "#6EE7B7"
+        : statusNum >= 300 && statusNum < 400
+          ? "#38BDF8"
+          : statusNum >= 400 && statusNum < 500
+            ? "#FFDE59"
+            : "#FF90E8";
+    const headerEntries = http.headers ? Object.entries(http.headers) : [];
+    return (
+      <View style={{ gap: 14 }}>
+        {modeSwitcherBar}
+        <View style={styles.runtimeCard}>
+          <View style={styles.runtimeHeader}>
+            <Text style={styles.runtimeTitle}>🌐 HTTP & SECURITY INSPECTOR</Text>
+            <Text style={[styles.runtimeSummary, { color: statusColor }]}>
+              HTTP {statusNum}
+            </Text>
+          </View>
+          <View
+            style={{
+              borderWidth: 1.5,
+              borderColor: "rgba(255, 144, 232, 0.45)",
+              borderRadius: 10,
+              padding: 12,
+              gap: 10,
+              backgroundColor: "rgba(15, 23, 42, 0.35)",
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <View
+                style={{
+                  backgroundColor: "#FF90E8",
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 6,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MonoFont,
+                    fontSize: 11,
+                    fontWeight: "900",
+                    color: "#111111",
+                  }}
+                >
+                  {(http.method || "GET").toUpperCase()}
+                </Text>
+              </View>
+              <Text
+                style={{
+                  fontFamily: MonoFont,
+                  fontSize: 12,
+                  fontWeight: "800",
+                  color: "#F8FAFC",
+                  flexShrink: 1,
+                }}
+              >
+                {http.path || "/api/v1"}
+              </Text>
+            </View>
+
+            {headerEntries.length > 0 ? (
+              <View style={{ gap: 4 }}>
+                <Text
+                  style={{
+                    fontFamily: MonoFont,
+                    fontSize: 10,
+                    fontWeight: "800",
+                    color: "#94A3B8",
+                  }}
+                >
+                  REQUEST HEADERS
+                </Text>
+                {headerEntries.map(([hk, hv]) => (
+                  <Text
+                    key={hk}
+                    style={{
+                      fontFamily: MonoFont,
+                      fontSize: 11,
+                      color: "#CBD5E1",
+                    }}
+                  >
+                    <Text style={{ color: "#FF90E8", fontWeight: "700" }}>{hk}:</Text> {hv}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+
+            {http.body ? (
+              <View style={{ gap: 3 }}>
+                <Text
+                  style={{
+                    fontFamily: MonoFont,
+                    fontSize: 10,
+                    fontWeight: "800",
+                    color: "#94A3B8",
+                  }}
+                >
+                  PAYLOAD / FLOW
+                </Text>
+                <Text style={{ fontFamily: MonoFont, fontSize: 11, color: "#E2E8F0" }}>
+                  {http.body}
+                </Text>
+              </View>
+            ) : null}
+
+            {http.response ? (
+              <View
+                style={{
+                  gap: 3,
+                  paddingTop: 8,
+                  borderTopWidth: 1,
+                  borderTopColor: "rgba(148, 163, 184, 0.25)",
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MonoFont,
+                    fontSize: 10,
+                    fontWeight: "800",
+                    color: statusColor,
+                  }}
+                >
+                  RESPONSE ({statusNum})
+                </Text>
+                <Text style={{ fontFamily: MonoFont, fontSize: 11, color: "#F8FAFC" }}>
+                  {http.response}
+                </Text>
+              </View>
+            ) : null}
+
+            {http.securityNote ? (
+              <View
+                style={{
+                  padding: 8,
+                  borderRadius: 8,
+                  backgroundColor: "rgba(255, 144, 232, 0.12)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255, 144, 232, 0.35)",
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MonoFont,
+                    fontSize: 11,
+                    fontWeight: "700",
+                    color: "#FBCFE8",
+                  }}
+                >
+                  🛡️ SECURITY NOTE: {http.securityNote}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
         {runtimeTraceCard}
       </View>
     );

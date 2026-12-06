@@ -152,11 +152,11 @@ test("sum_doubled_xp (exp-py-02) extracts direct hidden test call and traces cle
   assert.ok(res.frames.some((f) => f.returnValue === "70"));
 });
 
-test("all 110 Python core lesson solutions trace cleanly under sys.settrace without driver TypeErrors", () => {
+test("all 130 Python core lesson solutions trace cleanly under sys.settrace without driver TypeErrors", () => {
   const lessons = mergeCurriculumLessons([]).filter(
     (l) => l.track !== "sql_databases",
   );
-  assert.equal(lessons.length, 110);
+  assert.equal(lessons.length, 130);
   const pythonBin = resolvePythonBinary();
   assert.ok(pythonBin);
 

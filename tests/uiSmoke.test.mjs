@@ -1724,7 +1724,7 @@ test("ConstellationCodexModal renders illumination meter, track filters, highlig
     ),
   );
   assert.ok(codexText.includes("Constellation Field Guide"));
-  assert.ok(codexText.includes("2 / 27 ILLUMINATED"));
+  assert.ok(codexText.includes("2 / 31 ILLUMINATED"));
   assert.ok(codexText.includes("Variables, Types & F-Strings"));
   assert.ok(codexText.includes("+ APPEND TO EDITOR"));
   assert.ok(codexText.includes("KEY INVARIANT"));
@@ -1958,4 +1958,34 @@ test("MockInterviewArena renders CART-08 25-minute loops, free Junior Loop, and 
   assert.ok(lobbyText.includes("FREE TRY"));
   assert.ok(lobbyText.includes("START 25:00 LOOP →"));
   assert.ok(lobbyText.includes("UNLOCK PRO →"));
+});
+
+test("VisualLessonPanel renders HTTP & Security Inspector card with Live Trace switcher for Track 05", () => {
+  const { default: VisualLessonPanel } = loadTsModule(
+    "src/components/VisualLessonPanel.tsx",
+  );
+  const text = visibleText(
+    renderThemed(
+      React.createElement(VisualLessonPanel, {
+        type: "http_inspector",
+        data: {
+          method: "DELETE",
+          path: "/api/v1/projects/7",
+          headers: { Authorization: "Bearer <member_42>" },
+          body: "actor.id=42 != owner.id=7",
+          status: 403,
+          response: '{ "status": 403, "error": "Forbidden" }',
+          securityNote: "IDOR is #1 on the OWASP API Security Top 10.",
+        },
+        onRunLiveTrace: () => {},
+      }),
+    ),
+  );
+  assert.ok(text.includes("HTTP & SECURITY INSPECTOR"));
+  assert.ok(text.includes("DELETE"));
+  assert.ok(text.includes("/api/v1/projects/7"));
+  assert.ok(text.includes("HTTP 403"));
+  assert.ok(text.includes("IDOR is #1 on the OWASP API Security Top 10."));
+  assert.ok(text.includes("LIVE TRACE"));
+  assert.ok(text.includes("HTTP INSPECTOR"));
 });

@@ -297,6 +297,44 @@ export const TRACK_CHAPTERS: Record<string, ChapterTierMeta[]> = {
       maxOrder: 16,
     },
   ],
+  backend_apis: [
+    {
+      id: 1,
+      roman: "I",
+      title: "HTTP, Routing & Middleware",
+      subtitle:
+        "REST envelopes, dynamic :param routing, query clamping, and onion middleware",
+      minOrder: 1,
+      maxOrder: 4,
+    },
+    {
+      id: 2,
+      roman: "II",
+      title: "Auth, Passwords, RBAC & JWT",
+      subtitle:
+        "Bearer headers, salted PBKDF2, IDOR/RBAC ownership guards, and HS256 JWTs",
+      minOrder: 5,
+      maxOrder: 8,
+    },
+    {
+      id: 3,
+      roman: "III",
+      title: "Validation, Caching, CORS & Rate Limits",
+      subtitle:
+        "422 field validation, ETag/304 caching, exact CORS allowlists, and Retry-After",
+      minOrder: 9,
+      maxOrder: 12,
+    },
+    {
+      id: 4,
+      roman: "IV",
+      title: "Web Security & Attack Defense",
+      subtitle:
+        "XSS escaping, Path Traversal canonicalization, SSRF IP guards, and CSRF tokens",
+      minOrder: 13,
+      maxOrder: 16,
+    },
+  ],
 };
 
 export interface CertificateData {
@@ -421,6 +459,7 @@ export function getUnlockedCertificates(options: {
     "algorithms",
     "system_design",
     "sql_databases",
+    "backend_apis",
   ];
 
   for (const trackKey of trackOrder) {

@@ -22,6 +22,9 @@ const { SYSTEM_DESIGN_PRACTICE_DRILLS } = loadTsModule(
 const { SQL_PRACTICE_DRILLS } = loadTsModule(
   "src/constants/curriculumData/sqlPracticeDrills.ts",
 );
+const { BACKEND_API_PRACTICE_DRILLS } = loadTsModule(
+  "src/constants/curriculumData/backendApiPracticeDrills.ts",
+);
 
 const { getCurriculumLessonSortKey } = loadTsModule(
   "src/constants/certificates.ts",
@@ -277,6 +280,7 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
     ...Object.values(ALGORITHMS_PRACTICE_DRILLS),
     ...Object.values(SYSTEM_DESIGN_PRACTICE_DRILLS),
     ...Object.values(SQL_PRACTICE_DRILLS),
+    ...Object.values(BACKEND_API_PRACTICE_DRILLS),
   ];
   for (const group of allDrillGroups) {
     for (const drill of group) {
@@ -311,8 +315,8 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
 
   assert.equal(
     pythonPayloads.length,
-    327,
-    `Expected all 327 local stages (130 lessons/recaps + 197 drills), got ${pythonPayloads.length}`,
+    379,
+    `Expected all 379 local stages (150 lessons/recaps + 229 drills), got ${pythonPayloads.length}`,
   );
 
   const outcomes = runPythonBatchedChecks(pythonPayloads);
