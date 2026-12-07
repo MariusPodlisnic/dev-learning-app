@@ -889,34 +889,40 @@ export default function LessonProblemPanel({
             )}
           </View>
 
-          {/* Common Pitfall Warning Card (Full Guide only — keeps Analogy and Cheat Sheet clean) */}
+          {/* Common Pitfall Warning Card (Full Guide only — entire header + title clickable) */}
           {explainStyle === "guide" && lessonEnrichment?.commonPitfall && (
             <View style={styles.pitfallCard}>
-              <View style={styles.pitfallHeaderRow}>
-                <View style={styles.pitfallSticker}>
-                  <Text style={styles.pitfallStickerText}>
-                    ⚠️ COMMON PITFALL TO AVOID
-                  </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  pitfallCollapsed ? "Expand common pitfall" : "Collapse common pitfall"
+                }
+                accessibilityState={{ expanded: !pitfallCollapsed }}
+                style={({ pressed }) => [
+                  styles.collapsibleHeaderTrigger,
+                  pressed && { opacity: 0.85 },
+                ]}
+                onPress={() => {
+                  playKeyClick();
+                  setPitfallCollapsed((prev) => !prev);
+                }}
+              >
+                <View style={styles.pitfallHeaderRow}>
+                  <View style={styles.pitfallSticker}>
+                    <Text style={styles.pitfallStickerText}>
+                      ⚠️ COMMON PITFALL TO AVOID
+                    </Text>
+                  </View>
+                  <View style={styles.pitfallToggleBtn}>
+                    <Text style={styles.pitfallToggleText}>
+                      {pitfallCollapsed ? "SHOW ▾" : "HIDE ▴"}
+                    </Text>
+                  </View>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    pitfallCollapsed ? "Expand common pitfall" : "Collapse common pitfall"
-                  }
-                  style={styles.pitfallToggleBtn}
-                  onPress={() => {
-                    playKeyClick();
-                    setPitfallCollapsed((prev) => !prev);
-                  }}
-                >
-                  <Text style={styles.pitfallToggleText}>
-                    {pitfallCollapsed ? "SHOW ▾" : "HIDE ▴"}
-                  </Text>
-                </Pressable>
-              </View>
-              <Text style={styles.pitfallTitle}>
-                {lessonEnrichment.commonPitfall.title}
-              </Text>
+                <Text style={styles.pitfallTitle}>
+                  {lessonEnrichment.commonPitfall.title}
+                </Text>
+              </Pressable>
               {!pitfallCollapsed && (
                 <>
                   <View style={styles.pitfallCompareRow}>
@@ -943,26 +949,31 @@ export default function LessonProblemPanel({
             </View>
           )}
 
-          {/* Inline Concept Check Quiz (Full Guide only — collapsed by default for calm reading) */}
+          {/* Inline Concept Check Quiz (Full Guide only — entire header row clickable) */}
           {explainStyle === "guide" && lessonEnrichment?.quiz && (
             <View style={styles.conceptCheckCard}>
-              <View style={styles.conceptCheckHeader}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  quizCollapsed ? "Expand quick check quiz" : "Collapse quick check quiz"
+                }
+                accessibilityState={{ expanded: !quizCollapsed }}
+                style={({ pressed }) => [
+                  styles.conceptCheckHeader,
+                  styles.collapsibleHeaderTrigger,
+                  pressed && { opacity: 0.85 },
+                ]}
+                onPress={() => {
+                  playKeyClick();
+                  setQuizCollapsed((prev) => !prev);
+                }}
+              >
                 <View style={styles.conceptCheckBadge}>
                   <Text style={styles.conceptCheckBadgeText}>
                     ⚡ QUICK CHECK
                   </Text>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    quizCollapsed ? "Expand quick check quiz" : "Collapse quick check quiz"
-                  }
-                  style={styles.pitfallToggleBtn}
-                  onPress={() => {
-                    playKeyClick();
-                    setQuizCollapsed((prev) => !prev);
-                  }}
-                >
+                <View style={styles.pitfallToggleBtn}>
                   <Text style={styles.pitfallToggleText}>
                     {selectedQuizOpt === lessonEnrichment.quiz.correctIndex
                       ? "✓ VERIFIED"
@@ -970,8 +981,8 @@ export default function LessonProblemPanel({
                         ? "SHOW ▾"
                         : "HIDE ▴"}
                   </Text>
-                </Pressable>
-              </View>
+                </View>
+              </Pressable>
 
               {!quizCollapsed && (
                 <>
