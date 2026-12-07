@@ -142,7 +142,6 @@ interface ShowcaseLandingScreenProps {
 
 export default function ShowcaseLandingScreen({
   onEnterHome,
-  onQuickStartChallenge,
 }: ShowcaseLandingScreenProps = {}) {
   const isMounted = useSyncExternalStore(
     EMPTY_SUBSCRIBE,
@@ -182,19 +181,6 @@ export default function ShowcaseLandingScreen({
         router.push("/?home=1");
       }
     }, 420);
-  }
-
-  function handleQuickStart() {
-    if (isWarping) return;
-    playKeyClick();
-    setIsWarping(true);
-    warpTimerRef.current = setTimeout(() => {
-      if (onQuickStartChallenge) {
-        onQuickStartChallenge();
-      } else {
-        router.push("/?quick=1");
-      }
-    }, 320);
   }
 
   function scrollToSection(section: "top" | "features" | "tracks") {
@@ -357,33 +343,6 @@ export default function ShowcaseLandingScreen({
                   <Text style={styles.adventureArrowText}>→</Text>
                 </View>
               </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Try a 15-Second Coding Challenge"
-                style={({ pressed }) => [
-                  styles.quickChallengeBtn,
-                  pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-                ]}
-                onPress={handleQuickStart}
-              >
-                <Text style={styles.quickChallengeBtnText}>
-                  ⚡ Try a 15-Sec Challenge
-                </Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.microStatsRow}>
-              {[
-                "PYTHON 3.11 IN BROWSER",
-                "8 VISUALIZER ENGINES",
-                "8 ARCADE CARTRIDGES",
-                "5 CAREER TRACKS",
-              ].map((stat) => (
-                <View key={stat} style={styles.microPill}>
-                  <Text style={styles.microPillText}>{stat}</Text>
-                </View>
-              ))}
             </View>
           </View>
         </View>

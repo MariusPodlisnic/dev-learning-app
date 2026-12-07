@@ -2097,7 +2097,9 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   const showcaseText = visibleText(
     renderThemed(React.createElement(ShowcaseLandingScreen, {})),
   );
-  assert.ok(showcaseText.includes("Try a 15-Sec Challenge"));
+  assert.ok(showcaseText.includes("Begin Your Adventure"));
+  assert.equal(showcaseText.includes("Try a 15-Sec Challenge"), false);
+  assert.equal(showcaseText.includes("8 VISUALIZER ENGINES"), false);
 
   const allCurr = mergeCurriculumLessons([]);
   const pyCh1 = allCurr.filter(
@@ -2123,8 +2125,9 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
       }),
     ),
   );
-  assert.ok(homeSpotlightText.includes("NEXT STEP"));
-  assert.ok(homeSpotlightText.includes("1 MORE TO CH. I BOSS"));
+  assert.ok(homeSpotlightText.includes("OPEN SKILL MAP"));
+  assert.equal(homeSpotlightText.includes("TODAY'S NEXT STEP"), false);
+  assert.equal(homeSpotlightText.includes("1 MORE TO CH. I BOSS"), false);
   assert.ok(homeSpotlightText.includes("5 TRACKS"));
   assert.ok(homeSpotlightText.includes("8 CARTRIDGES"));
   assert.ok(homeSpotlightText.includes("1/2 SHIELD"));

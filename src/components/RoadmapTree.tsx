@@ -205,42 +205,30 @@ export default function RoadmapTree({
               <Text style={styles.mainHeading}>{currentTrackMeta.label}</Text>
 
               {heroTargetLesson ? (
-                <View style={styles.heroNextStepWrap}>
-                  <View style={styles.heroNextStepMetaRow}>
-                    <Text style={styles.heroNextStepEyebrow}>
-                      {nextStepPlan.eyebrow}
+                <View style={styles.heroActionRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isResumingDraft
+                        ? `Resume draft lesson ${heroTargetLesson.title}`
+                        : `Continue learning ${heroTargetLesson.title}`
+                    }
+                    style={({ pressed }) => [
+                      styles.heroPrimaryBtn,
+                      pressed && {
+                        transform: [{ translateX: 1 }, { translateY: 1 }],
+                      },
+                    ]}
+                    onPress={() => {
+                      playKeyClick();
+                      onSelectLesson(heroTargetLesson);
+                    }}
+                  >
+                    <StudioIcon name="mission_play" size={16} />
+                    <Text style={styles.heroPrimaryBtnText} numberOfLines={1}>
+                      {nextStepPlan.ctaLabel}
                     </Text>
-                    {nextStepPlan.milestoneHint ? (
-                      <Text style={styles.heroNextStepMilestone}>
-                        · {nextStepPlan.milestoneHint}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.heroActionRow}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        isResumingDraft
-                          ? `Resume draft lesson ${heroTargetLesson.title}`
-                          : `Continue learning ${heroTargetLesson.title}`
-                      }
-                      style={({ pressed }) => [
-                        styles.heroPrimaryBtn,
-                        pressed && {
-                          transform: [{ translateX: 1 }, { translateY: 1 }],
-                        },
-                      ]}
-                      onPress={() => {
-                        playKeyClick();
-                        onSelectLesson(heroTargetLesson);
-                      }}
-                    >
-                      <StudioIcon name="mission_play" size={16} />
-                      <Text style={styles.heroPrimaryBtnText} numberOfLines={1}>
-                        {nextStepPlan.ctaLabel}
-                      </Text>
-                    </Pressable>
-                  </View>
+                  </Pressable>
                 </View>
               ) : null}
             </View>

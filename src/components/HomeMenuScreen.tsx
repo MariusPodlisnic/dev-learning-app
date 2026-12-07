@@ -310,89 +310,52 @@ export default function HomeMenuScreen({
                 : `Continue ${currentTrackMeta.label}`}
             </Text>
 
-            {/* Unmistakable Single Daily Next Step Spotlight Card */}
-            {heroLesson ? (
-              <View style={styles.nextStepCard}>
-                <View style={styles.nextStepTopRow}>
-                  <Text style={styles.nextStepEyebrow}>
-                    {nextStepPlan.eyebrow}
-                  </Text>
-                  {nextStepPlan.milestoneHint ? (
-                    <View style={styles.nextStepMilestonePill}>
-                      <Text style={styles.nextStepMilestoneText}>
-                        {nextStepPlan.milestoneHint}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={styles.nextStepChapter} numberOfLines={1}>
-                  {nextStepPlan.chapterLabel}
-                </Text>
-                <View style={styles.heroActionsRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isResumingDraft
-                        ? `Resume draft ${heroLesson.title}`
-                        : `Start or continue ${heroLesson.title}`
-                    }
-                    style={({ pressed }) => [
-                      styles.primaryCtaBtn,
-                      pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-                    ]}
-                    onHoverIn={() => setActiveZone("studio")}
-                    onHoverOut={() => setActiveZone(null)}
-                    onPress={() => {
-                      playKeyClick();
-                      onSelectLesson(heroLesson);
-                    }}
-                  >
-                    <StudioIcon name="mission_play" size={16} />
-                    <Text style={styles.primaryCtaText} numberOfLines={1}>
-                      {nextStepPlan.ctaLabel}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Open Skill Map Roadmap"
-                    style={({ pressed }) => [
-                      styles.secondaryCtaBtn,
-                      pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-                    ]}
-                    onHoverIn={() => setActiveZone("roadmap")}
-                    onHoverOut={() => setActiveZone(null)}
-                    onPress={() => {
-                      playKeyClick();
-                      onNavigateMode("roadmap");
-                    }}
-                  >
-                    <StudioIcon name="nav_skillmap" size={15} />
-                    <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <View style={styles.heroActionsRow}>
+            {/* Primary Hero Actions */}
+            <View style={styles.heroActionsRow}>
+              {heroLesson ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Open Skill Map Roadmap"
+                  accessibilityLabel={
+                    isResumingDraft
+                      ? `Resume draft ${heroLesson.title}`
+                      : `Start or continue ${heroLesson.title}`
+                  }
                   style={({ pressed }) => [
-                    styles.secondaryCtaBtn,
+                    styles.primaryCtaBtn,
                     pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
                   ]}
-                  onHoverIn={() => setActiveZone("roadmap")}
+                  onHoverIn={() => setActiveZone("studio")}
                   onHoverOut={() => setActiveZone(null)}
                   onPress={() => {
                     playKeyClick();
-                    onNavigateMode("roadmap");
+                    onSelectLesson(heroLesson);
                   }}
                 >
-                  <StudioIcon name="nav_skillmap" size={15} />
-                  <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
+                  <StudioIcon name="mission_play" size={16} />
+                  <Text style={styles.primaryCtaText} numberOfLines={1}>
+                    {nextStepPlan.ctaLabel}
+                  </Text>
                 </Pressable>
-              </View>
-            )}
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Skill Map Roadmap"
+                style={({ pressed }) => [
+                  styles.secondaryCtaBtn,
+                  pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+                ]}
+                onHoverIn={() => setActiveZone("roadmap")}
+                onHoverOut={() => setActiveZone(null)}
+                onPress={() => {
+                  playKeyClick();
+                  onNavigateMode("roadmap");
+                }}
+              >
+                <StudioIcon name="nav_skillmap" size={15} />
+                <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
+              </Pressable>
+            </View>
 
             {/* Compact Single-Line Telemetry Summary */}
             <View style={styles.statsStrip}>

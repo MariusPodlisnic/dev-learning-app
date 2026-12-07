@@ -446,7 +446,6 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.waitForSelector("text=SUBMIT CODE", { timeout: 10000 });
     await page.waitForSelector("text=▶ RUN", { timeout: 5000 });
     await page.waitForSelector("text=TRACE", { timeout: 5000 });
-    await page.waitForSelector("text=← MAP", { timeout: 5000 });
 
     // Studio Focus / Zen Mode toggles header & sidebar chrome cleanly
     await page.getByLabel("Enter Studio Focus Zen Mode").click();
