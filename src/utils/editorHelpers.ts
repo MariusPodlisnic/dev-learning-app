@@ -937,3 +937,83 @@ export function buildMobileGoalSummary(
     assignment,
   };
 }
+
+export interface InlineReturnGhost {
+  lineNumber: number;
+  passed: boolean;
+  label: string;
+}
+
+/**
+ * Finds the best line inside the student's code (final `return` line in Python
+ * or final non-comment line in SQL) to anchor an inline `✓ => <value>` / `✕ => <value>`
+ * runtime ghost pill right inside the editor.
+ */
+export function findInlineReturnGhost(
+  code: string,
+  testResults:
+    | { passed: boolean; actual?: string; expected?: string }[]
+    | null
+    | undefined,
+  isSqlMode: boolean = false,
+): InlineReturnGhost | null {
+  if (!code || !testResults || testResults.length === 0) return null;
+
+  const lines = code.split("\n");
+  let targetLineNumber: number | null = null;
+
+  if (isSqlMode) {
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      const t = lines[i].trim();
+      if (t && !t.startsWith("--")) {
+        targetLineNumber = i + 1;
+        break;
+      }
+    }
+  } else {
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      const t = lines[i].trim();
+      if (!t || t.startsWith("#")) continue;
+      if (/^return\b/.test(t)) {
+        targetLineNumber = i + 1;
+        break;
+      }
+    }
+    if (targetLineNumber === null) {
+      for (let i = lines.length - 1; i >= 0; i -= 1) {
+        const t = lines[i].trim();
+        if (t && !t.startsWith("#") && !t.startsWith("def ") && !t.startsWith("class ")) {
+          targetLineNumber = i + 1;
+          break;
+        }
+      }
+    }
+  }
+
+  if (targetLineNumber === null) return null;
+
+  const allPassed = testResults.every((r) => r.passed);
+  const focusCase = allPassed
+    ? testResults[0]
+    : testResults.find((r) => !r.passed) || testResults[0];
+
+  const rawValue = (focusCase.actual || focusCase.expected || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const compactValue =
+    rawValue.length > 26 ? `${rawValue.slice(0, 25)}…` : rawValue;
+
+  if (!compactValue) {
+    return {
+      lineNumber: targetLineNumber,
+      passed: allPassed,
+      label: allPassed ? "✓ Passed" : "✕ Check failed",
+    };
+  }
+
+  return {
+    lineNumber: targetLineNumber,
+    passed: allPassed,
+    label: `${allPassed ? "✓" : "✕"} → ${compactValue}`,
+  };
+}

@@ -1,5 +1,7 @@
 import { Platform, StyleSheet } from "react-native";
 import {
+  DisplayFont,
+  GlassSurface,
   HardShadow,
   HardShadowSm,
   MonoFont,
@@ -369,9 +371,10 @@ export const getLessonProblemStyles = (StudioColors: StudioThemeColors) =>
     },
     title: {
       color: StudioColors.textPrimary,
-      fontSize: 24,
-      lineHeight: 30,
-      fontWeight: "900",
+      fontFamily: DisplayFont,
+      fontSize: 25,
+      lineHeight: 31,
+      fontWeight: "700",
       letterSpacing: -0.5,
       marginBottom: 5,
     },
@@ -542,11 +545,11 @@ export const getLessonProblemStyles = (StudioColors: StudioThemeColors) =>
     conceptBox: {
       backgroundColor: StudioColors.surface,
       padding: 20,
-      borderRadius: 12,
-      borderWidth: 1.5,
+      borderRadius: 14,
+      borderWidth: 1,
       borderColor: StudioColors.borderSubtle,
       marginBottom: 14,
-      ...HardShadowSm,
+      ...GlassSurface,
     },
     conceptTopRow: {
       flexDirection: "row",
@@ -625,8 +628,9 @@ export const getLessonProblemStyles = (StudioColors: StudioThemeColors) =>
     },
     analogyHeading: {
       color: StudioColors.textPrimary,
+      fontFamily: DisplayFont,
       fontSize: 18,
-      fontWeight: "900",
+      fontWeight: "700",
       marginTop: 4,
     },
     cheatSheetContainer: {

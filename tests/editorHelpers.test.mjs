@@ -7,6 +7,7 @@ import {
   computeSmartEnter,
   diagnoseFailedTest,
   extractErrorLineNumber,
+  findInlineReturnGhost,
   indentSelection,
   suggestQuickTestExpression,
   toggleLineComment,
@@ -279,4 +280,48 @@ test("translatePythonError and diagnoseFailedTest coach SQLite errors and extra 
   assert.equal(goal?.signature, "query_top_players(con, min_xp)");
   assert.equal(goal?.targetOutput, "['nova', 'aria']");
   assert.equal(goal?.assignment, "Complete query_top_players(con, min_xp).");
+});
+
+test("findInlineReturnGhost anchors pass/fail ghost badges to the final return or SQL line", () => {
+  const pyCode = [
+    "def two_sum(nums, target):",
+    "    seen = {}",
+    "    return [0, 1]",
+  ].join("\n");
+
+  const passGhost = findInlineReturnGhost(
+    pyCode,
+    [{ passed: true, actual: "[0, 1]", expected: "[0, 1]" }],
+    false,
+  );
+  assert.deepEqual(passGhost, {
+    lineNumber: 3,
+    passed: true,
+    label: "✓ → [0, 1]",
+  });
+
+  const failGhost = findInlineReturnGhost(
+    pyCode,
+    [
+      { passed: true, actual: "[0, 1]", expected: "[0, 1]" },
+      { passed: false, actual: "[1, 2]", expected: "[0, 2]" },
+    ],
+    false,
+  );
+  assert.deepEqual(failGhost, {
+    lineNumber: 3,
+    passed: false,
+    label: "✕ → [1, 2]",
+  });
+
+  const sqlGhost = findInlineReturnGhost(
+    "SELECT name\nFROM players\nORDER BY xp DESC;\n-- trailing comment",
+    [{ passed: true, actual: "[['Nova'], ['Aria']]", expected: "[['Nova'], ['Aria']]" }],
+    true,
+  );
+  assert.equal(sqlGhost?.lineNumber, 3);
+  assert.equal(sqlGhost?.passed, true);
+  assert.ok(sqlGhost?.label.startsWith("✓ → "));
+
+  assert.equal(findInlineReturnGhost(pyCode, null, false), null);
 });

@@ -64,7 +64,7 @@ const PYTHON_BUILTINS = new Set([
 ]);
 
 const PYTHON_TOKEN_REGEX =
-  /(#[^\n]*|f?"[^"\n]*"|f?'[^'\n]*'|\b(?:def|return|if|elif|else|for|while|in|not|and|or|True|False|None|import|from|class|pass|break|continue|lambda|with|as|try|except|finally|yield|async|await)\b|\b(?:print|len|range|enumerate|int|str|list|dict|set|tuple|max|min|sum|sorted|abs|round|zip|map|filter|append|get|items|keys|values|pop|add)\b|\b\d+(?:\.\d+)?\b|[=+\-*/%<>!:]+|[()[\]{},.])/g;
+  /(#[^\n]*|f?"[^"\n]*"|f?'[^'\n]*'|\b___\b|\b(?:def|return|if|elif|else|for|while|in|not|and|or|True|False|None|import|from|class|pass|break|continue|lambda|with|as|try|except|finally|yield|async|await)\b|\b(?:print|len|range|enumerate|int|str|list|dict|set|tuple|max|min|sum|sorted|abs|round|zip|map|filter|append|get|items|keys|values|pop|add)\b|\b\d+(?:\.\d+)?\b|[=+\-*/%<>!:]+|[()[\]{},.])/g;
 
 const SYNTAX_STYLES = StyleSheet.create({
   synComment: {
@@ -86,6 +86,19 @@ const SYNTAX_STYLES = StyleSheet.create({
   },
   synPunct: {
     color: "#C7C2B6",
+  },
+  synBlankSlot: {
+    color: StudioColors.yellow,
+    backgroundColor: "rgba(255, 222, 89, 0.22)",
+    borderRadius: 4,
+    fontWeight: "900",
+    ...Platform.select({
+      web: {
+        boxShadow:
+          "0 0 0 1px rgba(255, 222, 89, 0.55), 0 0 10px rgba(255, 222, 89, 0.28)",
+      } as any,
+      default: {},
+    }),
   },
 });
 
@@ -192,6 +205,13 @@ export function renderHighlightedSql(source: string) {
         </Text>
       );
     }
+    if (tok === "___") {
+      return (
+        <Text key={i} style={styles.synBlankSlot}>
+          {tok}
+        </Text>
+      );
+    }
     const upper = tok.toUpperCase();
     if (SQL_KEYWORDS.has(upper)) {
       return (
@@ -246,6 +266,13 @@ export function renderHighlightedPython(source: string) {
     ) {
       return (
         <Text key={i} style={styles.synString}>
+          {tok}
+        </Text>
+      );
+    }
+    if (tok === "___") {
+      return (
+        <Text key={i} style={styles.synBlankSlot}>
           {tok}
         </Text>
       );

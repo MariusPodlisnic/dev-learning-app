@@ -42,6 +42,7 @@ import {
   diagnoseFailedTest,
   EditorSelectionResult,
   extractErrorLineNumber,
+  findInlineReturnGhost,
   indentSelection,
   type MobileGoalSummary,
   toggleLineComment,
@@ -244,6 +245,10 @@ export default function StudioCodeEditor({
   const [wordBankExplainMode, setWordBankExplainMode] =
     useState<boolean>(false);
   const [inspectedChipKey, setInspectedChipKey] = useState<string | null>(null);
+  const [blankTracker, setBlankTracker] = useState<{
+    lessonKey: string;
+    peak: number;
+  }>({ lessonKey: "", peak: 0 });
   const [typingProfile, setTypingProfile] = useState<TypingSoundProfile>(() =>
     getTypingSoundProfile(),
   );
@@ -469,6 +474,41 @@ export default function StudioCodeEditor({
   const unfilledScaffoldLines = useMemo(
     () => findUnfilledScaffoldLines(code || ""),
     [code],
+  );
+  const currentBlankCount = unfilledScaffoldLines.length;
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setBlankTracker((prev) => {
+        if (prev.lessonKey !== selectedLesson.id) {
+          return { lessonKey: selectedLesson.id, peak: currentBlankCount };
+        }
+        if (currentBlankCount > prev.peak) {
+          return { lessonKey: selectedLesson.id, peak: currentBlankCount };
+        }
+        return prev;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLesson.id, currentBlankCount]);
+  const peakScaffoldBlanks =
+    blankTracker.lessonKey === selectedLesson.id
+      ? Math.max(blankTracker.peak, currentBlankCount)
+      : currentBlankCount;
+  const blankProgressPct =
+    peakScaffoldBlanks > 0
+      ? Math.round(
+          ((peakScaffoldBlanks - currentBlankCount) / peakScaffoldBlanks) * 100,
+        )
+      : 0;
+  const allBlanksJustFilled =
+    peakScaffoldBlanks > 0 && currentBlankCount === 0;
+  const inlineReturnGhost = useMemo(
+    () => findInlineReturnGhost(code || "", effectiveTestResults, isSqlMode),
+    [code, effectiveTestResults, isSqlMode],
   );
   const highlightedCode = useMemo(
     () => (isSqlMode ? renderHighlightedSql(code) : renderHighlightedPython(code)),
@@ -763,10 +803,26 @@ export default function StudioCodeEditor({
         style={[
           styles.ideFrame,
           isStickyDesktop && styles.ideFrameSticky,
+          hasOutputError && !allChecksPassed && styles.ideFrameError,
           allChecksPassed && styles.ideFrameSolved,
           consoleExpanded && { flex: 0.85, minHeight: 170 },
         ]}
       >
+        {peakScaffoldBlanks > 0 && (
+          <View style={styles.blankProgressTrack} pointerEvents="none">
+            <View
+              style={[
+                styles.blankProgressFill,
+                {
+                  width: `${Math.max(blankProgressPct, 4)}%`,
+                  backgroundColor: allBlanksJustFilled
+                    ? StudioColors.lime
+                    : StudioColors.mint,
+                },
+              ]}
+            />
+          </View>
+        )}
         <View style={styles.ideHeader}>
           <View style={styles.windowControls}>
             <View
@@ -1373,6 +1429,37 @@ export default function StudioCodeEditor({
                 ]}
               />
             )}
+            {inlineReturnGhost &&
+              inlineReturnGhost.lineNumber <= lineCount && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.inlineReturnGhostWrap,
+                    { top: 14 + (inlineReturnGhost.lineNumber - 1) * 21 },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.inlineReturnGhostPill,
+                      inlineReturnGhost.passed
+                        ? styles.inlineReturnGhostPass
+                        : styles.inlineReturnGhostFail,
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.inlineReturnGhostText,
+                        inlineReturnGhost.passed
+                          ? styles.inlineReturnGhostTextPass
+                          : styles.inlineReturnGhostTextFail,
+                      ]}
+                    >
+                      {inlineReturnGhost.label}
+                    </Text>
+                  </View>
+                </View>
+              )}
             <View
               pointerEvents="none"
               style={[
@@ -1572,6 +1659,7 @@ export default function StudioCodeEditor({
           onPress={onRunPythonCode}
           style={(hovered) => [
             styles.runButton,
+            allBlanksJustFilled && !allChecksPassed && styles.runButtonReadyGlow,
             hovered && styles.runButtonHovered,
             isExecuting && styles.disabledButton,
           ]}

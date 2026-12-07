@@ -562,12 +562,41 @@ export const MonoFont =
     default: 'monospace',
   }) || 'monospace';
 
+export const DisplayFont =
+  Platform.select({
+    ios: 'System',
+    web: '"Space Grotesk", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+    default: 'sans-serif',
+  }) || 'sans-serif';
+
 export const SerifFont =
   Platform.select({
     ios: 'System',
     web: '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif',
     default: 'sans-serif',
   }) || 'sans-serif';
+
+export const GlassSurface =
+  Platform.select({
+    web: {
+      backdropFilter: 'blur(14px) saturate(130%)',
+      WebkitBackdropFilter: 'blur(14px) saturate(130%)',
+      boxShadow:
+        '0 12px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+    } as any,
+    default: {},
+  }) || {};
+
+export const GlassModalSurface =
+  Platform.select({
+    web: {
+      backdropFilter: 'blur(20px) saturate(140%)',
+      WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+      boxShadow:
+        '0 24px 64px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+    } as any,
+    default: {},
+  }) || {};
 
 export const HardShadowHero =
   Platform.select({

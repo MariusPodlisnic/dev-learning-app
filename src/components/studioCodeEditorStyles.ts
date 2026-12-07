@@ -1,6 +1,6 @@
 import { Platform, StyleSheet } from "react-native";
 import {
-  HardShadow,
+  GlassSurface,
   HardShadowHero,
   HardShadowSm,
   MonoFont,
@@ -97,11 +97,11 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
     ideFrame: {
       minHeight: 280,
       backgroundColor: StudioColors.codeBg,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderColor: StudioColors.border,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: StudioColors.codeBorder,
       overflow: "hidden",
-      ...HardShadow,
+      ...GlassSurface,
     },
     ideFrameSticky: {
       flex: 1.35,
@@ -109,6 +109,33 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
     },
     ideFrameSolved: {
       borderColor: StudioColors.mint,
+      ...Platform.select({
+        web: {
+          boxShadow:
+            "0 0 0 1px rgba(110, 231, 183, 0.55), 0 0 34px rgba(110, 231, 183, 0.24), 0 16px 36px rgba(0, 0, 0, 0.35)",
+        } as any,
+        default: {},
+      }),
+    },
+    ideFrameError: {
+      borderColor: "rgba(255, 107, 107, 0.65)",
+      ...Platform.select({
+        web: {
+          boxShadow:
+            "0 0 0 1px rgba(255, 107, 107, 0.4), 0 0 26px rgba(255, 107, 107, 0.16), 0 14px 32px rgba(0, 0, 0, 0.3)",
+        } as any,
+        default: {},
+      }),
+    },
+    blankProgressTrack: {
+      height: 2.5,
+      width: "100%",
+      backgroundColor: "rgba(255, 255, 255, 0.06)",
+      overflow: "hidden",
+    },
+    blankProgressFill: {
+      height: "100%",
+      borderRadius: 2,
     },
     ideHeader: {
       flexDirection: "row",
@@ -649,6 +676,47 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
       borderLeftWidth: 3,
       borderLeftColor: StudioColors.yellow,
     },
+    inlineReturnGhostWrap: {
+      position: "absolute",
+      right: 12,
+      height: 23,
+      justifyContent: "center",
+      alignItems: "flex-end",
+      zIndex: 5,
+    },
+    inlineReturnGhostPill: {
+      borderRadius: 6,
+      borderWidth: 1,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      maxWidth: 230,
+      ...Platform.select({
+        web: {
+          backdropFilter: "blur(8px)",
+          WebkitBackdropFilter: "blur(8px)",
+        } as any,
+        default: {},
+      }),
+    },
+    inlineReturnGhostPass: {
+      backgroundColor: "rgba(16, 185, 129, 0.18)",
+      borderColor: "rgba(110, 231, 183, 0.55)",
+    },
+    inlineReturnGhostFail: {
+      backgroundColor: "rgba(255, 107, 107, 0.18)",
+      borderColor: "rgba(255, 107, 107, 0.55)",
+    },
+    inlineReturnGhostText: {
+      fontFamily: MonoFont,
+      fontSize: 10.5,
+      fontWeight: "800",
+    },
+    inlineReturnGhostTextPass: {
+      color: StudioColors.lime,
+    },
+    inlineReturnGhostTextFail: {
+      color: StudioColors.coral,
+    },
     syntaxHighlightLayer: {
       position: "absolute",
       top: 0,
@@ -795,6 +863,15 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
     },
     runButtonHovered: {
       backgroundColor: "#C8FF64",
+    },
+    runButtonReadyGlow: {
+      ...Platform.select({
+        web: {
+          boxShadow:
+            "5px 5px 0px var(--dl-ink-shadow, #000000), 0 0 22px rgba(184, 255, 59, 0.45)",
+        } as any,
+        default: {},
+      }),
     },
     disabledButton: { opacity: 0.6 },
     runButtonText: {

@@ -33,6 +33,16 @@ export default function Root({ children }: PropsWithChildren) {
           content="learn python, interactive coding, algorithms, system design, coding games, developer arcade"
         />
         <meta property="og:site_name" content="Devy" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+        />
 
         <ScrollViewStyleReset />
         {headNodes}

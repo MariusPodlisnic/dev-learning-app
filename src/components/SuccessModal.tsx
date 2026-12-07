@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import { StudioIcon, Text } from "./StudioIcon";
 import {
-  HardShadow,
+  DisplayFont,
+  GlassModalSurface,
   HardShadowHero,
   HardShadowSm,
   MonoFont,
@@ -490,33 +491,31 @@ const createStyles = (StudioColors: StudioThemeColors) =>
   StyleSheet.create({
   card: {
     backgroundColor: StudioColors.surface,
-    padding: 24,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: StudioColors.border,
-    width: 440,
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: StudioColors.borderSubtle,
+    width: 430,
     maxWidth: "93%",
     alignItems: "stretch",
     overflow: "hidden",
     position: "relative",
-    ...HardShadow,
+    ...GlassModalSurface,
   },
   topGlowBar: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 8,
+    height: 4,
     backgroundColor: StudioColors.lime,
-    borderBottomWidth: 2,
-    borderBottomColor: StudioColors.border,
   },
   topHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    marginTop: 6,
-    marginBottom: 16,
+    gap: 12,
+    marginTop: 4,
+    marginBottom: 14,
   },
   iconCircle: {
     width: 52,
@@ -584,8 +583,9 @@ const createStyles = (StudioColors: StudioThemeColors) =>
   },
   title: {
     color: StudioColors.textPrimary,
+    fontFamily: DisplayFont,
     fontSize: 22,
-    fontWeight: "900",
+    fontWeight: "700",
     letterSpacing: -0.4,
   },
   subtitle: {

@@ -127,12 +127,51 @@ export const getStudioScreenStyles = (StudioColors: StudioThemeColors) =>
     workspaceGrid: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 24,
+      gap: 0,
       paddingBottom: 40,
       paddingRight: 4,
       maxWidth: 1480,
       width: "100%",
       alignSelf: "center",
+    },
+    workspaceGridCompact: {
+      gap: 16,
+    },
+    splitPaneCol: {
+      minWidth: 0,
+    },
+    splitHandle: {
+      width: 20,
+      alignSelf: "stretch",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      paddingTop: 140,
+      ...Platform.select({
+        web: {
+          cursor: "col-resize" as any,
+          userSelect: "none" as any,
+        },
+        default: {},
+      }),
+    },
+    splitHandleTrack: {
+      width: 3,
+      height: 56,
+      borderRadius: 99,
+      backgroundColor: StudioColors.borderSubtle,
+      opacity: 0.75,
+    },
+    splitHandleTrackActive: {
+      width: 4,
+      height: 76,
+      backgroundColor: StudioColors.mint,
+      opacity: 1,
+      ...Platform.select({
+        web: {
+          boxShadow: "0 0 12px rgba(110, 231, 183, 0.55)",
+        } as any,
+        default: {},
+      }),
     },
     modalOverlay: {
       position: "absolute",

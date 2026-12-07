@@ -557,6 +557,7 @@ test("StudioCodeEditor renders editor chrome, quick inserts, trace control, and 
   );
   assert.ok(stuckEditorText.includes("STUDIO HINT · TRY #2"));
   assert.ok(stuckEditorText.includes("Return 42 directly instead of 41."));
+  assert.ok(stuckEditorText.includes("✕ → 41"));
 });
 
 test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) and limits Concept Check to Full Guide", () => {

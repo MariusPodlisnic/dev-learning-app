@@ -120,6 +120,12 @@ import {
   decodePlaygroundShareToken,
   type SharedPlaygroundSnippet,
 } from "../utils/scratchpadSnippets";
+import {
+  clampStudioSplitRatio,
+  DEFAULT_STUDIO_SPLIT_RATIO,
+  readStudioSplitRatio,
+  writeStudioSplitRatio,
+} from "../utils/studioLayout";
 import { recordWeeklyXpSnapshot } from "../utils/weeklyLeague";
 
 const AchievementsHall = React.lazy(
@@ -237,6 +243,12 @@ export default function HomeScreen() {
   const [mobileStudioPane, setMobileStudioPane] = useState<"learn" | "code">(
     "learn",
   );
+  const [studioSplitRatio, setStudioSplitRatio] = useState<number>(() =>
+    readStudioSplitRatio(),
+  );
+  const [isDraggingSplit, setIsDraggingSplit] = useState<boolean>(false);
+  const [isHoveringSplit, setIsHoveringSplit] = useState<boolean>(false);
+  const workspaceGridRef = useRef<any>(null);
   const isMounted = useSyncExternalStore(
     EMPTY_SUBSCRIBE,
     () => true,
@@ -248,6 +260,37 @@ export default function HomeScreen() {
   const isCompactStudio = isCompactStudioWidth(viewportWidth);
   const isCompactHeader = isCompactHeaderWidth(viewportWidth);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !isDraggingSplit || typeof window === "undefined") {
+      return;
+    }
+    const handleMove = (ev: MouseEvent) => {
+      const gridEl = workspaceGridRef.current as HTMLElement | null;
+      if (!gridEl || typeof gridEl.getBoundingClientRect !== "function") return;
+      const rect = gridEl.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const nextRatio = clampStudioSplitRatio(
+        (ev.clientX - rect.left) / rect.width,
+      );
+      setStudioSplitRatio(nextRatio);
+    };
+    const handleUp = () => {
+      setIsDraggingSplit(false);
+    };
+    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("mouseup", handleUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+    };
+  }, [isDraggingSplit]);
+
+  useEffect(() => {
+    if (!isDraggingSplit) {
+      writeStudioSplitRatio(studioSplitRatio);
+    }
+  }, [isDraggingSplit, studioSplitRatio]);
 
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -1928,10 +1971,27 @@ export default function HomeScreen() {
               <ScrollView
                 ref={studioScrollRef}
                 style={styles.workspaceScroll}
-                contentContainerStyle={styles.workspaceGrid}
+                contentContainerStyle={[
+                  styles.workspaceGrid,
+                  isCompactStudio && styles.workspaceGridCompact,
+                ]}
                 keyboardShouldPersistTaps="handled"
               >
+                <View
+                  ref={workspaceGridRef}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    width: "100%",
+                  }}
+                >
                 {(!isCompactStudio || mobileStudioPane === "learn") && (
+                  <View
+                    style={[
+                      styles.splitPaneCol,
+                      { flex: isCompactStudio ? 1 : studioSplitRatio },
+                    ]}
+                  >
                   <LessonProblemPanel
                     selectedLesson={selectedLesson}
                     activeTrack={activeTrack}
@@ -2000,9 +2060,41 @@ export default function HomeScreen() {
                     trackLessons={currentLessons}
                     onSelectLesson={handleSelectLesson}
                   />
+                  </View>
+                )}
+
+                {!isCompactStudio && Platform.OS === "web" && (
+                  <Pressable
+                    accessibilityRole="adjustable"
+                    accessibilityLabel="Resize lesson and code editor split (double-click to reset)"
+                    onHoverIn={() => setIsHoveringSplit(true)}
+                    onHoverOut={() => setIsHoveringSplit(false)}
+                    onPressIn={() => setIsDraggingSplit(true)}
+                    onPress={(e: any) => {
+                      if (e?.nativeEvent?.detail === 2) {
+                        setStudioSplitRatio(DEFAULT_STUDIO_SPLIT_RATIO);
+                        writeStudioSplitRatio(DEFAULT_STUDIO_SPLIT_RATIO);
+                      }
+                    }}
+                    style={styles.splitHandle}
+                  >
+                    <View
+                      style={[
+                        styles.splitHandleTrack,
+                        (isHoveringSplit || isDraggingSplit) &&
+                          styles.splitHandleTrackActive,
+                      ]}
+                    />
+                  </Pressable>
                 )}
 
                 {(!isCompactStudio || mobileStudioPane === "code") && (
+                  <View
+                    style={[
+                      styles.splitPaneCol,
+                      { flex: isCompactStudio ? 1 : 1 - studioSplitRatio },
+                    ]}
+                  >
                   <StudioCodeEditor
                     selectedLesson={
                       activeChallengeIdx > 0 &&
@@ -2083,7 +2175,9 @@ export default function HomeScreen() {
                         : undefined
                     }
                   />
+                  </View>
                 )}
+                </View>
               </ScrollView>
             ) : null}
           </View>
