@@ -190,9 +190,12 @@ test("AppHeader toggles desktop navigation vs compact phone header cleanly", () 
   assert.ok(desktopText.includes("ACHIEVEMENTS"));
   assert.ok(desktopText.includes("LEADERBOARD"));
   assert.ok(desktopText.includes("UPGRADE TO PRO"));
-  assert.ok(desktopText.includes("ACCOUNT & RANK"));
-  assert.ok(desktopText.includes("CODING & LABS"));
   assert.ok(desktopText.includes("SETTINGS"));
+  assert.ok(
+    !desktopText.includes("ACCOUNT & RANK") &&
+      !desktopText.includes("CODING & LABS"),
+    "Redundant tray kicker labels should stay removed for a cleaner header",
+  );
   assert.ok(
     !desktopText.includes("THEMES") && !desktopText.includes("SFX"),
     "Cluttered loose Settings pills should be consolidated into the unified Settings menu",
@@ -502,8 +505,8 @@ test("StudioCodeEditor renders editor chrome, quick inserts, trace control, and 
     ),
   );
   assert.ok(editorText.includes("TRACE"));
-  assert.ok(editorText.includes("TEST RUN"));
-  assert.ok(editorText.includes("SUBMIT CODE (+50 XP)"));
+  assert.ok(editorText.includes("RUN"));
+  assert.ok(editorText.includes("SUBMIT CODE"));
   assert.ok(editorText.includes("0 OF 1 CHECKS PASSED"));
   assert.ok(editorText.includes("FIRST DIFFERENCE"));
   assert.ok(editorText.includes("OFF BY ONE"));
@@ -584,19 +587,22 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   );
   const fullGuideText = visibleText(fullGuideHtml);
   assert.ok(
-    fullGuideText.indexOf("01. LEARN & TOOLS") <
-      fullGuideText.indexOf("02. MISSION BRIEF"),
-    "Learn tab should come before Mission tab for beginner flow",
+    fullGuideText.indexOf("Learn") < fullGuideText.indexOf("Task"),
+    "Learn tab should come before Task tab for beginner flow",
   );
   assert.equal(
     fullGuideText.includes("TIME: O(1)"),
     false,
     "Python Basics lessons should hide Big-O header badges",
   );
-  assert.ok(fullGuideText.includes("SIMPLE EXAMPLE"));
+  assert.ok(fullGuideText.includes("EXAMPLE"));
   assert.ok(fullGuideText.includes("COMMON PITFALL TO AVOID"));
-  assert.ok(fullGuideText.includes("CONCEPT CHECK · QUICK RECALL"));
-  assert.ok(fullGuideText.includes(enrichment.quiz.question));
+  assert.ok(fullGuideText.includes("QUICK CHECK"));
+  assert.equal(
+    fullGuideText.includes(enrichment.quiz.question),
+    false,
+    "Quick Check quiz stays collapsed by default to keep Full Guide clean",
+  );
   assert.equal(fullGuideText.includes("WHY THIS MATTERS"), false);
   assert.equal(
     fullGuideText.includes("MODULE MASTERY RATING"),
@@ -608,8 +614,8 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
     false,
     "Mastery criteria chips stay collapsed until user taps the star pill",
   );
-  assert.ok(fullGuideText.includes("01 Core"));
-  assert.ok(fullGuideText.includes("02 Drill I"));
+  assert.ok(fullGuideText.includes("Core"));
+  assert.ok(fullGuideText.includes("Drill 1"));
 
   // Single-stage recap lessons omit the stage switcher strip completely
   const recapLesson = mergeCurriculumLessons([]).find(
@@ -626,7 +632,7 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
     ),
   );
   assert.equal(
-    recapText.includes("01 Core"),
+    recapText.includes("Drill 1"),
     false,
     "Single-stage recap modules should not render a stage strip bar",
   );
@@ -636,7 +642,7 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   assert.equal(
     fullGuideText.includes("PROGRESSIVE CLUES"),
     false,
-    "Progressive Clues should be hidden on the Learn & Tools tab",
+    "Progressive Clues should be hidden on the Learn tab",
   );
   assert.equal(fullGuideHtml.includes("💻"), false);
 
@@ -649,7 +655,7 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
     ),
   );
   assert.ok(analogyText.includes(enrichment.analogyTitle));
-  assert.equal(analogyText.includes("CONCEPT CHECK · QUICK RECALL"), false);
+  assert.equal(analogyText.includes("QUICK CHECK"), false);
   assert.equal(analogyText.includes("COMMON PITFALL TO AVOID"), false);
 
   const cheatText = visibleText(
@@ -662,13 +668,13 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   );
   assert.ok(cheatText.includes("PYTHON SYNTAX PATTERN"));
   assert.ok(cheatText.includes("WHAT DOES THIS DO?"));
-  assert.equal(cheatText.includes("CONCEPT CHECK · QUICK RECALL"), false);
+  assert.equal(cheatText.includes("QUICK CHECK"), false);
   assert.equal(cheatText.includes("COMMON PITFALL TO AVOID"), false);
 
   // Full Guide upgrades the example box with Live Tinker scenarios + X-Ray syntax toggle (0 extra tabs)
-  assert.ok(fullGuideText.includes("TINKER LIVE"));
-  assert.ok(fullGuideText.includes("X-RAY SYNTAX"));
-  assert.ok(fullGuideText.includes("PARAMETERS PASSED IN:"));
+  assert.ok(fullGuideText.includes("EXAMPLE"));
+  assert.ok(fullGuideText.includes("X-RAY"));
+  assert.ok(fullGuideText.includes("IN:"));
   assert.ok(fullGuideText.includes("pet_name"));
   assert.ok(fullGuideText.includes("bonus_energy"));
   assert.ok(fullGuideText.includes("RETURNS:"));
@@ -2162,7 +2168,7 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
       }),
     ),
   );
-  assert.ok(sqlGuideText.includes("SQL CONCEPT IN ACTION"));
+  assert.ok(sqlGuideText.includes("SQL EXAMPLE"));
   assert.ok(sqlGuideText.includes("QUERY RESULT:"));
 
   // Mission Brief collapses GuidedScaffoldingCard cleanly when Easy Mode blanks are already active

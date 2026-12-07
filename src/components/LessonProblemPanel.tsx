@@ -107,6 +107,7 @@ export default function LessonProblemPanel({
   >({});
   const [showMasteryInfo, setShowMasteryInfo] = useState<boolean>(false);
   const [pitfallCollapsed, setPitfallCollapsed] = useState<boolean>(true);
+  const [quizCollapsed, setQuizCollapsed] = useState<boolean>(true);
   const [selectedGlossaryKey, setSelectedGlossaryKey] = useState<string | null>(
     null,
   );
@@ -220,17 +221,7 @@ export default function LessonProblemPanel({
           <Text style={styles.completedLessonPill}>SOLVED ✓</Text>
         )}
         {isProTrackPreviewLesson(selectedLesson) && !isPremium && (
-          <Text style={styles.freePreviewLessonPill}>★ FREE PRO PREVIEW</Text>
-        )}
-        {activeTrack !== "python_basics" && selectedLesson.complexities?.time && (
-          <Text style={styles.complexityBadge}>
-            TIME: {selectedLesson.complexities.time}
-          </Text>
-        )}
-        {activeTrack !== "python_basics" && selectedLesson.complexities?.space && (
-          <Text style={styles.complexityBadge}>
-            SPACE: {selectedLesson.complexities.space}
-          </Text>
+          <Text style={styles.freePreviewLessonPill}>★ FREE PREVIEW</Text>
         )}
 
         <Pressable
@@ -436,7 +427,7 @@ export default function LessonProblemPanel({
                     ]}
                     numberOfLines={1}
                   >
-                    {isStage0Solved ? "✓ 01 Core" : "01 Core"}
+                    {isStage0Solved ? "✓ Core" : "Core"}
                   </Text>
                 </Pressable>
               );
@@ -451,7 +442,6 @@ export default function LessonProblemPanel({
                 completedLessons,
                 completedChallenges,
               );
-              const stageNumber = String(stageIdx + 1).padStart(2, "0");
               const stageIconName =
                 stageIdx === 1
                   ? "practice_2"
@@ -460,9 +450,9 @@ export default function LessonProblemPanel({
                     : "practice_4";
               const shortTag =
                 stageIdx === 1
-                  ? "Drill I"
+                  ? "Drill 1"
                   : stageIdx === 2
-                    ? "Drill II"
+                    ? "Drill 2"
                     : "Boss";
               return (
                 <Pressable
@@ -485,9 +475,7 @@ export default function LessonProblemPanel({
                     ]}
                     numberOfLines={1}
                   >
-                    {isSolved
-                      ? `✓ ${stageNumber} ${shortTag}`
-                      : `${stageNumber} ${shortTag}`}
+                    {isSolved ? `✓ ${shortTag}` : shortTag}
                   </Text>
                 </Pressable>
               );
@@ -527,9 +515,6 @@ export default function LessonProblemPanel({
             </View>
 
             <View style={styles.missionObjectiveCallout}>
-              <Text style={styles.missionObjectiveMicro}>
-                PRACTICE MISSION BRIEF (NO LECTURE — PURE CODING)
-              </Text>
               <FormattedText
                 text={activePracticeDrill.assignment}
                 style={styles.assignmentDescription}
@@ -690,7 +675,7 @@ export default function LessonProblemPanel({
                   activeTab === "problem" && styles.activeTabText,
                 ]}
               >
-                01. 📖 LEARN &amp; TOOLS
+                📖 Learn
               </Text>
             </Pressable>
             <Pressable
@@ -706,7 +691,7 @@ export default function LessonProblemPanel({
                   activeTab === "mission" && styles.activeTabText,
                 ]}
               >
-                02. 🎯 MISSION BRIEF
+                🎯 Task
               </Text>
             </Pressable>
             <Pressable
@@ -722,7 +707,7 @@ export default function LessonProblemPanel({
                   activeTab === "visual" && styles.activeTabText,
                 ]}
               >
-                03. 💾 MEMORY SIM
+                💾 Visual
               </Text>
             </Pressable>
           </View>
@@ -732,13 +717,12 @@ export default function LessonProblemPanel({
           {/* 3-Style Explanation Card */}
           <View style={styles.conceptBox}>
             <View style={styles.conceptTopRow}>
-              <Text style={styles.conceptLensMicro}>EXPLANATION LENS</Text>
               <View style={styles.explainStyleSwitcher}>
                 {(
                   [
-                    { id: "guide", label: "📖 FULL GUIDE" },
-                    { id: "analogy", label: "💡 SIMPLE ANALOGY" },
-                    { id: "cheatsheet", label: "⚡ CHEAT SHEET" },
+                    { id: "guide", label: "Guide" },
+                    { id: "analogy", label: "Analogy" },
+                    { id: "cheatsheet", label: "Cheat Sheet" },
                   ] as const
                 ).map((mode) => {
                   const isActiveStyle = explainStyle === mode.id;
@@ -959,82 +943,98 @@ export default function LessonProblemPanel({
             </View>
           )}
 
-          {/* Inline Concept Check Quiz (Full Guide only) */}
+          {/* Inline Concept Check Quiz (Full Guide only — collapsed by default for calm reading) */}
           {explainStyle === "guide" && lessonEnrichment?.quiz && (
             <View style={styles.conceptCheckCard}>
               <View style={styles.conceptCheckHeader}>
                 <View style={styles.conceptCheckBadge}>
                   <Text style={styles.conceptCheckBadgeText}>
-                    ⚡ CONCEPT CHECK · QUICK RECALL
+                    ⚡ QUICK CHECK
                   </Text>
                 </View>
-                <Text style={styles.conceptCheckStatus}>
-                  {selectedQuizOpt === lessonEnrichment.quiz.correctIndex
-                    ? "✓ VERIFIED"
-                    : selectedQuizOpt !== null
-                      ? "TRY AGAIN"
-                      : "CHECK UNDERSTANDING"}
-                </Text>
-              </View>
-
-              <Text style={styles.conceptCheckQuestion}>
-                {lessonEnrichment.quiz.question}
-              </Text>
-
-              <View style={styles.conceptCheckOptions}>
-                {lessonEnrichment.quiz.options.map((opt, oIdx) => {
-                  const isChosen = selectedQuizOpt === oIdx;
-                  const isCorrect =
-                    oIdx === lessonEnrichment.quiz.correctIndex;
-                  const showCorrect = isChosen && isCorrect;
-                  const showWrong = isChosen && !isCorrect;
-                  return (
-                    <Pressable
-                      key={oIdx}
-                      style={[
-                        styles.conceptCheckOptionBtn,
-                        showCorrect && styles.conceptCheckOptionCorrect,
-                        showWrong && styles.conceptCheckOptionWrong,
-                      ]}
-                      onPress={() => {
-                        setQuizAnswerByLesson((prev) => ({
-                          ...prev,
-                          [selectedLesson.id]: oIdx,
-                        }));
-                        if (isCorrect) {
-                          playSuccessChime();
-                        } else {
-                          playErrorBuzz();
-                        }
-                      }}
-                    >
-                      <Text style={styles.conceptCheckLetter}>
-                        {String.fromCharCode(65 + oIdx)}.
-                      </Text>
-                      <Text style={styles.conceptCheckOptionText}>{opt}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {selectedQuizOpt !== null && (
-                <View
-                  style={[
-                    styles.conceptCheckFeedback,
-                    selectedQuizOpt === lessonEnrichment.quiz.correctIndex
-                      ? styles.conceptCheckFeedbackCorrect
-                      : styles.conceptCheckFeedbackWrong,
-                  ]}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    quizCollapsed ? "Expand quick check quiz" : "Collapse quick check quiz"
+                  }
+                  style={styles.pitfallToggleBtn}
+                  onPress={() => {
+                    playKeyClick();
+                    setQuizCollapsed((prev) => !prev);
+                  }}
                 >
-                  <Text style={styles.conceptCheckFeedbackTitle}>
+                  <Text style={styles.pitfallToggleText}>
                     {selectedQuizOpt === lessonEnrichment.quiz.correctIndex
-                      ? "✓ SPOT ON!"
-                      : "✕ NOT QUITE — CHECK WHY:"}
+                      ? "✓ VERIFIED"
+                      : quizCollapsed
+                        ? "SHOW ▾"
+                        : "HIDE ▴"}
                   </Text>
-                  <Text style={styles.conceptCheckFeedbackText}>
-                    {lessonEnrichment.quiz.explanation}
+                </Pressable>
+              </View>
+
+              {!quizCollapsed && (
+                <>
+                  <Text style={styles.conceptCheckQuestion}>
+                    {lessonEnrichment.quiz.question}
                   </Text>
-                </View>
+
+                  <View style={styles.conceptCheckOptions}>
+                    {lessonEnrichment.quiz.options.map((opt, oIdx) => {
+                      const isChosen = selectedQuizOpt === oIdx;
+                      const isCorrect =
+                        oIdx === lessonEnrichment.quiz.correctIndex;
+                      const showCorrect = isChosen && isCorrect;
+                      const showWrong = isChosen && !isCorrect;
+                      return (
+                        <Pressable
+                          key={oIdx}
+                          style={[
+                            styles.conceptCheckOptionBtn,
+                            showCorrect && styles.conceptCheckOptionCorrect,
+                            showWrong && styles.conceptCheckOptionWrong,
+                          ]}
+                          onPress={() => {
+                            setQuizAnswerByLesson((prev) => ({
+                              ...prev,
+                              [selectedLesson.id]: oIdx,
+                            }));
+                            if (isCorrect) {
+                              playSuccessChime();
+                            } else {
+                              playErrorBuzz();
+                            }
+                          }}
+                        >
+                          <Text style={styles.conceptCheckLetter}>
+                            {String.fromCharCode(65 + oIdx)}.
+                          </Text>
+                          <Text style={styles.conceptCheckOptionText}>{opt}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {selectedQuizOpt !== null && (
+                    <View
+                      style={[
+                        styles.conceptCheckFeedback,
+                        selectedQuizOpt === lessonEnrichment.quiz.correctIndex
+                          ? styles.conceptCheckFeedbackCorrect
+                          : styles.conceptCheckFeedbackWrong,
+                      ]}
+                    >
+                      <Text style={styles.conceptCheckFeedbackTitle}>
+                        {selectedQuizOpt === lessonEnrichment.quiz.correctIndex
+                          ? "✓ SPOT ON!"
+                          : "✕ NOT QUITE — CHECK WHY:"}
+                      </Text>
+                      <Text style={styles.conceptCheckFeedbackText}>
+                        {lessonEnrichment.quiz.explanation}
+                      </Text>
+                    </View>
+                  )}
+                </>
               )}
             </View>
           )}
@@ -1047,14 +1047,9 @@ export default function LessonProblemPanel({
             ]}
             onPress={() => handleSwitchTab("mission")}
           >
-            <View>
-              <Text style={styles.jumpToMissionSubLabel}>
-                READY TO WRITE YOUR SOLUTION?
-              </Text>
-              <Text style={styles.jumpToMissionMainText}>
-                Start coding — Open Mission Brief &amp; Examples →
-              </Text>
-            </View>
+            <Text style={styles.jumpToMissionMainText}>
+              Start Task →
+            </Text>
             <View style={styles.xpRewardPill}>
               <Text style={styles.xpRewardPillText}>+50 XP</Text>
             </View>
@@ -1067,7 +1062,7 @@ export default function LessonProblemPanel({
             <View style={styles.assignmentHeaderRow}>
               <View style={styles.missionSticker}>
                 <Text style={styles.assignmentHeaderLabel}>
-                  🎯 MISSION COMMAND DECK
+                  🎯 YOUR TASK
                 </Text>
               </View>
               <View style={styles.xpRewardPill}>
@@ -1076,9 +1071,6 @@ export default function LessonProblemPanel({
             </View>
 
             <View style={styles.missionObjectiveCallout}>
-              <Text style={styles.missionObjectiveMicro}>
-                PRIMARY OBJECTIVE
-              </Text>
               <FormattedText
                 text={selectedLesson.assignment || selectedLesson.description}
                 style={styles.assignmentDescription}
@@ -1087,7 +1079,8 @@ export default function LessonProblemPanel({
 
             {activeTrack === "python_basics" &&
               (selectedLesson.lesson_order ?? 99) <= 4 &&
-              /\bpass\b/.test(userCode) && (
+              /\bpass\b/.test(userCode) &&
+              !/\b___\b/.test(userCode) && (
                 <View style={styles.beginnerTipCard}>
                   <Text style={styles.beginnerTipHeader}>
                     💡 NEW TO PYTHON? 3 QUICK RULES FOR THE EDITOR

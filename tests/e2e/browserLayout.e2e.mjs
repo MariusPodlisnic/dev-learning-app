@@ -88,8 +88,8 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     assert.ok(landingOverflowX <= 1, `Expected no overflow on default Showcase landing, got ${landingOverflowX}`);
     await page.getByLabel("Begin Your Adventure", { exact: true }).click();
 
-    await page.waitForSelector("text=ACCOUNT & RANK", { timeout: 10000 });
     await page.waitForSelector("text=UPGRADE TO PRO", { timeout: 10000 });
+    await page.waitForSelector("text=LEADERBOARD", { timeout: 10000 });
 
     const metrics = await measureAccountHeaderBoxes(page);
     assert.ok(
@@ -97,26 +97,26 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
       `Expected no desktop horizontal overflow, got scrollWidth=${metrics.scrollWidth}, innerWidth=${metrics.innerWidth}`,
     );
     assert.ok(
-      metrics.headerHeight > 0 && metrics.headerHeight <= 145,
-      `Expected organized 2-row tray desktop header <= 145px tall (never 3 lines), got ${metrics.headerHeight}px`,
+      metrics.headerHeight > 0 && metrics.headerHeight <= 130,
+      `Expected slim 2-row tray desktop header <= 130px tall, got ${metrics.headerHeight}px`,
     );
 
-    // Row 1 holds CODING & LABS + SETTINGS side-by-side; Row 2 holds ACCOUNT & RANK cleanly below
+    // Row 1 holds nav + settings trays side-by-side; Row 2 holds account tray cleanly below
     assert.ok(
       metrics.trays.coding && metrics.trays.settings && metrics.trays.account,
       `Expected all 3 categorized trays to render, got ${JSON.stringify(metrics.trays)}`,
     );
     assert.ok(
       Math.abs(metrics.trays.coding.y - metrics.trays.settings.y) <= 6,
-      `Expected CODING & LABS and SETTINGS trays to share Row 1, got y=${metrics.trays.coding.y} vs ${metrics.trays.settings.y}`,
+      `Expected nav and settings trays to share Row 1, got y=${metrics.trays.coding.y} vs ${metrics.trays.settings.y}`,
     );
     assert.ok(
       metrics.trays.coding.right < metrics.trays.settings.x,
-      `Expected SETTINGS tray to sit to the right of CODING & LABS on Row 1`,
+      `Expected SETTINGS tray to sit to the right of nav tray on Row 1`,
     );
     assert.ok(
-      metrics.trays.account.y > metrics.trays.coding.y + 40,
-      `Expected ACCOUNT & RANK tray to sit cleanly on Row 2 below Row 1`,
+      metrics.trays.account.y > metrics.trays.coding.y + 30,
+      `Expected account tray to sit cleanly on Row 2 below Row 1`,
     );
 
     for (const key of [
@@ -169,7 +169,7 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
 
     // Switch to Skill Map to verify dedicated Roadmap Tree + Retro TV dark/light mode response
     await page.getByText("SKILL MAP").first().click();
-    await page.waitForSelector("text=CHOOSE YOUR LEARNING PATH", { timeout: 5000 });
+    await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
     const darkTvBg = await page
       .getByTestId("retro-tv-cabinet")
       .evaluate((el) => window.getComputedStyle(el).backgroundColor);
@@ -439,13 +439,14 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.getByLabel("Back to Cozy Arcade Lobby").click();
     await page.waitForSelector("text=Devy Mini-Game Arcade", { timeout: 5000 });
 
-    // Entering Code Studio from Skill Map works cleanly (lesson-focused without scratchpad tab clutter)
+    // Entering Code Studio from Skill Map works cleanly (focused Studio bar without full AppHeader clutter)
     await page.getByText("SKILL MAP").first().click();
-    await page.waitForSelector("text=CHOOSE YOUR LEARNING PATH", { timeout: 5000 });
+    await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
     await page.getByText("CODE STUDIO").first().click();
     await page.waitForSelector("text=SUBMIT CODE", { timeout: 10000 });
-    await page.waitForSelector("text=TEST RUN", { timeout: 5000 });
+    await page.waitForSelector("text=▶ RUN", { timeout: 5000 });
     await page.waitForSelector("text=TRACE", { timeout: 5000 });
+    await page.waitForSelector("text=← MAP", { timeout: 5000 });
 
     // Studio Focus / Zen Mode toggles header & sidebar chrome cleanly
     await page.getByLabel("Enter Studio Focus Zen Mode").click();
@@ -603,7 +604,7 @@ test("Mobile viewport (390x844): PWA manifest, compact header, Quick Jump, Pixel
 
     // Mobile bottom thumb nav -> Dedicated Skill Map fits cleanly at 390px
     await page.getByLabel("Skill Map", { exact: true }).click();
-    await page.waitForSelector("text=CHOOSE YOUR LEARNING PATH", { timeout: 5000 });
+    await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
     await assertZeroMobileOverflow(page, "Skill Map");
     await page.getByLabel("Home Menu", { exact: true }).click();
     await page.getByTestId("home-loft-stage").waitFor({ timeout: 5000 });

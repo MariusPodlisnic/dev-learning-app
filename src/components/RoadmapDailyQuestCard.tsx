@@ -27,6 +27,8 @@ interface RoadmapDailyQuestCardProps {
   onClaimBonus?: () => void;
   /** Optional override for deterministic UI testing */
   initialQuestState?: DailyQuestState;
+  /** Start collapsed as a compact 1-row bar (used on Home to reduce clutter) */
+  defaultCollapsed?: boolean;
 }
 
 export default function RoadmapDailyQuestCard({
@@ -34,12 +36,15 @@ export default function RoadmapDailyQuestCard({
   onStartArenaStep,
   onClaimBonus,
   initialQuestState,
+  defaultCollapsed = false,
 }: RoadmapDailyQuestCardProps) {
   const styles = useThemedStyles(createStyles);
   const [quest, setQuest] = useState<DailyQuestState>(
     () => initialQuestState ?? getDailyQuestState(),
   );
-  const [expandedWhenClaimed, setExpandedWhenClaimed] = useState<boolean>(false);
+  const [isExpanded, setIsExpanded] = useState<boolean>(
+    () => !defaultCollapsed && !(initialQuestState ?? getDailyQuestState()).claimed,
+  );
 
   useEffect(() => {
     if (initialQuestState) return;
@@ -60,7 +65,7 @@ export default function RoadmapDailyQuestCard({
     }
   }
 
-  const isCompactClaimed = quest.claimed && !expandedWhenClaimed;
+  const isCompactClaimed = !isExpanded;
 
   return (
     <View
@@ -153,22 +158,22 @@ export default function RoadmapDailyQuestCard({
             </View>
           )}
 
-          {quest.claimed && (
+          {(quest.claimed || defaultCollapsed) && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                expandedWhenClaimed
-                  ? "Collapse completed daily quest steps"
-                  : "Expand completed daily quest steps"
+                isExpanded
+                  ? "Collapse daily quest steps"
+                  : "Expand daily quest steps"
               }
               style={styles.collapseToggleBtn}
               onPress={() => {
                 playKeyClick();
-                setExpandedWhenClaimed((prev) => !prev);
+                setIsExpanded((prev) => !prev);
               }}
             >
               <Text style={styles.collapseToggleText}>
-                {expandedWhenClaimed ? "HIDE ▴" : "STEPS ▾"}
+                {isExpanded ? "HIDE ▴" : "STEPS ▾"}
               </Text>
             </Pressable>
           )}

@@ -491,7 +491,6 @@ export default function StudioCodeEditor({
   const safeCursor = Math.min(Math.max(0, cursorPos), (code || "").length);
   const linesBeforeCursor = (code || "").slice(0, safeCursor).split("\n");
   const activeLine = linesBeforeCursor.length;
-  const activeCol = linesBeforeCursor[linesBeforeCursor.length - 1].length + 1;
   const allChecksPassed = Boolean(
     effectiveTestResults &&
       effectiveTestResults.length > 0 &&
@@ -793,9 +792,22 @@ export default function StudioCodeEditor({
             <Text style={styles.ideTitleText}>
               {isSqlMode ? "query.sql" : "solution.py"}
             </Text>
-            <Text style={styles.ideMetaPill}>
-              {isSqlMode ? "SQLITE" : "PY 3.11"}
-            </Text>
+            <View style={styles.ideStatusWrap}>
+              {getPythonRuntimeStatus(pyodideReady).available && (
+                <Animated.View
+                  style={[
+                    styles.readyPulseDot,
+                    {
+                      opacity: readyDotOpacity,
+                      transform: [{ scale: readyDotScale }],
+                    },
+                  ]}
+                />
+              )}
+              <Text style={styles.ideMetaPill}>
+                {isSqlMode ? "SQLITE" : "PY 3.11"}
+              </Text>
+            </View>
             {hasSavedDraft && (
               <View style={styles.savedDraftPill}>
                 <Text style={styles.savedDraftPillText}>DRAFT SAVED</Text>
@@ -914,9 +926,6 @@ export default function StudioCodeEditor({
                 {unfilledScaffoldLines.length === 1 ? "BLANK" : "BLANKS"} (TAB) →
               </Text>
             </Pressable>
-            <Text style={styles.blankRescueHint} numberOfLines={1}>
-              Press Tab to jump between blanks
-            </Text>
             {onRevealOneBlank && (
               <Pressable
                 accessibilityRole="button"
@@ -1519,39 +1528,6 @@ export default function StudioCodeEditor({
             />
           </View>
         </ScrollView>
-
-        <View style={styles.ideFooter}>
-          <Text style={styles.ideFooterText}>
-            LN {activeLine} · COL {activeCol} · {totalLines} LINES
-          </Text>
-          <View style={styles.ideStatusWrap}>
-            {getPythonRuntimeStatus(pyodideReady).available && (
-              <Animated.View
-                style={[
-                  styles.readyPulseDot,
-                  {
-                    opacity: readyDotOpacity,
-                    transform: [{ scale: readyDotScale }],
-                  },
-                ]}
-              />
-            )}
-            <Text
-              style={[
-                styles.ideFooterText,
-                isExecuting
-                  ? { color: StudioColors.yellow }
-                  : getPythonRuntimeStatus(pyodideReady).available && {
-                      color: StudioColors.lime,
-                    },
-              ]}
-            >
-              {isExecuting
-                ? "RUNNING..."
-                : getPythonRuntimeStatus(pyodideReady).editorLabel}
-            </Text>
-          </View>
-        </View>
       </View>
 
       <View style={styles.actionRow}>
@@ -1565,7 +1541,7 @@ export default function StudioCodeEditor({
           ]}
         >
           <Text style={styles.secondaryRunBtnText}>
-            {isSqlMode ? "▶ RUN SQL" : "▶ TEST RUN"}
+            {isSqlMode ? "▶ RUN SQL" : "▶ RUN"}
           </Text>
           {Platform.OS === "web" && (
             <View style={styles.shortcutBadgeDark}>
@@ -1604,14 +1580,14 @@ export default function StudioCodeEditor({
             {isExecuting
               ? isSqlMode
                 ? "CHECKING SQL..."
-                : "CHECKING CODE..."
+                : "CHECKING..."
               : isSqlMode
-                ? "SUBMIT QUERY (+50 XP)"
-                : "SUBMIT CODE (+50 XP)"}
+                ? "SUBMIT QUERY"
+                : "SUBMIT CODE"}
           </Text>
           {!isExecuting && Platform.OS === "web" && (
             <View style={styles.shortcutBadgeLight}>
-              <Text style={styles.shortcutBadgeLightText}>→ ⇧⌘↵</Text>
+              <Text style={styles.shortcutBadgeLightText}>⇧⌘↵</Text>
             </View>
           )}
         </HoverLiftButton>
@@ -1857,24 +1833,9 @@ export default function StudioCodeEditor({
               </View>
             ) : (
               <View style={styles.emptyConsoleBox}>
-                <Text style={styles.emptyConsoleTitle}>
-                  &gt;&gt;&gt; READY TO RUN
-                </Text>
                 <Text style={styles.emptyConsoleHint}>
-                  Click &quot;▶ TEST RUN&quot; to preview your print() output, or
-                  &quot;SUBMIT CODE (+50 XP)&quot; to grade your solution.
+                  Hit Run to test your output, or Submit Code to check all tests.
                 </Text>
-                {selectedLesson.expected_output ? (
-                  <View style={styles.targetPreviewPill}>
-                    <Text style={styles.targetPreviewLabel}>TARGET</Text>
-                    <Text
-                      style={styles.targetPreviewValue}
-                      numberOfLines={1}
-                    >
-                      {selectedLesson.expected_output.split("\n")[0]}
-                    </Text>
-                  </View>
-                ) : null}
               </View>
             )
           ) : effectiveTestResults ? (

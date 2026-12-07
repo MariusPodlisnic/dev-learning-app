@@ -49,73 +49,72 @@ export default function InteractiveConceptBox({
 
   return (
     <View style={styles.wrapper}>
-      {/* Compact Header Row (replaces static SIMPLE EXAMPLE header — 0px extra height!) */}
-      <View style={styles.metaRow}>
-        <View style={styles.badge}>
-          <StudioIcon name="terminal" size={14} />
-          <Text style={styles.badgeText}>SIMPLE EXAMPLE · TINKER LIVE</Text>
-        </View>
+      {/* Interactive Code Terminal (merged single header bar — zero stacked sub-headers) */}
+      <View style={styles.terminalBox}>
+        <View style={styles.scenarioBar}>
+          <View style={styles.badge}>
+            <StudioIcon name="terminal" size={13} />
+            <Text style={styles.badgeText}>
+              {isSqlMode ? "SQL EXAMPLE" : "EXAMPLE"}
+            </Text>
+          </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            xrayOpen ? "Hide syntax X-Ray" : "Inspect syntax with X-Ray"
-          }
-          onPress={() => {
-            playKeyClick();
-            setXrayOpen((prev) => !prev);
-          }}
-          style={({ pressed }) => [
-            styles.xrayToggleBtn,
-            xrayOpen && styles.xrayToggleBtnActive,
-            pressed && { opacity: 0.85 },
-          ]}
-        >
-          <Text
-            style={[
-              styles.xrayToggleText,
-              xrayOpen && styles.xrayToggleTextActive,
+          {spec.scenarios.length > 1 && (
+            <View style={styles.scenarioPillsRow}>
+              {spec.scenarios.map((sc, idx) => {
+                const isSelected = idx === safeScenarioIdx;
+                return (
+                  <Pressable
+                    key={idx}
+                    onPress={() => {
+                      playKeyClick();
+                      setScenarioIdx(idx);
+                    }}
+                    style={({ pressed }) => [
+                      styles.scenarioPill,
+                      isSelected && styles.scenarioPillActive,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.scenarioPillText,
+                        isSelected && styles.scenarioPillTextActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {sc.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              xrayOpen ? "Hide syntax X-Ray" : "Inspect syntax with X-Ray"
+            }
+            onPress={() => {
+              playKeyClick();
+              setXrayOpen((prev) => !prev);
+            }}
+            style={({ pressed }) => [
+              styles.xrayToggleBtn,
+              xrayOpen && styles.xrayToggleBtnActive,
+              pressed && { opacity: 0.85 },
             ]}
           >
-            {xrayOpen ? "🩻 X-RAY: ON" : "🩻 X-RAY SYNTAX"}
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* Interactive Code Terminal */}
-      <View style={styles.terminalBox}>
-        {/* Scenario Input Switcher Bar */}
-        <View style={styles.scenarioBar}>
-          <Text style={styles.scenarioBarLabel}>TEST INPUT:</Text>
-          <View style={styles.scenarioPillsRow}>
-            {spec.scenarios.map((sc, idx) => {
-              const isSelected = idx === safeScenarioIdx;
-              return (
-                <Pressable
-                  key={idx}
-                  onPress={() => {
-                    playKeyClick();
-                    setScenarioIdx(idx);
-                  }}
-                  style={({ pressed }) => [
-                    styles.scenarioPill,
-                    isSelected && styles.scenarioPillActive,
-                    pressed && { opacity: 0.85 },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.scenarioPillText,
-                      isSelected && styles.scenarioPillTextActive,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {sc.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+            <Text
+              style={[
+                styles.xrayToggleText,
+                xrayOpen && styles.xrayToggleTextActive,
+              ]}
+            >
+              {xrayOpen ? "X-RAY: ON" : "X-RAY"}
+            </Text>
+          </Pressable>
         </View>
 
         {/* X-Ray Clickable Token Bar (only unfolded when X-Ray is toggled ON) */}
@@ -173,10 +172,10 @@ export default function InteractiveConceptBox({
           </View>
         )}
 
-        {/* High-Visibility Active Parameters Banner */}
+        {/* Compact Active Input Chips */}
         <View style={styles.paramsBanner}>
           <Text style={styles.paramsBannerLabel}>
-            {isSqlMode ? "🗄️ SAMPLE TABLE / INPUT:" : "📥 PARAMETERS PASSED IN:"}
+            {isSqlMode ? "IN:" : "IN:"}
           </Text>
           <View style={styles.paramsChipsWrap}>
             {paramChips.map((chip, cIdx) =>
@@ -199,12 +198,6 @@ export default function InteractiveConceptBox({
 
         {/* Code Lines with Live Executed vs Skipped Branch Highlighting */}
         <View style={styles.codeLinesContainer}>
-          <View style={styles.codeHeaderSubRow}>
-            <Text style={styles.codeBlockLang}>
-              {isSqlMode ? "🗄️ SQL CONCEPT IN ACTION" : "🐍 CONCEPT IN ACTION"}
-            </Text>
-          </View>
-
           {spec.codeLines.map((line, lIdx) => {
             const didRun = executedSet.has(lIdx);
             return (

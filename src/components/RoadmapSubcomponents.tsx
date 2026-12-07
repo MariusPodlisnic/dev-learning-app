@@ -101,9 +101,7 @@ export function TrackPathCard({
   isTrackLocked,
   stickerBg,
   emoji,
-  badge,
   shortName,
-  hook,
   doneCount,
   totalCount,
   onPress,
@@ -112,9 +110,9 @@ export function TrackPathCard({
   isTrackLocked: boolean;
   stickerBg: string;
   emoji: string;
-  badge: string;
+  badge?: string;
   shortName: string;
-  hook: string;
+  hook?: string;
   doneCount: number;
   totalCount: number;
   onPress: () => void;
@@ -125,7 +123,7 @@ export function TrackPathCard({
 
   useEffect(() => {
     Animated.spring(liftAnim, {
-      toValue: hovered ? -4 : 0,
+      toValue: hovered ? -2 : 0,
       friction: 6,
       tension: 170,
       useNativeDriver: USE_NATIVE_DRIVER,
@@ -160,29 +158,23 @@ export function TrackPathCard({
         }}
       >
         <View style={styles.trackPathTopRow}>
-          <View
-            style={[
-              styles.trackEmojiBadge,
-              {
-                backgroundColor: isSelected ? StudioColors.ink : stickerBg,
-              },
-            ]}
-          >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 }}>
             <Text style={styles.trackEmojiText}>{emoji}</Text>
             <Text
+              numberOfLines={1}
               style={[
-                styles.trackTagMini,
-                isSelected && { color: stickerBg },
+                styles.trackPathTitle,
+                isSelected && { color: StudioColors.ink },
               ]}
             >
-              {badge}
+              {shortName}
             </Text>
           </View>
 
           {isTrackLocked ? (
             <View style={styles.trackProBadge}>
-              <StudioIcon name="lock" size={12} />
-              <Text style={styles.trackProBadgeText}>PRO · 1 FREE</Text>
+              <StudioIcon name="lock" size={11} />
+              <Text style={styles.trackProBadgeText}>PRO</Text>
             </View>
           ) : (
             <View
@@ -197,24 +189,6 @@ export function TrackPathCard({
             </View>
           )}
         </View>
-
-        <Text
-          style={[
-            styles.trackPathTitle,
-            isSelected && { color: StudioColors.ink },
-          ]}
-        >
-          {shortName}
-        </Text>
-
-        <Text
-          style={[
-            styles.trackPathHook,
-            isSelected && { color: StudioColors.ink, opacity: 0.85 },
-          ]}
-        >
-          {hook}
-        </Text>
 
         <View
           style={[

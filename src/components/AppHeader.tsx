@@ -44,7 +44,6 @@ import {
   hydrateSoundPreference,
   playKeyClick,
 } from "../utils/soundEffects";
-import { getPythonRuntimeStatus } from "../utils/pyodideRunner";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
@@ -420,7 +419,6 @@ export default function AppHeader({
   viewMode,
   onChangeViewMode,
   isCompactHeader,
-  pyodideReady,
   themeMode,
   onToggleTheme,
   devRank,
@@ -480,11 +478,6 @@ export default function AppHeader({
 
   const codingTray = (
     <View style={styles.categoryGroupTray} testID="header-tray-coding">
-      <View style={styles.categoryLabelPill}>
-        <StudioIcon name="menu_coding" size={13} />
-        <Text style={styles.categoryLabelText}>CODING &amp; LABS</Text>
-      </View>
-
       <View style={styles.modeSwitcher}>
         <Pressable
           accessibilityRole="button"
@@ -602,13 +595,6 @@ export default function AppHeader({
         isCompactHeader && styles.categoryGroupTrayCompact,
       ]}
     >
-      {!isCompactHeader && (
-        <View style={styles.categoryLabelPill}>
-          <StudioIcon name="menu_account_rank" size={13} />
-          <Text style={styles.categoryLabelText}>ACCOUNT &amp; RANK</Text>
-        </View>
-      )}
-
       <View style={styles.categoryItemsRow}>
         <Pressable
           accessibilityRole="button"
@@ -636,32 +622,17 @@ export default function AppHeader({
             <View style={styles.rankAvatarFrame}>
               <StudioIcon
                 name={devRank.avatarIcon ?? getLevelAvatarIcon(devRank.level)}
-                size={isCompactHeader ? 20 : 22}
+                size={isCompactHeader ? 20 : 20}
               />
             </View>
             <View style={styles.rankLevelBadge}>
-              <StudioIcon name="menu_account_rank" size={12} />
               <Text style={styles.rankLevelBadgeText}>
                 LVL {devRank.level}
               </Text>
             </View>
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.rankMicroLight
-                      : styles.rankMicroDark,
-                  ]}
-                >
-                  MY PROFILE &amp; STATS ↗
-                </Text>
-              )}
-              <Text style={[styles.headerMainBase, styles.rankPillText]}>
-                {isCompactHeader ? "PROFILE ↗" : devRank.title.toUpperCase()}
-              </Text>
-            </View>
+            <Text style={[styles.headerMainBase, styles.rankPillText]}>
+              {isCompactHeader ? "PROFILE" : devRank.title.toUpperCase()}
+            </Text>
           </View>
 
           {/* 2. Daily Streak Telemetry Box */}
@@ -673,33 +644,19 @@ export default function AppHeader({
                 : styles.statPillDark,
             ]}
           >
-            <StudioIcon name="flame" size={isCompactHeader ? 16 : 18} />
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.statMicroLight
-                      : styles.statMicroDark,
-                  ]}
-                >
-                  DAILY STREAK
-                </Text>
-              )}
-              <Text
-                style={[
-                  styles.headerMainBase,
-                  styles.statText,
-                  themeMode === "light"
-                    ? styles.statTextLight
-                    : styles.statTextDark,
-                ]}
-              >
-                {streakCount}{" "}
-                {isCompactHeader ? "D" : streakCount === 1 ? "DAY" : "DAYS"}
-              </Text>
-            </View>
+            <StudioIcon name="flame" size={16} />
+            <Text
+              style={[
+                styles.headerMainBase,
+                styles.statText,
+                themeMode === "light"
+                  ? styles.statTextLight
+                  : styles.statTextDark,
+              ]}
+            >
+              {streakCount}{" "}
+              {isCompactHeader ? "D" : streakCount === 1 ? "DAY" : "DAYS"}
+            </Text>
           </View>
         </Pressable>
 
@@ -721,35 +678,17 @@ export default function AppHeader({
           onPress={() => handleSwitchMode("achievements")}
         >
           <View style={styles.achievementsBtnRow}>
-            <StudioIcon
-              name="nav_achievements"
-              size={isCompactHeader ? 16 : 18}
-            />
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.achievementsCalmMicroLight
-                      : styles.achievementsCalmMicroDark,
-                    viewMode === "achievements" && styles.headerBtnMicroLabel,
-                  ]}
-                >
-                  TROPHY HALL
-                </Text>
-              )}
-              <Text
-                style={[
-                  styles.headerMainBase,
-                  styles.achievementsTabBtnText,
-                  viewMode === "achievements" &&
-                    styles.achievementsTabBtnTextActive,
-                ]}
-              >
-                ACHIEVEMENTS
-              </Text>
-            </View>
+            <StudioIcon name="nav_achievements" size={16} />
+            <Text
+              style={[
+                styles.headerMainBase,
+                styles.achievementsTabBtnText,
+                viewMode === "achievements" &&
+                  styles.achievementsTabBtnTextActive,
+              ]}
+            >
+              ACHIEVEMENTS
+            </Text>
           </View>
         </Pressable>
 
@@ -771,34 +710,16 @@ export default function AppHeader({
           onPress={() => handleSwitchMode("league")}
         >
           <View style={styles.achievementsBtnRow}>
-            <StudioIcon
-              name="nav_leaderboard"
-              size={isCompactHeader ? 16 : 18}
-            />
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.leaderboardCalmMicroLight
-                      : styles.leaderboardCalmMicroDark,
-                    viewMode === "league" && styles.headerBtnMicroLabel,
-                  ]}
-                >
-                  WEEKLY RANK
-                </Text>
-              )}
-              <Text
-                style={[
-                  styles.headerMainBase,
-                  styles.achievementsTabBtnText,
-                  viewMode === "league" && styles.achievementsTabBtnTextActive,
-                ]}
-              >
-                {isCompactHeader ? "LEAGUE" : "LEADERBOARD"}
-              </Text>
-            </View>
+            <StudioIcon name="nav_leaderboard" size={16} />
+            <Text
+              style={[
+                styles.headerMainBase,
+                styles.achievementsTabBtnText,
+                viewMode === "league" && styles.achievementsTabBtnTextActive,
+              ]}
+            >
+              {isCompactHeader ? "LEAGUE" : "LEADERBOARD"}
+            </Text>
           </View>
         </Pressable>
 
@@ -813,34 +734,10 @@ export default function AppHeader({
               isCompactHeader && styles.headerActionBoxCompact,
             ]}
           >
-            <StudioIcon name="pro_member" size={isCompactHeader ? 16 : 18} />
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.proBadgeMicroLight
-                      : styles.proBadgeMicroDark,
-                  ]}
-                >
-                  ALL TRACKS UNLOCKED
-                </Text>
-              )}
-              <Text style={[styles.headerMainBase, styles.proBadgeText]}>
-                PRO MEMBER
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.proStatusKeycap,
-                themeMode === "light"
-                  ? styles.proStatusKeycapLight
-                  : styles.proStatusKeycapDark,
-              ]}
-            >
-              <Text style={styles.proStatusKeycapText}>PRO ✓</Text>
-            </View>
+            <StudioIcon name="pro_member" size={16} />
+            <Text style={[styles.headerMainBase, styles.proBadgeText]}>
+              PRO MEMBER
+            </Text>
           </View>
         ) : (
           <Pressable
@@ -861,34 +758,12 @@ export default function AppHeader({
               onOpenPaywall();
             }}
           >
-            <StudioIcon name="pro_member" size={isCompactHeader ? 16 : 18} />
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.upgradeMicroLight
-                      : styles.upgradeMicroDark,
-                  ]}
-                >
-                  UNLOCK ALL 3 TRACKS
-                </Text>
-              )}
-              <Text
-                style={[styles.headerMainBase, styles.upgradeHeaderBtnText]}
-              >
-                {isCompactHeader ? "GET PRO" : "UPGRADE TO PRO"}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.headerCtaKeycap,
-                themeMode === "dark" && styles.headerCtaKeycapPinkDark,
-              ]}
+            <StudioIcon name="pro_member" size={16} />
+            <Text
+              style={[styles.headerMainBase, styles.upgradeHeaderBtnText]}
             >
-              <Text style={styles.headerCtaKeycapPinkText}>PRO →</Text>
-            </View>
+              {isCompactHeader ? "GET PRO" : "UPGRADE TO PRO"}
+            </Text>
           </Pressable>
         )}
 
@@ -913,24 +788,10 @@ export default function AppHeader({
                 onSignOut();
               }}
             >
-              <StudioIcon name="lock" size={isCompactHeader ? 16 : 18} />
-              <View style={styles.headerBtnTextStack}>
-                {!isCompactHeader && (
-                  <Text
-                    style={[
-                      styles.headerMicroBase,
-                      themeMode === "light"
-                        ? styles.saveMicroLight
-                        : styles.saveMicroDark,
-                    ]}
-                  >
-                    CLOUD SYNCED ✓
-                  </Text>
-                )}
-                <Text style={[styles.headerMainBase, styles.authBtnText]}>
-                  SIGN OUT
-                </Text>
-              </View>
+              <StudioIcon name="lock" size={16} />
+              <Text style={[styles.headerMainBase, styles.authBtnText]}>
+                SIGN OUT
+              </Text>
             </Pressable>
           </View>
         ) : (
@@ -951,32 +812,10 @@ export default function AppHeader({
               onOpenAuth();
             }}
           >
-            <StudioIcon name="cloud" size={isCompactHeader ? 16 : 18} />
-            <View style={styles.headerBtnTextStack}>
-              {!isCompactHeader && (
-                <Text
-                  style={[
-                    styles.headerMicroBase,
-                    themeMode === "light"
-                      ? styles.saveMicroLight
-                      : styles.saveMicroDark,
-                  ]}
-                >
-                  FREE CLOUD BACKUP
-                </Text>
-              )}
-              <Text style={[styles.headerMainBase, styles.loginBtnText]}>
-                {isCompactHeader ? "SAVE" : "SAVE PROGRESS"}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.headerCtaKeycap,
-                themeMode === "dark" && styles.headerCtaKeycapLimeDark,
-              ]}
-            >
-              <Text style={styles.headerCtaKeycapLimeText}>SIGN IN →</Text>
-            </View>
+            <StudioIcon name="cloud" size={16} />
+            <Text style={[styles.headerMainBase, styles.loginBtnText]}>
+              {isCompactHeader ? "SIGN IN" : "SIGN IN"}
+            </Text>
           </Pressable>
         )}
       </View>
@@ -991,36 +830,7 @@ export default function AppHeader({
         isCompactHeader && styles.categoryGroupTrayCompact,
       ]}
     >
-      {!isCompactHeader && (
-        <View style={styles.categoryLabelPill}>
-          <StudioIcon name="menu_settings" size={13} />
-          <Text style={styles.categoryLabelText}>SETTINGS</Text>
-        </View>
-      )}
-
       <View style={styles.categoryItemsRow}>
-        {!isCompactHeader &&
-          (() => {
-            const runtimeStatus = getPythonRuntimeStatus(pyodideReady);
-            return (
-              <View style={styles.statusPill}>
-                <View
-                  style={[
-                    styles.pulseDot,
-                    runtimeStatus.available
-                      ? { backgroundColor: "#10B981" }
-                      : runtimeStatus.mode === "web_only_notice"
-                        ? { backgroundColor: "#6366F1" }
-                        : { backgroundColor: "#F59E0B" },
-                  ]}
-                />
-                <Text style={styles.statusText}>
-                  {runtimeStatus.badgeLabel}
-                </Text>
-              </View>
-            );
-          })()}
-
         {(() => {
           const hasAmbient =
             ambientState.isPlaying && ambientState.activeCount > 0;
@@ -1061,28 +871,11 @@ export default function AppHeader({
               <View
                 style={[styles.pulseDot, { backgroundColor: audioAccent }]}
               />
-              <View style={styles.headerBtnTextStack}>
-                {!isCompactHeader && (
-                  <Text
-                    style={[
-                      styles.headerMicroBase,
-                      {
-                        color:
-                          themeMode === "light"
-                            ? StudioColors.textSecondary
-                            : audioAccent,
-                      },
-                    ]}
-                  >
-                    {audioMicro}
-                  </Text>
-                )}
-                <Text
-                  style={[styles.headerMainBase, styles.settingsLaunchText]}
-                >
-                  {isCompactHeader ? "❚❚ AUDIO" : "❚❚ PAUSE"}
-                </Text>
-              </View>
+              <Text
+                style={[styles.headerMainBase, styles.settingsLaunchText]}
+              >
+                {isCompactHeader ? "❚❚ AUDIO" : `❚❚ ${audioMicro}`}
+              </Text>
             </Pressable>
           );
         })()}
@@ -1109,24 +902,10 @@ export default function AppHeader({
             }
           }}
         >
-          <StudioIcon name="menu_settings" size={isCompactHeader ? 16 : 18} />
-          <View style={styles.headerBtnTextStack}>
-            {!isCompactHeader && (
-              <Text
-                style={[
-                  styles.headerMicroBase,
-                  themeMode === "light"
-                    ? styles.settingsLaunchMicroLight
-                    : styles.settingsLaunchMicroDark,
-                ]}
-              >
-                THEME · AUDIO
-              </Text>
-            )}
-            <Text style={[styles.headerMainBase, styles.settingsLaunchText]}>
-              SETTINGS
-            </Text>
-          </View>
+          <StudioIcon name="menu_settings" size={16} />
+          <Text style={[styles.headerMainBase, styles.settingsLaunchText]}>
+            SETTINGS
+          </Text>
           <View
             style={[
               styles.paletteAccentDot,
@@ -1154,7 +933,7 @@ export default function AppHeader({
             }}
           >
             <StudioIcon name="book" size={14} />
-            <Text style={styles.cmdKeycapText}>CODEX · ⌘J</Text>
+            <Text style={styles.cmdKeycapText}>CODEX</Text>
           </Pressable>
         )}
 
@@ -1223,15 +1002,15 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       position: "relative",
       overflow: "hidden",
       paddingHorizontal: 16,
-      paddingTop: 11,
-      paddingBottom: 7,
+      paddingTop: 8,
+      paddingBottom: 6,
       borderBottomWidth: 2,
       borderBottomColor: StudioColors.border,
       backgroundColor: StudioColors.surface,
       flexDirection: "column",
       alignItems: "stretch",
       zIndex: 100,
-      gap: 10,
+      gap: 7,
     },
     headerCompact: {
       flexDirection: "row",
@@ -1410,9 +1189,8 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       borderWidth: 1.5,
       borderColor: StudioColors.borderSubtle,
       borderRadius: 10,
-      paddingHorizontal: 8,
-      paddingTop: 10,
-      paddingBottom: 5,
+      paddingHorizontal: 6,
+      paddingVertical: 4,
       flexDirection: "row",
       alignItems: "center",
       gap: 6,

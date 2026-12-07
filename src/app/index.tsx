@@ -105,7 +105,7 @@ import {
   executePlaygroundPython,
 } from "../utils/pyodideRunner";
 import type { PythonTraceResult } from "../utils/pythonTrace";
-import { playVictoryFanfare } from "../utils/soundEffects";
+import { playKeyClick, playVictoryFanfare } from "../utils/soundEffects";
 import {
   subscribePomodoroComplete,
   togglePomodoro,
@@ -1409,7 +1409,7 @@ export default function HomeScreen() {
           section={viewMode}
         />
       )}
-      {!(viewMode === "studio" && studioZenMode) && (
+      {viewMode !== "studio" && (
         <AppHeader
           viewMode={viewMode}
           onChangeViewMode={setViewMode}
@@ -1797,9 +1797,20 @@ export default function HomeScreen() {
               isCompactHeader && styles.workspaceContainerCompact,
             ]}
           >
-            {/* Studio Subheader Bar */}
+            {/* Studio Focus Top Bar (replaces full AppHeader in Studio for calm coding) */}
             <View style={styles.studioTopBar}>
               <View style={styles.studioTopBarLeft}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Back to Skill Map"
+                  style={styles.lessonNavBtn}
+                  onPress={() => {
+                    playKeyClick();
+                    setViewMode("roadmap");
+                  }}
+                >
+                  <Text style={styles.lessonNavBtnText}>← MAP</Text>
+                </Pressable>
                 {isCompactStudio ? (
                   <Pressable
                     style={styles.sidebarToggleBtn}
@@ -1825,8 +1836,8 @@ export default function HomeScreen() {
                     >
                       <Text style={styles.sidebarToggleText}>
                         {sidebarCollapsed || studioZenMode
-                          ? "☰ SHOW MODULES"
-                          : "✕ HIDE SIDEBAR"}
+                          ? "☰ MODULES"
+                          : "✕ SIDEBAR"}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -1920,6 +1931,17 @@ export default function HomeScreen() {
                   disabled={!hasNextLesson}
                 >
                   <Text style={styles.lessonNavBtnText}>NEXT →</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open Studio Settings and Themes"
+                  style={styles.lessonNavBtn}
+                  onPress={() => {
+                    playKeyClick();
+                    setShowSettingsModal(true);
+                  }}
+                >
+                  <Text style={styles.lessonNavBtnText}>⚙</Text>
                 </Pressable>
               </View>
             </View>

@@ -104,7 +104,6 @@ export default function RoadmapTree({
   totalXp = 0,
   totalSolvedCount = 0,
   resumeLesson = null,
-  onStartQuickMode,
   onOpenChapterCertificate,
   recentlyCompletedLessonId = null,
   onConsumeRecentCompletion,
@@ -204,7 +203,6 @@ export default function RoadmapTree({
                 </Text>
               </View>
               <Text style={styles.mainHeading}>{currentTrackMeta.label}</Text>
-              <Text style={styles.subHeading}>{currentTrackMeta.subtitle}</Text>
 
               {heroTargetLesson ? (
                 <View style={styles.heroNextStepWrap}>
@@ -242,28 +240,6 @@ export default function RoadmapTree({
                         {nextStepPlan.ctaLabel}
                       </Text>
                     </Pressable>
-
-                    {onStartQuickMode ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Open Devy Mini-Game Arcade"
-                        style={({ pressed }) => [
-                          styles.heroSecondaryBtn,
-                          pressed && {
-                            transform: [{ translateX: 1 }, { translateY: 1 }],
-                          },
-                        ]}
-                        onPress={() => {
-                          playKeyClick();
-                          onStartQuickMode("arcade");
-                        }}
-                      >
-                        <StudioIcon name="nav_arcade" size={15} />
-                        <Text style={styles.heroSecondaryBtnText}>
-                          ARCADE (8 GAMES) →
-                        </Text>
-                      </Pressable>
-                    ) : null}
                   </View>
                 </View>
               ) : null}
@@ -283,11 +259,8 @@ export default function RoadmapTree({
             />
           </View>
 
-          {/* Suggestive 3-Path Track Switcher */}
+          {/* Compact Single-Row Track Switcher */}
           <View style={styles.trackSwitcherSection}>
-            <Text style={styles.trackSectionKicker}>
-              CHOOSE YOUR LEARNING PATH
-            </Text>
             <View style={styles.trackTabsBar}>
               {TRACK_KEYS.map((trackKey) => {
                 const meta = TrackThemes[trackKey];

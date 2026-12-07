@@ -14,14 +14,14 @@ export const getStudioCodeEditorStyles = (StudioColors: StudioThemeColors) =>
       web: {
         position: "sticky" as any,
         top: 2,
-        height: "calc(100vh - 208px)" as any,
-        minHeight: 500,
+        height: "calc(100vh - 104px)" as any,
+        minHeight: 520,
       },
       default: {},
     }) as any,
     editorPanelStickyZen: Platform.select({
       web: {
-        height: "calc(100vh - 96px)" as any,
+        height: "calc(100vh - 84px)" as any,
       },
       default: {},
     }) as any,

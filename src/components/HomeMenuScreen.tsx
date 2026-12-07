@@ -306,13 +306,8 @@ export default function HomeMenuScreen({
 
             <Text style={[styles.heroHeadline, isPhone && styles.heroHeadlinePhone]}>
               {isBrandNew
-                ? "Master Python, SQL, APIs & Systems — by building."
-                : `Ready for your next ${currentTrackMeta.label} session?`}
-            </Text>
-
-            <Text style={styles.heroSubtitle}>
-              Live Python 3.11 &amp; SQLite in your browser, visual algorithm
-              labs, retro coding mini-games, and your cozy Lo-Fi desk loft.
+                ? "Learn Python, SQL, APIs & Systems by building."
+                : `Continue ${currentTrackMeta.label}`}
             </Text>
 
             {/* Unmistakable Single Daily Next Step Spotlight Card */}
@@ -399,43 +394,19 @@ export default function HomeMenuScreen({
               </View>
             )}
 
-            {/* Compact Telemetry Pills */}
+            {/* Compact Single-Line Telemetry Summary */}
             <View style={styles.statsStrip}>
-              <View style={styles.statChip}>
-                <StudioIcon name="check_box" size={13} />
-                <Text style={styles.statChipText}>
-                  {totalSolvedCount}/{lessons.length || 150} SOLVED
-                </Text>
-              </View>
-              <View style={styles.statChip}>
-                <StudioIcon name="flame" size={13} />
-                <Text style={styles.statChipText}>
-                  {streakCount}D STREAK
-                </Text>
-              </View>
-              <View
-                accessibilityLabel={`${streakShields} of ${MAX_STREAK_SHIELDS} streak shields active — automatically saves your streak if you miss 1 day`}
-                style={[
-                  styles.statChip,
-                  streakShields > 0 && styles.shieldStatChipActive,
-                ]}
-              >
+              <Text style={styles.statInlineText}>
+                {totalSolvedCount}/{lessons.length || 150} solved · {streakCount}d streak ·{" "}
                 <Text
-                  style={[
-                    styles.statChipText,
-                    streakShields > 0 && styles.shieldStatChipTextActive,
-                  ]}
+                  accessibilityLabel={`${streakShields} of ${MAX_STREAK_SHIELDS} streak shields active`}
+                  style={streakShields > 0 ? styles.shieldStatChipTextActive : undefined}
                 >
                   🛡️ {streakShields}/{MAX_STREAK_SHIELDS}{" "}
                   {streakShields === 1 ? "SHIELD" : "SHIELDS"}
-                </Text>
-              </View>
-              <View style={styles.statChip}>
-                <StudioIcon name="bolt" size={13} />
-                <Text style={styles.statChipText}>
-                  {totalXp.toLocaleString()} XP
-                </Text>
-              </View>
+                </Text>{" "}
+                · {totalXp.toLocaleString()} XP
+              </Text>
             </View>
           </View>
 
@@ -528,8 +499,9 @@ export default function HomeMenuScreen({
           />
         ) : null}
 
-        {/* Today's 5-Min Daily Quest (Auto-collapses when claimed) */}
+        {/* Today's 5-Min Daily Quest (Compact 1-row bar by default; expands on tap) */}
         <RoadmapDailyQuestCard
+          defaultCollapsed
           onStartLessonStep={
             heroLesson ? () => onSelectLesson(heroLesson) : undefined
           }
@@ -561,11 +533,8 @@ export default function HomeMenuScreen({
           <HomeWisdomFlapBoard />
         </View>
 
-        {/* Minimal Footer Strip with Curriculum Showcase Link */}
+        {/* Minimal Footer Link */}
         <View style={styles.footerRow}>
-          <Text style={styles.footerNote}>
-            TIP: PRESS ⌘K / CTRL+K ANYTIME TO JUMP TO ANY LESSON, GAME, OR THEME
-          </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Open Curriculum Showcase"
@@ -782,6 +751,14 @@ const createStyles = (colors: StudioThemeColors) =>
       alignItems: "center",
       gap: 7,
       marginTop: 2,
+    },
+    statInlineText: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      lineHeight: 16,
+      fontWeight: "800",
+      fontFamily: MonoFont,
+      letterSpacing: 0.2,
     },
     statChip: {
       flexDirection: "row",
