@@ -842,7 +842,7 @@ export default function HomeScreen() {
         trackFunnelMilestone("pro_upgraded", { plan: planLabel });
         playVictoryFanfare();
         setSyncNotice(
-          "★ Welcome to Devy Pro! All 3 tracks & Pro arenas are now unlocked.",
+          "★ Welcome to Devy Pro! All 5 tracks & Pro arenas are now unlocked.",
         );
       } else {
         setSyncNotice(

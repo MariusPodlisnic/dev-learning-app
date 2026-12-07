@@ -341,6 +341,41 @@ function maskBodyLineForScaffold(
   return linesOut;
 }
 
+const MAX_GUIDED_PYTHON_BLANKS = 4;
+
+function isTrivialBoilerplateLine(trimmed: string): boolean {
+  if (
+    /^return\s+(?:None|False|True|0|-1|\[\]|\{\}|""|'')$/.test(trimmed)
+  ) {
+    return true;
+  }
+  if (
+    /^[a-zA-Z_]\w*\s*=\s*(?:\{\}|\[\]|set\(\)|deque\(\)|0|1|-1|""|''|None|False|True|float\(['"]-?inf['"]\))$/.test(
+      trimmed,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function scoreScaffoldCandidate(
+  trimmed: string,
+  lineIdx: number,
+  totalLines: number,
+): number {
+  if (isTrivialBoilerplateLine(trimmed)) return 15;
+  if (trimmed.startsWith("return ")) {
+    // Prefer the final return or core computed return
+    return lineIdx >= totalLines - 2 ? 98 : 84;
+  }
+  if (/^(?:if|elif|while)\s+.+:$/.test(trimmed)) return 88;
+  if (/^for\s+.+\s+in\s+.+:$/.test(trimmed)) return 80;
+  if (/\+=|-=|\*=|\/=|\/\/=|%=/.test(trimmed)) return 82;
+  if (/^[a-zA-Z_][\w., \[\]]*?\s*=\s*.+$/.test(trimmed)) return 76;
+  return 68;
+}
+
 function buildStructureScaffoldFromSolution(
   solutionSource: string,
   constraints: string[],
@@ -353,36 +388,52 @@ function buildStructureScaffoldFromSolution(
   if (!clean) return null;
 
   const lines = clean.split("\n");
-  const resultLines: string[] = [];
-  let constraintIdx = 0;
-  let maskedBodyLines = 0;
 
-  for (const rawLine of lines) {
+  // Pass 1: collect all maskable line indices and pick up to MAX_GUIDED_PYTHON_BLANKS
+  // highest-signal lines so Easy Mode stays focused (2–4 blanks) instead of a 14-blank wall.
+  const candidates: { idx: number; score: number }[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
     const trimmed = rawLine.trim();
-    if (!trimmed) {
-      resultLines.push("");
-      continue;
-    }
-
-    // Keep trailing top-level calls intact or omit if solution already runs inside function
-    const isBodyLine = /^\s+/.test(rawLine);
+    if (!trimmed || trimmed.startsWith("#")) continue;
     const isHeader =
       trimmed.startsWith("def ") ||
       trimmed.startsWith("class ") ||
       trimmed.startsWith("import ") ||
-      trimmed.startsWith("from ");
+      trimmed.startsWith("from ") ||
+      trimmed.startsWith("@") ||
+      trimmed === "else:" ||
+      trimmed === "try:" ||
+      trimmed === "finally:" ||
+      /^except\b.*:$/.test(trimmed) ||
+      trimmed === "return";
+    if (isHeader) continue;
+    candidates.push({
+      idx: i,
+      score: scoreScaffoldCandidate(trimmed, i, lines.length),
+    });
+  }
 
-    if (!isBodyLine && !isHeader) {
-      // Mask top-level imperative statements cleanly if top-level script
-      if (!trimmed.startsWith("#")) {
-        const hint =
-          constraintIdx < constraints.length ? constraints[constraintIdx++] : null;
-        const masked = maskBodyLineForScaffold(rawLine, hint);
-        if (masked.some((l) => /\b___\b/.test(l))) maskedBodyLines++;
-        resultLines.push(...masked);
-      } else {
-        resultLines.push(rawLine);
-      }
+  if (candidates.length === 0) return null;
+
+  const targetBlankBudget = Math.min(MAX_GUIDED_PYTHON_BLANKS, candidates.length);
+  const selectedIndices = new Set<number>(
+    [...candidates]
+      .sort((a, b) => b.score - a.score || a.idx - b.idx)
+      .slice(0, targetBlankBudget)
+      .map((c) => c.idx),
+  );
+
+  // Pass 2: emit full readable structure, masking only selected high-signal lines
+  const resultLines: string[] = [];
+  let constraintIdx = 0;
+  let maskedBodyLines = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      resultLines.push("");
       continue;
     }
 
@@ -391,20 +442,13 @@ function buildStructureScaffoldFromSolution(
       continue;
     }
 
-    if (isHeader) {
+    if (!selectedIndices.has(i)) {
       resultLines.push(rawLine);
       continue;
     }
 
     const hint =
-      !trimmed.startsWith("#") &&
-      !trimmed.startsWith("def ") &&
-      !trimmed.startsWith("class ") &&
-      trimmed !== "else:" &&
-      constraintIdx < constraints.length
-        ? constraints[constraintIdx++]
-        : null;
-
+      constraintIdx < constraints.length ? constraints[constraintIdx++] : null;
     const masked = maskBodyLineForScaffold(rawLine, hint);
     if (masked.some((l) => /\b___\b/.test(l))) maskedBodyLines++;
     resultLines.push(...masked);
@@ -413,7 +457,6 @@ function buildStructureScaffoldFromSolution(
   // Fallback check: make sure at least one blank exists and we didn't produce the exact solution
   const joined = resultLines.join("\n").trim();
   if (!joined || maskedBodyLines === 0 || joined === clean) {
-    // If single trivial line escaped masking, build from enrichment/initial fallback
     if (enrichment?.guidedCode && enrichment.guidedCode.includes("# 👉")) {
       return null;
     }
@@ -483,13 +526,36 @@ function buildConstraintsScaffoldFromStarter(
     return [...sqlTodos, "SELECT ___", "FROM ___;"].join("\n");
   }
 
-  // Find the first `pass` line to replace with indented TODO plan + `___` placeholder
+  // Find the first `pass` line to replace with indented TODO plan + derived variable blanks
   const passIdx = lines.findIndex((l) => l.trim() === "pass");
   if (passIdx !== -1) {
     const indent = lines[passIdx].match(/^([ \t]*)/)?.[1] || "    ";
-    const block: string[] = todos.map(
-      (c, idx) => `${indent}# TODO 0${idx + 1}: ${c}`,
+    const paramMatch = cleanStarter.match(/def\s+\w+\(([^)]*)\)/);
+    const paramNames = new Set(
+      (paramMatch?.[1] || "")
+        .split(",")
+        .map((p) => p.split("=")[0].split(":")[0].trim())
+        .filter(Boolean),
     );
+    const derivedVars: string[] = [];
+    const block: string[] = [];
+
+    todos.forEach((c, idx) => {
+      block.push(`${indent}# TODO 0${idx + 1}: ${c}`);
+      if (derivedVars.length < 2) {
+        const assignInBackticks = c.match(/`([a-zA-Z_][a-zA-Z0-9_]*)\s*=/);
+        const candidateVar = assignInBackticks?.[1];
+        if (
+          candidateVar &&
+          !paramNames.has(candidateVar) &&
+          !derivedVars.includes(candidateVar) &&
+          !/^(?:True|False|None|return|if|for|while)$/.test(candidateVar)
+        ) {
+          derivedVars.push(candidateVar);
+          block.push(`${indent}${candidateVar} = ___`);
+        }
+      }
+    });
     block.push(`${indent}return ___  # Fill in your result expression`);
     const nextLines = [
       ...lines.slice(0, passIdx),

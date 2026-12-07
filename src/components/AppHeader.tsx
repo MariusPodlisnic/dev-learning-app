@@ -133,6 +133,7 @@ function HeaderDynamicBackdrop({
 }) {
   const styles = useThemedStyles(getStyles);
   const isDark = themeMode === "dark";
+  const isCalmStudio = viewMode === "studio";
   const { primary, secondary } = getModeAccent(viewMode);
 
   const [scanAnim] = useState(() => new Animated.Value(0));
@@ -140,6 +141,7 @@ function HeaderDynamicBackdrop({
   const [floatAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
+    if (isCalmStudio) return;
     const scanLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(scanAnim, {
@@ -201,7 +203,7 @@ function HeaderDynamicBackdrop({
       reverseLoop.stop();
       floatLoop.stop();
     };
-  }, [floatAnim, reverseScanAnim, scanAnim]);
+  }, [floatAnim, isCalmStudio, reverseScanAnim, scanAnim]);
 
   const animStyles = useMemo(() => {
     const primaryPulseX = scanAnim.interpolate({
@@ -318,7 +320,9 @@ function HeaderDynamicBackdrop({
         );
       })}
 
-      {/* 4. Gliding Horizontal Signal Pulses Along Upper & Lower Bus Rails */}
+      {/* 4. Gliding Horizontal Signal Pulses Along Upper & Lower Bus Rails (paused in calm Code Studio) */}
+      {!isCalmStudio && (
+        <>
       <Animated.View
         style={[
           styles.headerSignalPacketWrap,
@@ -398,6 +402,8 @@ function HeaderDynamicBackdrop({
           </Text>
         </Animated.View>
       ))}
+        </>
+      )}
 
       {/* 6. Mode-Tinted Bottom Edge Accent Strip */}
       <View

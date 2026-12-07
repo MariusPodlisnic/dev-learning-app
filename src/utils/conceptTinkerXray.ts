@@ -714,52 +714,109 @@ function computeSyntheticScenarios(
 
   const ex0 = lesson.examples?.[0];
   const ex1 = lesson.examples?.[1];
-  const vis0 = Array.isArray(lesson.visual_data) ? lesson.visual_data[0] : null;
-  const vis1 =
-    Array.isArray(lesson.visual_data) && lesson.visual_data.length > 1
-      ? lesson.visual_data[lesson.visual_data.length - 1]
+  const ex2 = lesson.examples?.[2];
+  const visList = Array.isArray(lesson.visual_data) ? lesson.visual_data : [];
+  const vis0 = visList[0] ?? null;
+  const visMid = visList.length >= 2 ? visList[1] : null;
+  const visLast = visList.length >= 3 ? visList[visList.length - 1] : null;
+  const httpData =
+    lesson.visual_type === "http_inspector" &&
+    lesson.visual_data &&
+    !Array.isArray(lesson.visual_data)
+      ? (lesson.visual_data as {
+          method?: string;
+          path?: string;
+          status?: number;
+          takeaway?: string;
+        })
       : null;
 
-  const scenarios: TinkerScenario[] = [
-    {
-      label: "⚡ Sample #1",
-      inputDisplay: ex0?.input || vis0?.label || "standard input",
-      outputDisplay:
-        ex0?.output || lesson.expected_output || vis0?.value || "✓ Pass",
+  const scenarios: TinkerScenario[] = [];
+  const seenInputs = new Set<string>();
+
+  const pushUniqueScenario = (sc: TinkerScenario) => {
+    const key = sc.inputDisplay.trim().toLowerCase();
+    if (!key || seenInputs.has(key)) return;
+    seenInputs.add(key);
+    scenarios.push(sc);
+  };
+
+  // Scenario 1: Primary real example (or visual trace entry)
+  pushUniqueScenario({
+    label: "⚡ Sample #1",
+    inputDisplay: ex0?.input || vis0?.label || "standard input",
+    outputDisplay:
+      ex0?.output || lesson.expected_output || vis0?.value || "✓ Pass",
+    traceNote:
+      ex0?.explanation ||
+      "Primary execution path transforms the input cleanly.",
+    tone: "normal",
+    executedLineIndices: happyIndices,
+  });
+
+  // Scenario 2: Real second example, distinct visual trace step, or HTTP inspector sample
+  if (ex1?.input) {
+    pushUniqueScenario({
+      label: "🔍 Sample #2",
+      inputDisplay: ex1.input,
+      outputDisplay: ex1.output || lesson.expected_output || "✓",
       traceNote:
-        ex0?.explanation ||
-        "Primary execution path transforms the input cleanly.",
-      tone: "normal",
-      executedLineIndices: happyIndices,
-    },
-    {
-      label: ex1 ? "🔍 Sample #2" : "🔍 Step Trace",
-      inputDisplay:
-        ex1?.input ||
-        vis1?.label ||
-        (ex0?.input ? `${ex0.input} (variant)` : "alternate input"),
-      outputDisplay:
-        ex1?.output || vis1?.value || ex0?.output || lesson.expected_output || "✓",
-      traceNote:
-        ex1?.explanation ||
+        ex1.explanation ||
         (elseIdx > 0
           ? "Exercises the secondary branch / fallback guard."
-          : "Runs in predictable time and space across varied inputs."),
+          : "Handles a second distinct input cleanly."),
       tone: "edge",
       executedLineIndices: fallbackIndices,
-    },
-    {
-      label: "🛡️ Boundary Check",
-      inputDisplay: "minimal / edge case",
-      outputDisplay:
-        elseIdx > 0 ? "Safe fallback ✓" : `Verified ${lesson.complexities?.time || "O(n)"}`,
+    });
+  } else if (visMid?.label && visMid?.value) {
+    pushUniqueScenario({
+      label: "🔍 Step Trace",
+      inputDisplay: visMid.label,
+      outputDisplay: String(visMid.value),
       traceNote:
-        lesson.constraints?.[0]?.replace(/`/g, "") ||
-        "Guards empty or boundary values without raising runtime errors.",
+        elseIdx > 0
+          ? "Exercises the secondary branch / fallback guard."
+          : "Traces how intermediate state updates during execution.",
+      tone: "edge",
+      executedLineIndices: fallbackIndices,
+    });
+  } else if (httpData?.method && httpData?.path) {
+    pushUniqueScenario({
+      label: "🌐 Live Request",
+      inputDisplay: `${httpData.method} ${httpData.path}`,
+      outputDisplay: httpData.status ? `HTTP ${httpData.status}` : "200 OK",
+      traceNote:
+        httpData.takeaway ||
+        "Inspects real HTTP status, headers, and payload validation.",
+      tone: "edge",
+      executedLineIndices: fallbackIndices,
+    });
+  }
+
+  // Scenario 3: Real third example or distinct final visual trace step (no fake clones)
+  if (ex2?.input) {
+    pushUniqueScenario({
+      label: "🛡️ Edge Case",
+      inputDisplay: ex2.input,
+      outputDisplay: ex2.output || "✓ Pass",
+      traceNote:
+        ex2.explanation ||
+        "Verifies edge-case behavior cleanly without runtime errors.",
       tone: "guard",
       executedLineIndices: fallbackIndices,
-    },
-  ];
+    });
+  } else if (visLast?.label && visLast?.value && scenarios.length < 3) {
+    pushUniqueScenario({
+      label: "🛡️ Final Trace",
+      inputDisplay: visLast.label,
+      outputDisplay: String(visLast.value),
+      traceNote:
+        lesson.constraints?.[0]?.replace(/`/g, "") ||
+        "Confirms the final state returned at completion.",
+      tone: "guard",
+      executedLineIndices: fallbackIndices,
+    });
+  }
 
   return scenarios;
 }

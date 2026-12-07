@@ -125,3 +125,32 @@ test("buildGuidedScaffoldPlan supports SQL track with -- TODO comments and defau
   assert.ok(step1);
   assert.ok(step1.remainingBlanks < findUnfilledScaffoldLines(plan.scaffoldCode).length);
 });
+
+test("buildGuidedScaffoldPlan enforces the 1-4 smart blank budget across all 150 modules and derives drill variables", () => {
+  const lessons = mergeCurriculumLessons([]);
+  for (const lesson of lessons) {
+    const enrichment = getLessonEnrichment(lesson);
+    const plan = buildGuidedScaffoldPlan(lesson, enrichment);
+    assert.ok(
+      plan.blankCount >= 1 && plan.blankCount <= 4,
+      `${lesson.id}: expected 1..4 guided blanks, got ${plan.blankCount}`,
+    );
+  }
+
+  // Heavy backend API lesson (previously 13 blanks) now stays focused at <= 4 blanks
+  const api2 = lessons.find((l) => l.id === "exp-api-02");
+  assert.ok(api2);
+  const api2Plan = buildGuidedScaffoldPlan(api2, getLessonEnrichment(api2));
+  assert.ok(api2Plan.blankCount >= 2 && api2Plan.blankCount <= 4);
+
+  // Practice drill constraints with `var = ...` derive clean variable blanks
+  const py1 = lessons.find((l) => l.id === "exp-py-01");
+  assert.ok(py1?.practiceChallenges?.[0]);
+  const drillPlan = buildGuidedScaffoldPlan(
+    py1,
+    getLessonEnrichment(py1),
+    py1.practiceChallenges[0],
+  );
+  assert.ok(drillPlan.scaffoldCode.includes("remaining = ___"));
+  assert.ok(drillPlan.scaffoldCode.includes("return ___"));
+});

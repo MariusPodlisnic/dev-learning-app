@@ -106,7 +106,7 @@ export default function LessonProblemPanel({
     Record<string, number>
   >({});
   const [showMasteryInfo, setShowMasteryInfo] = useState<boolean>(false);
-  const [pitfallCollapsed, setPitfallCollapsed] = useState<boolean>(false);
+  const [pitfallCollapsed, setPitfallCollapsed] = useState<boolean>(true);
   const [selectedGlossaryKey, setSelectedGlossaryKey] = useState<string | null>(
     null,
   );
@@ -898,6 +898,7 @@ export default function LessonProblemPanel({
                   <InteractiveConceptBox
                     key={selectedLesson.id}
                     spec={tinkerSpec}
+                    isSqlMode={isSqlMode}
                   />
                 )}
               </View>
@@ -1051,7 +1052,7 @@ export default function LessonProblemPanel({
                 READY TO WRITE YOUR SOLUTION?
               </Text>
               <Text style={styles.jumpToMissionMainText}>
-                START CODING → OPEN MISSION BRIEF &amp; EXAMPLES
+                Start coding — Open Mission Brief &amp; Examples →
               </Text>
             </View>
             <View style={styles.xpRewardPill}>

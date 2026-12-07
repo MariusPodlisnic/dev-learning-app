@@ -2138,4 +2138,52 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   assert.ok(scratchpadText.includes("SHARE LINK"));
   assert.ok(scratchpadText.includes("SHARED SNIPPET LOADED"));
   assert.ok(scratchpadText.includes("Cool Fib"));
+
+  // SQL InteractiveConceptBox uses SQL labels & syntax (no stray "sql" fence line)
+  const sqlLesson01 = allCurr.find(
+    (l) => l.track === "sql_databases" && l.lesson_order === 1,
+  );
+  assert.ok(sqlLesson01);
+  const sqlGuideText = visibleText(
+    renderThemed(
+      React.createElement(LessonProblemPanel, {
+        selectedLesson: sqlLesson01,
+        activeTrack: "sql_databases",
+        completedLessons: {},
+        activeTab: "problem",
+        onChangeActiveTab: () => {},
+        explainStyle: "guide",
+        onChangeExplainStyle: () => {},
+        lessonEnrichment: getLessonEnrichment(sqlLesson01),
+        onLoadGuidedSteps: () => {},
+        testResults: null,
+        isPremium: true,
+        onOpenPaywall: () => {},
+      }),
+    ),
+  );
+  assert.ok(sqlGuideText.includes("SQL CONCEPT IN ACTION"));
+  assert.ok(sqlGuideText.includes("QUERY RESULT:"));
+
+  // Mission Brief collapses GuidedScaffoldingCard cleanly when Easy Mode blanks are already active
+  const compactMissionText = visibleText(
+    renderThemed(
+      React.createElement(LessonProblemPanel, {
+        selectedLesson: sqlLesson01,
+        activeTrack: "sql_databases",
+        completedLessons: {},
+        activeTab: "mission",
+        onChangeActiveTab: () => {},
+        explainStyle: "guide",
+        onChangeExplainStyle: () => {},
+        lessonEnrichment: getLessonEnrichment(sqlLesson01),
+        onLoadGuidedSteps: () => {},
+        userCode: "SELECT ___\nFROM quests;",
+        testResults: null,
+        isPremium: true,
+        onOpenPaywall: () => {},
+      }),
+    ),
+  );
+  assert.ok(compactMissionText.includes("EASY MODE ACTIVE · 1 BLANK"));
 });

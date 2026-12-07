@@ -801,40 +801,6 @@ export default function StudioCodeEditor({
                 <Text style={styles.savedDraftPillText}>DRAFT SAVED</Text>
               </View>
             )}
-            {unfilledScaffoldLines.length > 0 && (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Jump to next scaffold blank"
-                  style={styles.scaffoldStatusPill}
-                  onPress={() => {
-                    if (!jumpToNextScaffoldBlank()) {
-                      jumpToLine(unfilledScaffoldLines[0]);
-                    }
-                  }}
-                >
-                  <Text style={styles.scaffoldStatusPillText}>
-                    🧩 {unfilledScaffoldLines.length}{" "}
-                    {unfilledScaffoldLines.length === 1 ? "BLANK" : "BLANKS"} (TAB) →
-                  </Text>
-                </Pressable>
-                {onRevealOneBlank && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Fill one scaffold blank"
-                    style={styles.revealBlankBtn}
-                    onPress={() => {
-                      playKeyClick();
-                      onRevealOneBlank();
-                    }}
-                  >
-                    <Text style={styles.revealBlankBtnText}>
-                      💡 FILL 1 BLANK
-                    </Text>
-                  </Pressable>
-                )}
-              </>
-            )}
           </View>
           <View style={styles.ideHeaderActions}>
             {onToggleGuidedAssist && (
@@ -888,19 +854,6 @@ export default function StudioCodeEditor({
                 </Text>
               </Pressable>
             ) : null}
-            {onOpenCodex ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Constellation Field Guide Codex"
-                style={styles.copyCodeBtn}
-                onPress={() => {
-                  playKeyClick();
-                  onOpenCodex();
-                }}
-              >
-                <Text style={styles.copyCodeBtnText}>✦ CODEX</Text>
-              </Pressable>
-            ) : null}
             <Pressable
               style={[
                 styles.resetBtn,
@@ -944,8 +897,59 @@ export default function StudioCodeEditor({
           </View>
         </View>
 
+        {unfilledScaffoldLines.length > 0 && (
+          <View style={styles.blankRescueStrip}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Jump to next scaffold blank"
+              style={styles.scaffoldStatusPill}
+              onPress={() => {
+                if (!jumpToNextScaffoldBlank()) {
+                  jumpToLine(unfilledScaffoldLines[0]);
+                }
+              }}
+            >
+              <Text style={styles.scaffoldStatusPillText}>
+                🧩 {unfilledScaffoldLines.length}{" "}
+                {unfilledScaffoldLines.length === 1 ? "BLANK" : "BLANKS"} (TAB) →
+              </Text>
+            </Pressable>
+            <Text style={styles.blankRescueHint} numberOfLines={1}>
+              Press Tab to jump between blanks
+            </Text>
+            {onRevealOneBlank && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Fill one scaffold blank"
+                style={styles.revealBlankBtn}
+                onPress={() => {
+                  playKeyClick();
+                  onRevealOneBlank();
+                }}
+              >
+                <Text style={styles.revealBlankBtnText}>
+                  💡 FILL 1 BLANK
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
         {showToolsDrawer && (
           <View style={styles.toolsDrawerBar}>
+            {onOpenCodex ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Constellation Field Guide Codex"
+                style={styles.copyCodeBtn}
+                onPress={() => {
+                  playKeyClick();
+                  onOpenCodex();
+                }}
+              >
+                <Text style={styles.copyCodeBtnText}>✦ CODEX</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={

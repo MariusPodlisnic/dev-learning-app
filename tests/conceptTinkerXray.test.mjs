@@ -36,9 +36,13 @@ test("buildConceptTinkerSpec generates live scenarios, branch line traces, and X
 
     assert.ok(spec.codeLines.length >= 1, `${lesson.id}: missing codeLines`);
     assert.equal(
-      spec.scenarios.length,
-      3,
-      `${lesson.id}: expected 3 live tinker scenarios`,
+      /^(sql|python|py|bash|json|http)$/i.test(spec.codeLines[0].trim()),
+      false,
+      `${lesson.id}: stray language fence tag leaked into codeLines[0]: ${spec.codeLines[0]}`,
+    );
+    assert.ok(
+      spec.scenarios.length >= 1 && spec.scenarios.length <= 3,
+      `${lesson.id}: expected 1..3 real live tinker scenarios, got ${spec.scenarios.length}`,
     );
     assert.ok(
       spec.xrayTokens.length >= 1 && spec.xrayTokens.length <= 5,
@@ -48,6 +52,11 @@ test("buildConceptTinkerSpec generates live scenarios, branch line traces, and X
     for (const sc of spec.scenarios) {
       assert.ok(sc.label.trim().length > 0);
       assert.ok(sc.inputDisplay.trim().length > 0);
+      assert.equal(
+        sc.inputDisplay.includes("(variant)"),
+        false,
+        `${lesson.id}: synthetic (variant) filler scenario should not exist`,
+      );
       assert.ok(sc.outputDisplay.trim().length > 0);
       assert.ok(sc.traceNote.trim().length > 0);
       assert.ok(sc.executedLineIndices.length >= 1);

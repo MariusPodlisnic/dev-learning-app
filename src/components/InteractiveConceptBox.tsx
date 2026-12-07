@@ -11,15 +11,20 @@ import {
   parseParameterAssignments,
 } from "../utils/conceptTinkerXray";
 import { playKeyClick } from "../utils/soundEffects";
-import { renderHighlightedPython } from "./FormattedText";
+import {
+  renderHighlightedPython,
+  renderHighlightedSql,
+} from "./FormattedText";
 import { StudioIcon, Text } from "./StudioIcon";
 
 interface InteractiveConceptBoxProps {
   spec: ConceptTinkerSpec;
+  isSqlMode?: boolean;
 }
 
 export default function InteractiveConceptBox({
   spec,
+  isSqlMode = false,
 }: InteractiveConceptBoxProps) {
   const styles = useThemedStyles(createStyles);
   const [scenarioIdx, setScenarioIdx] = useState<number>(0);
@@ -170,7 +175,9 @@ export default function InteractiveConceptBox({
 
         {/* High-Visibility Active Parameters Banner */}
         <View style={styles.paramsBanner}>
-          <Text style={styles.paramsBannerLabel}>📥 PARAMETERS PASSED IN:</Text>
+          <Text style={styles.paramsBannerLabel}>
+            {isSqlMode ? "🗄️ SAMPLE TABLE / INPUT:" : "📥 PARAMETERS PASSED IN:"}
+          </Text>
           <View style={styles.paramsChipsWrap}>
             {paramChips.map((chip, cIdx) =>
               chip.name ? (
@@ -193,7 +200,9 @@ export default function InteractiveConceptBox({
         {/* Code Lines with Live Executed vs Skipped Branch Highlighting */}
         <View style={styles.codeLinesContainer}>
           <View style={styles.codeHeaderSubRow}>
-            <Text style={styles.codeBlockLang}>🐍 CONCEPT IN ACTION</Text>
+            <Text style={styles.codeBlockLang}>
+              {isSqlMode ? "🗄️ SQL CONCEPT IN ACTION" : "🐍 CONCEPT IN ACTION"}
+            </Text>
           </View>
 
           {spec.codeLines.map((line, lIdx) => {
@@ -215,7 +224,9 @@ export default function InteractiveConceptBox({
                   {didRun ? "▶" : "·"}
                 </Text>
                 <Text style={styles.codeLineText}>
-                  {renderHighlightedPython(line)}
+                  {isSqlMode
+                    ? renderHighlightedSql(line)
+                    : renderHighlightedPython(line)}
                 </Text>
                 {!didRun && (
                   <Text style={styles.skippedTag}>SKIPPED</Text>
@@ -228,7 +239,9 @@ export default function InteractiveConceptBox({
         {/* Live Output & 1-Line Trace Footer */}
         <View style={styles.outputFooter}>
           <View style={styles.outputTopLine}>
-            <Text style={styles.outputPrefix}>↳ RETURNS:</Text>
+            <Text style={styles.outputPrefix}>
+              {isSqlMode ? "↳ QUERY RESULT:" : "↳ RETURNS:"}
+            </Text>
             <Text style={styles.outputValue}>
               {activeScenario.outputDisplay}
             </Text>

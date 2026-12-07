@@ -435,9 +435,9 @@ export const getLessonProblemStyles = (StudioColors: StudioThemeColors) =>
     },
     jumpToMissionMainText: {
       color: StudioColors.ink,
-      fontSize: 14,
-      fontWeight: "900",
-      fontFamily: MonoFont,
+      fontSize: 15,
+      fontWeight: "800",
+      letterSpacing: -0.2,
       marginTop: 2,
     },
     missionCommandTopBar: {

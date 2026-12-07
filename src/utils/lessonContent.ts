@@ -7,7 +7,7 @@ export interface OrganizedLearnView {
   realWorldUse: string;
 }
 
-const FENCED_CODE_REGEX = /```(?:python)?\s*\n?([\s\S]*?)```/g;
+const FENCED_CODE_REGEX = /```(?:[a-z0-9_+-]+)?\s*\n?([\s\S]*?)```/gi;
 
 /**
  * Separates prose explanation from fenced code so Full Guide renders a

@@ -92,63 +92,119 @@ export default function GuidedScaffoldingCard({
     onLoadScaffold(plan.scaffoldCode);
   }
 
+  const isScaffoldActive = activeBlankCount > 0;
+
   return (
-    <View style={styles.card}>
-      <View style={styles.topRow}>
-        <View style={styles.badge}>
-          <StudioIcon name="puzzle" size={13} />
-          <Text style={styles.badgeText}>GUIDED SCAFFOLDING MODE</Text>
+    <View style={[styles.card, isScaffoldActive && styles.cardCompact]}>
+      {isScaffoldActive ? (
+        <View style={styles.compactRow}>
+          <View style={styles.badge}>
+            <StudioIcon name="puzzle" size={13} />
+            <Text style={styles.badgeText}>
+              EASY MODE ACTIVE · {activeBlankCount}{" "}
+              {activeBlankCount === 1 ? "BLANK" : "BLANKS"}
+            </Text>
+          </View>
+          <View style={styles.compactActions}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.toggleBtn,
+                stepsExpanded && styles.toggleBtnActive,
+                pressed && { transform: [{ translateY: 1 }] },
+              ]}
+              onPress={() => {
+                playKeyClick();
+                setExpandedStage((prev) =>
+                  prev === stageKey ? null : stageKey,
+                );
+              }}
+            >
+              <Text
+                style={[
+                  styles.toggleBtnText,
+                  stepsExpanded && styles.inkText,
+                ]}
+              >
+                {stepsExpanded
+                  ? "▲ HIDE STEP CLUES"
+                  : `▼ STEP CLUES (${plan.steps.length})`}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.reloadCompactBtn,
+                confirmReplace && styles.loadBtnConfirm,
+                pressed && { transform: [{ translateY: 1 }] },
+              ]}
+              onPress={handleLoadPress}
+            >
+              <Text style={styles.reloadCompactBtnText}>
+                {confirmReplace ? "REPLACE?" : "↺ RELOAD"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.freeTag}>
-          <Text style={styles.freeTagText}>FREE · 0★ PENALTY</Text>
-        </View>
-      </View>
+      ) : (
+        <>
+          <View style={styles.topRow}>
+            <View style={styles.badge}>
+              <StudioIcon name="puzzle" size={13} />
+              <Text style={styles.badgeText}>GUIDED SCAFFOLDING MODE</Text>
+            </View>
+            <View style={styles.freeTag}>
+              <Text style={styles.freeTagText}>FREE · 0★ PENALTY</Text>
+            </View>
+          </View>
 
-      <Text style={styles.subtitle}>
-        Stuck on a blank editor? Use step clues or load a fill-in-the-blank{" "}
-        <Text style={styles.inlineCode}>___</Text> skeleton without spoiling
-        your solution stars.
-      </Text>
-
-      <View style={styles.actionsRow}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.toggleBtn,
-            stepsExpanded && styles.toggleBtnActive,
-            pressed && { transform: [{ translateY: 1 }] },
-          ]}
-          onPress={() => {
-            playKeyClick();
-            setExpandedStage((prev) => (prev === stageKey ? null : stageKey));
-          }}
-        >
-          <Text
-            style={[
-              styles.toggleBtnText,
-              stepsExpanded && styles.inkText,
-            ]}
-          >
-            {stepsExpanded ? "▲ HIDE STEP CLUES" : `▼ STEP CLUES (${plan.steps.length})`}
+          <Text style={styles.subtitle}>
+            Stuck on a blank editor? Use step clues or load a fill-in-the-blank{" "}
+            <Text style={styles.inlineCode}>___</Text> skeleton without spoiling
+            your solution stars.
           </Text>
-        </Pressable>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.loadBtn,
-            confirmReplace && styles.loadBtnConfirm,
-            pressed && { transform: [{ translateY: 1 }] },
-          ]}
-          onPress={handleLoadPress}
-        >
-          <Text style={styles.loadBtnText}>
-            {confirmReplace
-              ? "REPLACE DRAFT?"
-              : activeBlankCount > 0
-                ? `✓ RELOAD SKELETON (${plan.blankCount} BLANKS)`
-                : `⬇ LOAD SKELETON (${plan.blankCount} BLANKS)`}
-          </Text>
-        </Pressable>
-      </View>
+          <View style={styles.actionsRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.toggleBtn,
+                stepsExpanded && styles.toggleBtnActive,
+                pressed && { transform: [{ translateY: 1 }] },
+              ]}
+              onPress={() => {
+                playKeyClick();
+                setExpandedStage((prev) =>
+                  prev === stageKey ? null : stageKey,
+                );
+              }}
+            >
+              <Text
+                style={[
+                  styles.toggleBtnText,
+                  stepsExpanded && styles.inkText,
+                ]}
+              >
+                {stepsExpanded
+                  ? "▲ HIDE STEP CLUES"
+                  : `▼ STEP CLUES (${plan.steps.length})`}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.loadBtn,
+                confirmReplace && styles.loadBtnConfirm,
+                pressed && { transform: [{ translateY: 1 }] },
+              ]}
+              onPress={handleLoadPress}
+            >
+              <Text style={styles.loadBtnText}>
+                {confirmReplace
+                  ? "REPLACE DRAFT?"
+                  : `⬇ LOAD SKELETON (${plan.blankCount} BLANKS)`}
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      )}
 
       {stepsExpanded && (
         <View style={styles.stepsList}>
@@ -216,13 +272,45 @@ const createStyles = (StudioColors: StudioThemeColors) =>
       marginBottom: 16,
       backgroundColor: StudioColors.surface,
       borderRadius: 10,
-      borderWidth: 2,
-      borderColor: StudioColors.border,
+      borderWidth: 1.5,
+      borderColor: StudioColors.borderSubtle,
       borderLeftWidth: 4,
       borderLeftColor: StudioColors.mint,
       padding: 14,
       gap: 9,
       ...HardShadowSm,
+    },
+    cardCompact: {
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      gap: 8,
+    },
+    compactRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    compactActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    reloadCompactBtn: {
+      backgroundColor: StudioColors.bg,
+      borderWidth: 1.5,
+      borderColor: StudioColors.borderSubtle,
+      borderRadius: 7,
+      paddingHorizontal: 9,
+      paddingVertical: 6,
+      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
+    },
+    reloadCompactBtnText: {
+      color: StudioColors.textSecondary,
+      fontSize: 9.5,
+      fontWeight: "900",
+      fontFamily: MonoFont,
     },
     topRow: {
       flexDirection: "row",
