@@ -230,7 +230,7 @@ export default function ShowcaseLandingScreen({
       visibility: "visible",
       transform: [{ translateY: 0 }],
       filter: "blur(0px)",
-      transition: `opacity 920ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, transform 980ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, filter 860ms ease ${delayMs}ms`,
+      transition: `opacity 1180ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, transform 1260ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, filter 1080ms ease ${delayMs}ms`,
     };
   }
 
@@ -382,7 +382,7 @@ export default function ShowcaseLandingScreen({
           ]}
         >
           <View style={styles.heroInner}>
-            <View style={[styles.heroEyebrow, getRevealWebStyle(80, 18)]}>
+            <View style={[styles.heroEyebrow, getRevealWebStyle(110, 20)]}>
               <View style={styles.liveDot} />
               <Text style={styles.heroEyebrowText}>
                 LO-FI CODING STUDIO · 379 INTERACTIVE LESSONS & DRILLS
@@ -400,7 +400,7 @@ export default function ShowcaseLandingScreen({
                         "0 3px 0 #090616, 0 8px 26px rgba(5, 2, 14, 0.98), 0 0 44px rgba(5, 2, 14, 0.95)",
                     } as any)
                   : null,
-                getRevealWebStyle(200, 22),
+                getRevealWebStyle(260, 24),
               ]}
             >
               {"Code Like It's\n"}
@@ -417,7 +417,7 @@ export default function ShowcaseLandingScreen({
                         "0 2px 14px rgba(4, 2, 12, 1), 0 0 28px rgba(4, 2, 12, 0.96), 0 1px 2px rgba(0, 0, 0, 1)",
                     } as any)
                   : null,
-                getRevealWebStyle(330, 18),
+                getRevealWebStyle(420, 20),
               ]}
             >
               Cozy retro vibes meet serious engineering — write live Python 3.11
@@ -425,7 +425,7 @@ export default function ShowcaseLandingScreen({
               coding mini-games, and earn track diplomas.
             </Text>
 
-            <View style={[styles.heroCtaRow, getRevealWebStyle(450, 18)]}>
+            <View style={[styles.heroCtaRow, getRevealWebStyle(570, 20)]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Begin Your Adventure"

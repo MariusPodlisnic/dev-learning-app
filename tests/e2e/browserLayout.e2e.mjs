@@ -81,7 +81,7 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
   try {
     const { page, pageErrors } = session;
     // Root URL (/) lands on the Lo-Fi Arcade Orbit Showcase first, then teleports to HOME on Begin Your Adventure
-    await page.waitForSelector("text=Begin Your Adventure", { timeout: 10000 });
+    await page.waitForSelector("text=Begin Your Adventure", { timeout: 15000 });
     const landingOverflowX = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
@@ -496,7 +496,7 @@ test("Showcase route (/explore) renders Lo-Fi Arcade Orbit showcase cleanly and 
     // Cosmic word-merge intro runs on entry before revealing Showcase options
     await page.getByTestId("showcase-cosmic-intro").waitFor({ timeout: 5000 });
     await page.getByLabel("Skip cosmic intro animation").waitFor({ timeout: 5000 });
-    await page.waitForSelector("text=Begin Your Adventure", { timeout: 10000 });
+    await page.waitForSelector("text=Begin Your Adventure", { timeout: 15000 });
     await page.waitForSelector("text=Live Python 3.11 Studio", { timeout: 5000 });
     await page.waitForSelector("text=FREE TRACK", { timeout: 5000 });
     await page.waitForSelector("text=DEVY PRO", { timeout: 5000 });
@@ -576,7 +576,7 @@ test("Mobile viewport (390x844): PWA manifest, compact header, Quick Jump, Pixel
   try {
     const { page, pageErrors } = session;
     // Root URL (/) opens the Lo-Fi Arcade Orbit Showcase first with zero horizontal overflow at 390px
-    await page.waitForSelector("text=Begin Your Adventure", { timeout: 10000 });
+    await page.waitForSelector("text=Begin Your Adventure", { timeout: 15000 });
     await assertZeroMobileOverflow(page, "Default Showcase Landing");
     await page.getByLabel("Begin Your Adventure", { exact: true }).click();
 

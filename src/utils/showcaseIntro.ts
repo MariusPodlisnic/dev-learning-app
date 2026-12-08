@@ -3,34 +3,48 @@ export interface CosmicIntroWordSpec {
   text: string;
   color: string;
   fontSize: number;
+  /** Visual depth plane: 0.68 (deep background) -> 1.0 (mid) -> 1.24 (foreground hero) */
+  depth: number;
   startX: number;
   startY: number;
   ctrlX: number;
   ctrlY: number;
   startRot: number;
+  floatPhase: number;
   delay: number;
   duration: number;
 }
 
 export interface ShowcaseIntroFrame {
   elapsedSec: number;
+  /** Normalized 0..1 progress up to UI reveal */
+  progressToReveal: number;
   phase: "words" | "brand" | "assemble" | "revealed";
   isComplete: boolean;
   shouldRevealUi: boolean;
-  /** WebGL uDisperse value: 1.95 (wide cosmos sparkles) -> 0.0 (assembled 3D hologram) */
+  /** WebGL uDisperse value: 2.25 (wide deep-space cosmos) -> 0.0 (assembled 3D hologram) */
   introDisperse: number;
   /** Extra gentle rotational orbit velocity during cosmic assembly */
   introSpinBoost: number;
-  /** Smooth 0..1 fade-in for horizon ridge & perimeter cel-shaded shards */
+  /** Smooth 0..1 fade-in for twilight horizon ridge & cel-shaded perimeter shards */
   backdropDecorAlpha: number;
+  /** Volumetric center nebula intensity (swells during word convergence & DEVY bloom) */
+  nebulaCoreIntensity: number;
+  /** Delicate rotating celestial astrolabe guide rings alpha around center */
+  astrolabeAlpha: number;
   /** Brand wordmark ("DEVY") opacity, scale, letter-spacing (em), blur (px) */
   brandOpacity: number;
   brandScale: number;
   brandLetterSpacingEm: number;
   brandBlurPx: number;
+  /** Delicate hairline divider + mono caption beneath DEVY */
+  brandSubOpacity: number;
+  brandRuleScaleX: number;
   /** Shockwave rings progress (0..1 when active, -1 when inactive) */
   mergeShockProgress: number;
+  mergeEchoProgress: number;
   assembleShockProgress: number;
+  assembleEchoProgress: number;
 }
 
 export interface CosmicWordFrameState {
@@ -42,26 +56,30 @@ export interface CosmicWordFrameState {
   blurPx: number;
 }
 
-/** Total intro timeline milestones (in seconds) — slow, silky, and easy to read */
+/**
+ * Luxuriously slow, dreamy cosmic intro timeline (in seconds).
+ * Gives the viewer generous time to read every gliding phrase across the cosmos,
+ * savor the DEVY bloom, and watch 14,000+ WebGL sparkles smoothly coalesce.
+ */
 export const SHOWCASE_INTRO_TIMING = {
-  /** Words finish converging into the center core */
-  wordsEndSec: 3.35,
-  /** "DEVY" wordmark starts blooming smoothly from merged words */
-  brandStartSec: 2.75,
-  /** "DEVY" reaches full clarity & begins calm hold */
-  brandHoldStartSec: 3.4,
+  /** Words finish gliding and merging smoothly into center */
+  wordsEndSec: 5.15,
+  /** "DEVY" wordmark starts blooming slowly from converged stardust */
+  brandStartSec: 4.3,
+  /** "DEVY" reaches crisp full luminance and begins serene hold */
+  brandHoldStartSec: 5.25,
   /** "DEVY" begins airy dissolve into assembling WebGL hologram */
-  brandFadeStartSec: 4.0,
+  brandFadeStartSec: 6.05,
   /** "DEVY" fully dissolved */
-  brandEndSec: 4.65,
-  /** WebGL sparkles begin smoothly spiraling into the 3D Floating Dev Island */
-  assembleStartSec: 3.55,
-  /** WebGL hologram reaches 100% locked crystalline form */
-  assembleEndSec: 5.55,
-  /** Navbar, hero headline, subtitle & Begin Your Adventure CTA begin staggered reveal */
-  uiRevealSec: 5.1,
+  brandEndSec: 6.95,
+  /** WebGL sparkles begin spiraling smoothly into the 3D Floating Dev Island */
+  assembleStartSec: 5.35,
+  /** WebGL hologram reaches 100% locked crystalline structure */
+  assembleEndSec: 8.15,
+  /** Navbar, hero headline, subtitle & Begin Your Adventure CTA begin silky staggered reveal */
+  uiRevealSec: 7.55,
   /** Intro overlay completely finished and unmounted */
-  completeSec: 6.1,
+  completeSec: 8.85,
 } as const;
 
 export const COSMIC_INTRO_WORDS: readonly {
@@ -73,19 +91,21 @@ export const COSMIC_INTRO_WORDS: readonly {
   { text: "SYSTEM DESIGN", color: "#C4B5FD" },
   { text: "LIVE SQL", color: "#38BDF8" },
   { text: "BACKEND APIS", color: "#FF90E8" },
-  { text: "ARCADE", color: "#FB923C" },
+  { text: "MINI-GAME ARCADE", color: "#FB923C" },
   { text: "def solve():", color: "#6EE7B7" },
   { text: "O(log n)", color: "#FFDE59" },
-  { text: "SELECT *", color: "#38BDF8" },
+  { text: "SELECT * FROM", color: "#38BDF8" },
   { text: "HTTP 200 OK", color: "#FF90E8" },
-  { text: "VISUAL LAB", color: "#6EE7B7" },
+  { text: "VISUAL ALGO LAB", color: "#6EE7B7" },
   { text: "SHARDING", color: "#C4B5FD" },
   { text: "TWO POINTERS", color: "#B8FF3B" },
   { text: "JWT · TLS 1.3", color: "#FF90E8" },
   { text: "BINARY TREE", color: "#FFDE59" },
   { text: "ASYNC QUEUE", color: "#C4B5FD" },
   { text: "BUG HUNT", color: "#FB923C" },
-  { text: "INDEX SCAN", color: "#38BDF8" },
+  { text: "B-TREE INDEX", color: "#38BDF8" },
+  { text: "DYNAMIC PROG", color: "#B8FF3B" },
+  { text: "LOAD BALANCER", color: "#6EE7B7" },
 ];
 
 export function clamp01(value: number): number {
@@ -129,8 +149,9 @@ function makeRng(seed: number) {
 }
 
 /**
- * Generates curved orbital flight paths sized gracefully to the current viewport,
- * staggered across ~1.05s with a generous ~2.15s readable flight per word.
+ * Generates slow, non-overlapping clockwise galaxy streamline trajectories
+ * across 3 depth parallax planes so every phrase floats serenely and remains
+ * crystal-clear to read for 3+ seconds before smoothly curving into center.
  */
 export function buildCosmicIntroWordSpecs(
   viewportWidth: number,
@@ -140,38 +161,45 @@ export function buildCosmicIntroWordSpecs(
   const w = Math.max(340, viewportWidth);
   const h = Math.max(460, viewportHeight);
   const isCompact = w < 640;
-  const rx = Math.min(w * (isCompact ? 0.52 : 0.46), 620);
-  const ry = Math.min(h * (isCompact ? 0.42 : 0.40), 340);
+  const rx = Math.min(w * (isCompact ? 0.50 : 0.46), 630);
+  const ry = Math.min(h * (isCompact ? 0.42 : 0.41), 355);
+
+  const depthPlanes = [1.18, 0.96, 0.76, 1.06] as const;
 
   return COSMIC_INTRO_WORDS.map((item, idx) => {
     const baseAngle =
-      (idx / COSMIC_INTRO_WORDS.length) * Math.PI * 2 + (rng() - 0.5) * 0.22;
-    const radiusScale = 0.88 + rng() * 0.28;
+      (idx / COSMIC_INTRO_WORDS.length) * Math.PI * 2 + (rng() - 0.5) * 0.14;
+    const depth = depthPlanes[idx % depthPlanes.length];
+    const radiusScale = 0.86 + (idx % 3) * 0.11 + rng() * 0.08;
     const startX = Math.cos(baseAngle) * rx * radiusScale;
     const startY = Math.sin(baseAngle) * ry * radiusScale;
 
     // Uniform clockwise cosmic spiral streamline so neighboring words never cross paths
-    const tangentAngle = baseAngle + 0.52;
-    const ctrlX = Math.cos(tangentAngle) * rx * 0.54;
-    const ctrlY = Math.sin(tangentAngle) * ry * 0.54;
+    const tangentAngle = baseAngle + 0.54;
+    const ctrlX = Math.cos(tangentAngle) * rx * 0.56;
+    const ctrlY = Math.sin(tangentAngle) * ry * 0.56;
 
-    // Stagger evenly into 3 gentle waves so words remain clearly readable
-    const wave = idx % 3;
-    const delay = wave * 0.28 + (Math.floor(idx / 3) / 6) * 0.34;
-    const duration = 2.15 + rng() * 0.32;
+    // Stagger across 4 unhurried waves (0.0s -> 1.48s) with ~3.45s readable flight each
+    const wave = idx % 4;
+    const withinWave = Math.floor(idx / 4) / 5;
+    const delay = wave * 0.34 + withinWave * 0.32;
+    const duration = 3.45 + rng() * 0.38;
+
+    const baseSize = isCompact ? 11.5 : 14.5;
+    const fontSize = Math.round(baseSize * (0.84 + depth * 0.24));
 
     return {
       id: `cosmic-word-${idx}`,
       text: item.text,
       color: item.color,
-      fontSize: isCompact
-        ? 11 + Math.floor(rng() * 5)
-        : 13 + Math.floor(rng() * 8),
+      fontSize,
+      depth,
       startX,
       startY,
       ctrlX,
       ctrlY,
-      startRot: (rng() - 0.5) * 14,
+      startRot: (rng() - 0.5) * 10,
+      floatPhase: rng() * Math.PI * 2,
       delay,
       duration,
     };
@@ -179,41 +207,59 @@ export function buildCosmicIntroWordSpecs(
 }
 
 /**
- * Evaluates a single flying word's silky quadratic-Bezier position, scale,
- * opacity, and focus at time `elapsedSec`.
- * Stays crisp and easily readable through the first 68% of flight, then smoothly
- * accelerates and merges into the center light core.
+ * Evaluates a single flying word's silky quadratic-Bezier orbit, weightless
+ * hover drift, depth-plane scale, opacity, and subtle merge blur.
+ * Remains completely crisp and readable through the first 74% of its flight.
  */
 export function evaluateCosmicWordFrame(
   spec: CosmicIntroWordSpec,
   elapsedSec: number,
 ): CosmicWordFrameState {
   const rawT = (elapsedSec - spec.delay) / spec.duration;
-  if (rawT <= 0 || rawT >= 1.04) {
-    return { opacity: 0, x: spec.startX, y: spec.startY, scale: 1, rotateDeg: spec.startRot, blurPx: 0 };
+  if (rawT <= 0 || rawT >= 1.03) {
+    return {
+      opacity: 0,
+      x: spec.startX,
+      y: spec.startY,
+      scale: spec.depth,
+      rotateDeg: spec.startRot,
+      blurPx: 0,
+    };
   }
 
   const t = clamp01(rawT);
-  // Two-stage smooth flight: gentle readable float (0..0.65) -> smooth inward convergence (0.65..1.0)
-  const slowGlide = easeOutCubic(Math.min(1, t / 0.72)) * 0.36;
-  const mergePull = easeInOutCubic(clamp01((t - 0.32) / 0.68)) * 0.64;
+
+  // Two-stage dreamy flight:
+  // 0..0.72: slow, airy weightless drift along outer spiral arc (crystal clear!)
+  // 0.40..1.00: smooth quintic gravity curve pulling gently into center core
+  const slowGlide = easeOutCubic(Math.min(1, t / 0.76)) * 0.30;
+  const mergePull = easeInOutQuint(clamp01((t - 0.28) / 0.72)) * 0.70;
   const pathP = clamp01(slowGlide + mergePull);
 
   // Quadratic Bezier from (startX, startY) -> (ctrlX, ctrlY) -> (0, 0)
   const inv = 1 - pathP;
+  const weightlessBob = Math.sin(elapsedSec * 1.45 + spec.floatPhase) * 6 * inv;
   const x = inv * inv * spec.startX + 2 * inv * pathP * spec.ctrlX;
-  const y = inv * inv * spec.startY + 2 * inv * pathP * spec.ctrlY;
+  const y =
+    inv * inv * spec.startY + 2 * inv * pathP * spec.ctrlY + weightlessBob;
 
-  const fadeIn = easeOutCubic(clamp01(t / 0.22));
-  const fadeOut = 1 - easeInOutSine(clamp01((t - 0.78) / 0.22));
-  const opacity = fadeIn * fadeOut * 0.94;
+  const fadeIn = easeInOutSine(clamp01(t / 0.22));
+  const fadeOut = 1 - easeInOutSine(clamp01((t - 0.80) / 0.20));
+  const depthAlpha = lerp(0.72, 1.0, clamp01((spec.depth - 0.7) / 0.5));
+  const opacity = fadeIn * fadeOut * depthAlpha * 0.96;
 
-  // Crisp full readability during main glide, subtle merge scale-down & air blur at very end
-  const scale = lerp(1.06, 0.36, easeInOutCubic(clamp01((t - 0.45) / 0.55)));
+  // Crisp full size during readable glide, smooth graceful convergence scale-down at end
+  const scale =
+    spec.depth * lerp(1.03, 0.34, easeInOutCubic(clamp01((t - 0.56) / 0.44)));
   const rotateDeg = lerp(spec.startRot, 0, easeInOutSine(pathP));
-  const blurPx = t > 0.76 ? easeInOutSine((t - 0.76) / 0.24) * 10 : 0;
+  const blurPx = t > 0.80 ? easeInOutSine((t - 0.80) / 0.20) * 10 : 0;
 
   return { opacity, x, y, scale, rotateDeg, blurPx };
+}
+
+function shockProgress(elapsedSec: number, startSec: number, durSec: number) {
+  const p = (elapsedSec - startSec) / durSec;
+  return p >= 0 && p <= 1 ? p : -1;
 }
 
 /**
@@ -226,24 +272,31 @@ export function getShowcaseIntroFrame(
   if (skipped || elapsedSec >= SHOWCASE_INTRO_TIMING.completeSec) {
     return {
       elapsedSec,
+      progressToReveal: 1,
       phase: "revealed",
       isComplete: true,
       shouldRevealUi: true,
       introDisperse: 0,
       introSpinBoost: 0,
       backdropDecorAlpha: 1,
+      nebulaCoreIntensity: 0,
+      astrolabeAlpha: 0,
       brandOpacity: 0,
       brandScale: 1,
-      brandLetterSpacingEm: 0.04,
+      brandLetterSpacingEm: 0.06,
       brandBlurPx: 0,
+      brandSubOpacity: 0,
+      brandRuleScaleX: 0,
       mergeShockProgress: -1,
+      mergeEchoProgress: -1,
       assembleShockProgress: -1,
+      assembleEchoProgress: -1,
     };
   }
 
   const t = Math.max(0, elapsedSec);
+  const progressToReveal = clamp01(t / SHOWCASE_INTRO_TIMING.uiRevealSec);
 
-  // Phase classification
   let phase: ShowcaseIntroFrame["phase"] = "words";
   if (t >= SHOWCASE_INTRO_TIMING.uiRevealSec) {
     phase = "revealed";
@@ -253,28 +306,41 @@ export function getShowcaseIntroFrame(
     phase = "brand";
   }
 
-  // Smooth WebGL sparkle dispersion: starts wide in deep cosmos (1.95), smoothly glides to 0.0!
+  // Smooth WebGL sparkle dispersion: starts wide in deep cosmos (2.25), glides smoothly to 0.0 over 2.8s!
   const assembleT = clamp01(
     (t - SHOWCASE_INTRO_TIMING.assembleStartSec) /
       (SHOWCASE_INTRO_TIMING.assembleEndSec -
         SHOWCASE_INTRO_TIMING.assembleStartSec),
   );
-  const introDisperse = 1.95 * (1 - easeInOutQuint(assembleT));
+  const introDisperse = 2.25 * (1 - easeInOutQuint(assembleT));
   const introSpinBoost =
     assembleT > 0 && assembleT < 1
-      ? Math.sin(assembleT * Math.PI) * 0.52
+      ? Math.sin(assembleT * Math.PI) * 0.46
       : t < SHOWCASE_INTRO_TIMING.assembleStartSec
-        ? 0.08
+        ? 0.06
         : 0;
 
-  // Fade in perimeter cel-shaded shards & horizon ridge smoothly after hologram takes shape
-  const backdropDecorAlpha = easeInOutSine(clamp01((t - 4.1) / 1.3));
+  // Fade in twilight horizon & cel-shaded perimeter shards softly as the hologram locks in
+  const backdropDecorAlpha = easeInOutSine(clamp01((t - 6.2) / 1.75));
 
-  // Luminous "DEVY" brand bloom (2.75s -> 4.65s) with calm readable hold
+  // Volumetric center nebula blooms gently as words converge, glows warmly behind DEVY, then dissolves into hologram
+  const nebulaIn = easeInOutSine(clamp01((t - 2.6) / 2.2));
+  const nebulaOut = 1 - easeInOutSine(clamp01((t - 6.6) / 1.9));
+  const nebulaCoreIntensity = nebulaIn * nebulaOut;
+
+  // Delicate rotating celestial astrolabe rings visible around DEVY bloom & early assembly
+  const astroIn = easeInOutSine(clamp01((t - 3.6) / 1.3));
+  const astroOut = 1 - easeInOutSine(clamp01((t - 6.4) / 1.5));
+  const astrolabeAlpha = astroIn * astroOut;
+
+  // Sculpted "DEVY" brand crystallization + serene hold + airy dissolve
   let brandOpacity = 0;
   let brandScale = 0.84;
-  let brandLetterSpacingEm = 0.34;
+  let brandLetterSpacingEm = 0.44;
   let brandBlurPx = 0;
+  let brandSubOpacity = 0;
+  let brandRuleScaleX = 0;
+
   if (
     t >= SHOWCASE_INTRO_TIMING.brandStartSec &&
     t <= SHOWCASE_INTRO_TIMING.brandEndSec
@@ -294,33 +360,39 @@ export function getShowcaseIntroFrame(
       ),
     );
     brandOpacity = enterP * (1 - exitP);
-    brandScale = lerp(0.84, 1.03, enterP) + exitP * 0.24;
-    brandLetterSpacingEm = lerp(0.34, 0.04, enterP) + exitP * 0.28;
-    brandBlurPx = (1 - enterP) * 6 + exitP * 14;
+    brandScale = lerp(0.84, 1.02, enterP) + exitP * 0.22;
+    brandLetterSpacingEm = lerp(0.44, 0.06, enterP) + exitP * 0.30;
+    brandBlurPx = (1 - enterP) * 7 + exitP * 14;
+
+    const subEnter = easeOutCubic(
+      clamp01((t - (SHOWCASE_INTRO_TIMING.brandStartSec + 0.35)) / 0.65),
+    );
+    brandSubOpacity = subEnter * (1 - exitP);
+    brandRuleScaleX = easeInOutCubic(
+      clamp01((t - (SHOWCASE_INTRO_TIMING.brandStartSec + 0.25)) / 0.75),
+    ) * (1 - exitP);
   }
-
-  // Soft expanding cosmic shockwaves on DEVY merge (2.85s) & Hologram ignition (3.85s)
-  const mergeShockRaw = (t - 2.85) / 1.35;
-  const mergeShockProgress =
-    mergeShockRaw >= 0 && mergeShockRaw <= 1 ? mergeShockRaw : -1;
-
-  const assembleShockRaw = (t - 3.85) / 1.45;
-  const assembleShockProgress =
-    assembleShockRaw >= 0 && assembleShockRaw <= 1 ? assembleShockRaw : -1;
 
   return {
     elapsedSec: t,
+    progressToReveal,
     phase,
     isComplete: false,
     shouldRevealUi: t >= SHOWCASE_INTRO_TIMING.uiRevealSec,
     introDisperse,
     introSpinBoost,
     backdropDecorAlpha,
+    nebulaCoreIntensity,
+    astrolabeAlpha,
     brandOpacity,
     brandScale,
     brandLetterSpacingEm,
     brandBlurPx,
-    mergeShockProgress,
-    assembleShockProgress,
+    brandSubOpacity,
+    brandRuleScaleX,
+    mergeShockProgress: shockProgress(t, 4.45, 1.85),
+    mergeEchoProgress: shockProgress(t, 4.78, 1.95),
+    assembleShockProgress: shockProgress(t, 5.75, 2.0),
+    assembleEchoProgress: shockProgress(t, 6.1, 2.1),
   };
 }

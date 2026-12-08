@@ -358,22 +358,34 @@ export default function ShowcaseOrbitBackdrop({
     })).filter((sh) => Math.hypot((sh.x - 0.5) * 1.38, sh.y - 0.45) >= 0.37);
 
     const glyphTokens = ["0", "1", "λ", "{}", "def", "=>"];
-    const stars: StarDot[] = Array.from({ length: 92 }, () => ({
+    const stars: StarDot[] = Array.from({ length: 112 }, () => ({
       x: artRng(),
       y: artRng(),
-      r: 0.8 + artRng() * 1.5,
+      r: 0.75 + artRng() * 1.55,
       phase: artRng() * Math.PI * 2,
       glyph:
-        artRng() < 0.2
+        artRng() < 0.18
           ? glyphTokens[Math.floor(artRng() * glyphTokens.length)]
           : null,
     }));
 
-    const comets = Array.from({ length: 4 }, (_, idx) => ({
-      phase: idx * 1.65,
-      yFrac: 0.14 + artRng() * 0.48,
-      speed: 0.34 + artRng() * 0.26,
-      color: ["#B8FF3B", "#38BDF8", "#FF90E8", "#FFDE59"][idx],
+    // 18 hero 4-point diffraction jewel stars twinkling gently across deep cosmos
+    const jewelStars = Array.from({ length: 18 }, (_, idx) => ({
+      x: 0.05 + artRng() * 0.9,
+      y: 0.06 + artRng() * 0.84,
+      len: 5 + artRng() * 9,
+      phase: artRng() * Math.PI * 2,
+      speed: 1.1 + artRng() * 1.7,
+      color: ["#FFFFFF", "#B8FF3B", "#38BDF8", "#FF90E8", "#FFDE59", "#C4B5FD"][
+        idx % 6
+      ],
+    }));
+
+    const comets = Array.from({ length: 5 }, (_, idx) => ({
+      phase: idx * 1.48,
+      yFrac: 0.10 + artRng() * 0.56,
+      speed: 0.24 + artRng() * 0.22,
+      color: ["#B8FF3B", "#38BDF8", "#FF90E8", "#FFDE59", "#6EE7B7"][idx],
     }));
 
     let vw = window.innerWidth || 1280;
@@ -474,52 +486,158 @@ export default function ShowcaseOrbitBackdrop({
           }
         }
 
-        // 1b. Gentle cosmic shooting sparkles gliding across the starfield
+        // 1b. Crisp 4-point diffraction hero jewel stars pulsing softly in deep space
+        for (let i = 0; i < jewelStars.length; i += 1) {
+          const js = jewelStars[i];
+          const jx = (((js.x * vw - mx * 22) % vw) + vw) % vw;
+          const jy =
+            (((js.y * vh - my * 15 - tSec * 2.1) % vh) + vh) % vh;
+          const pulse =
+            0.22 +
+            0.78 * Math.pow(0.5 + 0.5 * Math.sin(tSec * js.speed + js.phase), 2);
+          const spike = js.len * (0.65 + pulse * 0.55);
+          artCtx.save();
+          artCtx.strokeStyle = js.color;
+          artCtx.fillStyle = js.color;
+          artCtx.globalAlpha =
+            pulse * (introFrame.isComplete ? 0.52 : 0.84);
+          artCtx.lineWidth = 1.05;
+          artCtx.beginPath();
+          artCtx.moveTo(jx - spike, jy);
+          artCtx.lineTo(jx + spike, jy);
+          artCtx.moveTo(jx, jy - spike);
+          artCtx.lineTo(jx, jy + spike);
+          artCtx.stroke();
+          artCtx.beginPath();
+          artCtx.arc(jx, jy, 1.5 + pulse * 0.9, 0, Math.PI * 2);
+          artCtx.fill();
+          artCtx.restore();
+        }
+
+        // 1c. Slow luminous shooting comets with glowing heads + multi-stop tails
         for (let i = 0; i < comets.length; i += 1) {
           const c = comets[i];
-          const cycle = (tSec * c.speed + c.phase) % 5.8;
-          if (cycle < 1.1) {
-            const p = cycle / 1.1;
-            const x1 = -110 + (vw + 260) * p;
-            const y1 = c.yFrac * vh + p * 120;
-            const grad = artCtx.createLinearGradient(
-              x1,
-              y1,
-              x1 - 110,
-              y1 - 24,
-            );
-            grad.addColorStop(0, c.color);
+          const cycle = (tSec * c.speed + c.phase) % 6.2;
+          if (cycle < 1.55) {
+            const p = cycle / 1.55;
+            const x1 = -130 + (vw + 300) * p;
+            const y1 = c.yFrac * vh + p * 135;
+            const tailX = x1 - 140;
+            const tailY = y1 - 30;
+            const grad = artCtx.createLinearGradient(x1, y1, tailX, tailY);
+            grad.addColorStop(0, "#FFFFFF");
+            grad.addColorStop(0.18, c.color);
             grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+            const alpha =
+              Math.sin(p * Math.PI) * (introFrame.isComplete ? 0.34 : 0.78);
             artCtx.save();
             artCtx.strokeStyle = grad;
-            artCtx.lineWidth = 1.6;
-            artCtx.globalAlpha =
-              Math.sin(p * Math.PI) * (introFrame.isComplete ? 0.38 : 0.75);
+            artCtx.lineWidth = 1.75;
+            artCtx.globalAlpha = alpha;
             artCtx.beginPath();
             artCtx.moveTo(x1, y1);
-            artCtx.lineTo(x1 - 110, y1 - 24);
+            artCtx.lineTo(tailX, tailY);
             artCtx.stroke();
+            artCtx.fillStyle = "#FFFFFF";
+            artCtx.beginPath();
+            artCtx.arc(x1, y1, 2.0, 0, Math.PI * 2);
+            artCtx.fill();
             artCtx.restore();
           }
         }
 
-        // 1c. Smooth luminous radial shockwave rings on DEVY merge & hologram assembly
-        const maxShockR = Math.min(vw, vh) * 0.56;
-        const drawShock = (progress: number, color: string, scaleMul: number) => {
+        // 1d. Volumetric breathing center nebula glow during word convergence & DEVY bloom
+        if (introFrame.nebulaCoreIntensity > 0.01) {
+          const coreR = Math.min(vw, vh) * 0.44;
+          const neb = artCtx.createRadialGradient(
+            vw * 0.5,
+            vh * 0.5,
+            6,
+            vw * 0.5,
+            vh * 0.5,
+            coreR,
+          );
+          const ni = introFrame.nebulaCoreIntensity;
+          neb.addColorStop(0, `rgba(184, 255, 59, ${(0.18 * ni).toFixed(3)})`);
+          neb.addColorStop(0.32, `rgba(56, 189, 248, ${(0.14 * ni).toFixed(3)})`);
+          neb.addColorStop(0.68, `rgba(168, 85, 247, ${(0.10 * ni).toFixed(3)})`);
+          neb.addColorStop(1, "rgba(0, 0, 0, 0)");
+          artCtx.fillStyle = neb;
+          artCtx.fillRect(0, 0, vw, vh);
+        }
+
+        // 1e. Delicate counter-rotating celestial astrolabe guide arcs around DEVY bloom & assembly
+        if (introFrame.astrolabeAlpha > 0.01) {
+          const cx = vw * 0.5;
+          const cy = vh * 0.5;
+          const baseR = Math.min(vw, vh) * 0.255;
+          const aa = introFrame.astrolabeAlpha;
+          artCtx.save();
+          artCtx.translate(cx, cy);
+
+          // Inner fine dashed orbit ring
+          artCtx.save();
+          artCtx.rotate(tSec * 0.14);
+          artCtx.strokeStyle = `rgba(184, 255, 59, ${(0.34 * aa).toFixed(3)})`;
+          artCtx.lineWidth = 1.1;
+          artCtx.setLineDash([7, 11]);
+          artCtx.beginPath();
+          artCtx.arc(0, 0, baseR, 0, Math.PI * 2);
+          artCtx.stroke();
+          artCtx.restore();
+
+          // Outer counter-rotating celestial ring + 24 micro degree ticks
+          artCtx.save();
+          artCtx.rotate(-tSec * 0.09);
+          artCtx.strokeStyle = `rgba(56, 189, 248, ${(0.28 * aa).toFixed(3)})`;
+          artCtx.lineWidth = 1;
+          artCtx.setLineDash([3, 14]);
+          artCtx.beginPath();
+          artCtx.arc(0, 0, baseR * 1.32, 0, Math.PI * 2);
+          artCtx.stroke();
+          artCtx.setLineDash([]);
+
+          for (let k = 0; k < 24; k += 1) {
+            const ang = (k / 24) * Math.PI * 2;
+            const major = k % 6 === 0;
+            const r0 = baseR * 1.29;
+            const r1 = baseR * (major ? 1.37 : 1.34);
+            artCtx.strokeStyle = major
+              ? `rgba(255, 222, 89, ${(0.48 * aa).toFixed(3)})`
+              : `rgba(244, 240, 230, ${(0.22 * aa).toFixed(3)})`;
+            artCtx.beginPath();
+            artCtx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+            artCtx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+            artCtx.stroke();
+          }
+          artCtx.restore();
+          artCtx.restore();
+        }
+
+        // 1f. Dual-echo harmonic shockwave rings on DEVY merge & hologram assembly
+        const maxShockR = Math.min(vw, vh) * 0.62;
+        const drawShock = (
+          progress: number,
+          color: string,
+          scaleMul: number,
+          peakAlpha: number,
+        ) => {
           if (progress < 0 || progress > 1) return;
           const eased = 1 - Math.pow(1 - progress, 3);
           const radius = eased * maxShockR * scaleMul;
           artCtx.save();
           artCtx.strokeStyle = color;
-          artCtx.globalAlpha = (1 - progress) * 0.55;
-          artCtx.lineWidth = 2.2 * (1 - progress) + 0.5;
+          artCtx.globalAlpha = (1 - progress) * peakAlpha;
+          artCtx.lineWidth = 2.0 * (1 - progress) + 0.5;
           artCtx.beginPath();
           artCtx.arc(vw * 0.5, vh * 0.5, radius, 0, Math.PI * 2);
           artCtx.stroke();
           artCtx.restore();
         };
-        drawShock(introFrame.mergeShockProgress, "#B8FF3B", 0.85);
-        drawShock(introFrame.assembleShockProgress, "#38BDF8", 1.12);
+        drawShock(introFrame.mergeShockProgress, "#B8FF3B", 0.86, 0.52);
+        drawShock(introFrame.mergeEchoProgress, "#6EE7B7", 1.04, 0.30);
+        drawShock(introFrame.assembleShockProgress, "#38BDF8", 1.12, 0.50);
+        drawShock(introFrame.assembleEchoProgress, "#FF90E8", 1.28, 0.28);
 
         // 2 & 3. Curved twilight horizon ridge + perimeter cel-shaded shards (fade in cleanly after cosmos intro)
         if (introFrame.backdropDecorAlpha > 0.01) {
