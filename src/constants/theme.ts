@@ -598,6 +598,26 @@ export const GlassModalSurface =
     default: {},
   }) || {};
 
+export const GlassHeader =
+  Platform.select({
+    web: {
+      backdropFilter: 'blur(16px) saturate(135%)',
+      WebkitBackdropFilter: 'blur(16px) saturate(135%)',
+      boxShadow:
+        '0 8px 24px rgba(0, 0, 0, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.06)',
+    } as any,
+    default: {},
+  }) || {};
+
+export const GlassOverlay =
+  Platform.select({
+    web: {
+      backdropFilter: 'blur(10px) saturate(115%)',
+      WebkitBackdropFilter: 'blur(10px) saturate(115%)',
+    } as any,
+    default: {},
+  }) || {};
+
 export const HardShadowHero =
   Platform.select({
     web: { boxShadow: '5px 5px 0px var(--dl-ink-shadow, #000000)' } as any,

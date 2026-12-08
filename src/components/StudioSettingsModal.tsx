@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import {
   getStudioPaletteMeta,
-  HardShadow,
+  GlassModalSurface,
   HardShadowSm,
   isStudioPaletteUnlocked,
   MonoFont,
@@ -862,16 +862,14 @@ const createStyles = (StudioColors: StudioThemeColors) =>
       maxHeight: "90%",
       backgroundColor: StudioColors.surface,
       borderRadius: 16,
-      borderWidth: 2,
-      borderColor: StudioColors.border,
+      borderWidth: 1.5,
+      borderColor: StudioColors.borderSubtle,
       overflow: "hidden",
-      ...HardShadow,
+      ...GlassModalSurface,
     },
     topAccentBar: {
-      height: 7,
+      height: 4,
       backgroundColor: StudioColors.mint,
-      borderBottomWidth: 2,
-      borderBottomColor: StudioColors.border,
     },
     headerRow: {
       flexDirection: "row",

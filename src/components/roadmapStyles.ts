@@ -1,5 +1,7 @@
 import { Platform, StyleSheet } from "react-native";
 import {
+  DisplayFont,
+  GlassSurface,
   HardShadow,
   HardShadowSm,
   MonoFont,
@@ -61,8 +63,9 @@ export const createRoadmapStyles = (StudioColors: StudioThemeColors) =>
     },
     mainHeading: {
       color: StudioColors.textPrimary,
-      fontSize: 30,
-      fontWeight: "900",
+      fontFamily: DisplayFont,
+      fontSize: 31,
+      fontWeight: "700",
       letterSpacing: -0.7,
     },
     subHeading: {
@@ -177,20 +180,20 @@ export const createRoadmapStyles = (StudioColors: StudioThemeColors) =>
     trackPathCard: {
       backgroundColor: StudioColors.surface,
       borderRadius: 12,
-      borderWidth: 2,
-      borderColor: StudioColors.border,
+      borderWidth: 1,
+      borderColor: StudioColors.borderSubtle,
       padding: 10,
       gap: 5,
-      ...HardShadowSm,
+      ...GlassSurface,
       ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
     },
     trackPathCardActive: {
-      borderWidth: 2.5,
+      borderWidth: 1.5,
       borderColor: StudioColors.ink,
-      ...HardShadow,
+      ...HardShadowSm,
     },
     trackPathCardHover: {
-      ...HardShadow,
+      borderColor: StudioColors.border,
     },
     trackPathTopRow: {
       flexDirection: "row",
@@ -225,8 +228,9 @@ export const createRoadmapStyles = (StudioColors: StudioThemeColors) =>
     },
     trackPathTitle: {
       color: StudioColors.textPrimary,
+      fontFamily: DisplayFont,
       fontSize: 15,
-      fontWeight: "900",
+      fontWeight: "700",
       letterSpacing: -0.2,
     },
     trackPathHook: {

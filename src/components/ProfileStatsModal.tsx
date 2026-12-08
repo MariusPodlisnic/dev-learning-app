@@ -12,7 +12,7 @@ import {
 } from "../constants/certificates";
 import { MAX_STREAK_SHIELDS } from "../constants/streaks";
 import {
-  HardShadow,
+  GlassModalSurface,
   HardShadowSm,
   MonoFont,
   StudioColors,
@@ -739,25 +739,23 @@ const createStyles = (StudioColors: StudioThemeColors) =>
   card: {
     backgroundColor: StudioColors.surface,
     padding: 22,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: StudioColors.border,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: StudioColors.borderSubtle,
     width: 500,
     maxWidth: "94%",
     maxHeight: "90%",
     overflow: "hidden",
     position: "relative",
-    ...HardShadow,
+    ...GlassModalSurface,
   },
   topAccentBar: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 8,
+    height: 4,
     backgroundColor: StudioColors.violet,
-    borderBottomWidth: 2,
-    borderBottomColor: StudioColors.border,
   },
   headerRow: {
     flexDirection: "row",

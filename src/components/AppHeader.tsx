@@ -18,6 +18,7 @@ import {
 } from "./StudioIcon";
 import {
   getStudioPaletteMeta,
+  GlassHeader,
   HardShadow,
   HardShadowSm,
   MonoFont,
@@ -1004,13 +1005,14 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 6,
-      borderBottomWidth: 2,
-      borderBottomColor: StudioColors.border,
+      borderBottomWidth: 1,
+      borderBottomColor: StudioColors.borderSubtle,
       backgroundColor: StudioColors.surface,
       flexDirection: "column",
       alignItems: "stretch",
       zIndex: 100,
       gap: 7,
+      ...GlassHeader,
     },
     headerCompact: {
       flexDirection: "row",
@@ -1186,7 +1188,7 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       position: "relative",
       maxWidth: "100%",
       backgroundColor: StudioColors.bg,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: StudioColors.borderSubtle,
       borderRadius: 10,
       paddingHorizontal: 6,

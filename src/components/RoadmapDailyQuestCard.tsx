@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import {
-  HardShadow,
+  GlassSurface,
   HardShadowSm,
   MonoFont,
   StudioColors,
@@ -242,12 +242,12 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     card: {
       width: "100%",
       backgroundColor: StudioColors.surface,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderColor: StudioColors.border,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: StudioColors.borderSubtle,
       overflow: "hidden",
       marginBottom: 12,
-      ...HardShadow,
+      ...GlassSurface,
     },
     cardClaimed: {
       borderColor: StudioColors.cardDoneBorder,

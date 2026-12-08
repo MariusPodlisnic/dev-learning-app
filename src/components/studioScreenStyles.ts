@@ -1,5 +1,6 @@
 import { Platform, StyleSheet } from "react-native";
 import {
+  GlassOverlay,
   MonoFont,
   StudioThemeColors,
 } from "../constants/theme";
@@ -179,10 +180,11 @@ export const getStudioScreenStyles = (StudioColors: StudioThemeColors) =>
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: "rgba(17, 17, 17, 0.7)",
+      backgroundColor: "rgba(10, 12, 18, 0.64)",
       justifyContent: "center",
       alignItems: "center",
       zIndex: 999,
+      ...GlassOverlay,
     },
     modalContent: { alignItems: "center" },
   });

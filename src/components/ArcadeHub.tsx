@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
-  HardShadow,
+  DisplayFont,
+  GlassSurface,
   HardShadowSm,
   MonoFont,
   StudioColors,
@@ -61,8 +62,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-01",
     title: "Production Bug Hunt",
     shortTitle: "BUG HUNT",
-    tagline:
-      "Diagnose and patch broken Python & algorithm incidents with live test harnesses, Daily Seed, and Hard Mode.",
+    tagline: "Spot and patch real Python bugs against live tests.",
     durationBadge: "2–4 MIN · LIVE CODE",
     icon: "nav_bughunt",
     accent: StudioColors.coral,
@@ -75,8 +75,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-02",
     title: "60s Speed Blitz",
     shortTitle: "SPEED BLITZ",
-    tagline:
-      "Race the 60-second arcade clock to fill syntax blanks, spot Big-O traps, and chain combo multipliers.",
+    tagline: "Beat the 60s clock on syntax blanks & Big-O traps.",
     durationBadge: "60 SEC · 48 CARDS",
     icon: "nav_blitz",
     accent: StudioColors.lime,
@@ -89,8 +88,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-03",
     title: "Flashcards Concept Deck",
     shortTitle: "FLASH DECK",
-    tagline:
-      "Flip rapid-recall Python, Algorithms, and System Design cards with pitfalls & spaced misses review.",
+    tagline: "Rapid-recall Python, Algos, Systems, SQL & API cards.",
     durationBadge: "1–2 MIN · NO TYPING",
     icon: "nav_flashcards",
     accent: StudioColors.mint,
@@ -103,8 +101,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-04",
     title: "Output Detective",
     shortTitle: "DETECTIVE",
-    tagline:
-      "Read short Python & system traces, predict the exact output without typing, and inspect step-by-step clues.",
+    tagline: "Read short traces and predict exact output — zero typing.",
     durationBadge: "2 MIN · 18 CASES",
     icon: "nav_detective",
     accent: "#38BDF8",
@@ -117,8 +114,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-05",
     title: "Cozy Mini-Builds",
     shortTitle: "MINI-BUILDS",
-    tagline:
-      "Code tiny Python tools—Password Meter, URL Shortener, and Dice RPG—and test them live in an interactive widget.",
+    tagline: "Build mini Python tools and test them in live widgets.",
     durationBadge: "5 MIN · LIVE WIDGET",
     icon: "nav_minibuilds",
     accent: StudioColors.violet,
@@ -131,8 +127,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-06",
     title: "Python Playground",
     shortTitle: "PLAYGROUND",
-    tagline:
-      "Experiment freely in a full-screen Python 3.11 scratchpad with 6 starter templates (including SQLite), instant output, and saved snippets.",
+    tagline: "Open Python 3.11 + SQLite scratchpad with shareable links.",
     durationBadge: "FREE PLAY · PY 3.11",
     icon: "terminal",
     accent: StudioColors.yellow,
@@ -145,8 +140,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-07",
     title: "Code Refactor Golf",
     shortTitle: "BIG-O GOLF",
-    tagline:
-      "Optimize working O(n²) Python into crisp linear code under Line Par to score Gold Eagles in live Python 3.11.",
+    tagline: "Turn slow O(n²) loops into crisp O(n) code under Par.",
     durationBadge: "3 MIN · 6 HOLES",
     icon: "bolt",
     accent: "#FB923C",
@@ -159,8 +153,7 @@ export const ARCADE_CARTRIDGES: readonly ArcadeCartridgeMeta[] = [
     code: "CART-08",
     title: "Mock Tech Interview",
     shortTitle: "INTERVIEW",
-    tagline:
-      "Tackle a 25-minute realistic loop (1 Algo + 1 Systems round, no solution peeks) and earn a 100-pt Hiring Scorecard.",
+    tagline: "25-minute 2-round live loop with a 100-pt Hiring Scorecard.",
     durationBadge: "25 MIN · 2 ROUNDS",
     icon: "briefcase",
     accent: "#C4B5FD",
@@ -618,17 +611,15 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     },
     heroCard: {
       backgroundColor: StudioColors.surface,
-      borderWidth: 2.5,
-      borderColor: StudioColors.border,
+      borderWidth: 1,
+      borderColor: StudioColors.borderSubtle,
       borderRadius: 16,
       overflow: "hidden",
-      ...HardShadow,
+      ...GlassSurface,
     },
     heroTopRibbon: {
-      height: 7,
+      height: 4,
       backgroundColor: StudioColors.pink,
-      borderBottomWidth: 2,
-      borderBottomColor: StudioColors.border,
     },
     heroBody: {
       padding: 18,
@@ -672,8 +663,9 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     },
     heroTitle: {
       color: StudioColors.textPrimary,
-      fontSize: 22,
-      fontWeight: "900",
+      fontFamily: DisplayFont,
+      fontSize: 23,
+      fontWeight: "700",
       letterSpacing: -0.4,
     },
     heroDesc: {
@@ -816,11 +808,11 @@ const createStyles = (StudioColors: StudioThemeColors) =>
       flex: 1,
       minWidth: 280,
       backgroundColor: StudioColors.surface,
-      borderWidth: 2.5,
-      borderColor: StudioColors.border,
+      borderWidth: 1,
+      borderColor: StudioColors.borderSubtle,
       borderRadius: 15,
       overflow: "hidden",
-      ...HardShadow,
+      ...GlassSurface,
       ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
     },
     cartSpine: {

@@ -11,6 +11,8 @@ import {
 import { getCurriculumLessonSortKey } from "../constants/certificates";
 import { MAX_STREAK_SHIELDS } from "../constants/streaks";
 import {
+  DisplayFont,
+  GlassSurface,
   HardShadow,
   HardShadowSm,
   MonoFont,
@@ -537,11 +539,11 @@ const createStyles = (colors: StudioThemeColors) =>
       alignItems: "center",
       gap: 20,
       backgroundColor: colors.surface,
-      borderWidth: 2.5,
-      borderColor: colors.border,
+      borderWidth: 1,
+      borderColor: colors.borderSubtle,
       borderRadius: 18,
-      padding: 18,
-      ...HardShadow,
+      padding: 20,
+      ...GlassSurface,
     },
     heroShellNarrow: {
       flexDirection: "column",
@@ -591,10 +593,11 @@ const createStyles = (colors: StudioThemeColors) =>
     },
     heroHeadline: {
       color: colors.textPrimary,
-      fontSize: 28,
-      lineHeight: 33,
-      fontWeight: "900",
-      letterSpacing: -0.6,
+      fontFamily: DisplayFont,
+      fontSize: 30,
+      lineHeight: 35,
+      fontWeight: "700",
+      letterSpacing: -0.7,
     },
     heroHeadlinePhone: {
       fontSize: 22,
@@ -761,11 +764,11 @@ const createStyles = (colors: StudioThemeColors) =>
       flex: 1,
       minWidth: 220,
       backgroundColor: colors.surface,
-      borderWidth: 2,
-      borderColor: colors.border,
-      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: colors.borderSubtle,
+      borderRadius: 14,
       overflow: "hidden",
-      ...HardShadowSm,
+      ...GlassSurface,
       ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
     },
     portalCardPhone: {

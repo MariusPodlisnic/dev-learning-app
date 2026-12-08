@@ -10,7 +10,11 @@ import {
   View,
 } from "react-native";
 import { supabase } from "../../lib/supabase";
-import { type StudioThemeColors } from "../constants/theme";
+import {
+  DisplayFont,
+  GlassModalSurface,
+  type StudioThemeColors,
+} from "../constants/theme";
 import { useTheme, useThemedStyles } from "../constants/themeContext";
 import {
   getSupabaseSignupMetadata,
@@ -461,12 +465,13 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     card: {
       backgroundColor: StudioColors.surface,
       padding: 24,
-      borderRadius: 20,
+      borderRadius: 18,
       borderWidth: 1.5,
-      borderColor: StudioColors.borderStrong,
+      borderColor: StudioColors.borderSubtle,
       width: 390,
       maxWidth: "94%",
       alignSelf: "center",
+      ...GlassModalSurface,
     },
     topRow: {
       flexDirection: "row",
@@ -495,8 +500,9 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     },
     title: {
       color: StudioColors.textPrimary,
-      fontSize: 21,
-      fontWeight: "800",
+      fontFamily: DisplayFont,
+      fontSize: 22,
+      fontWeight: "700",
       marginBottom: 6,
       textAlign: "center",
       letterSpacing: -0.4,

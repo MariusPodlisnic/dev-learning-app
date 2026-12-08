@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { StudioIcon, Text } from "./StudioIcon";
 import {
-  HardShadow,
+  GlassModalSurface,
   HardShadowHero,
   HardShadowSm,
   MonoFont,
@@ -327,22 +327,20 @@ const createStyles = (StudioColors: StudioThemeColors) =>
   StyleSheet.create({
   card: {
     backgroundColor: StudioColors.surface,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: StudioColors.border,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: StudioColors.borderSubtle,
     width: 470,
     maxWidth: "94%",
     maxHeight: "90%",
     overflow: "hidden",
     position: "relative",
-    ...HardShadow,
+    ...GlassModalSurface,
   },
   topAccentBar: {
-    height: 8,
+    height: 4,
     width: "100%",
     backgroundColor: StudioColors.yellow,
-    borderBottomWidth: 2,
-    borderBottomColor: StudioColors.border,
   },
   topCloseBtn: {
     position: "absolute",

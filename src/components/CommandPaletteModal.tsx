@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import {
-  HardShadow,
+  GlassModalSurface,
   HardShadowSm,
   MonoFont,
   StudioColors,
@@ -350,17 +350,15 @@ const createStyles = (colors: StudioThemeColors) =>
       maxWidth: 640,
       maxHeight: "82%",
       backgroundColor: colors.surface,
-      borderWidth: 2.5,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.borderSubtle,
       borderRadius: 16,
       overflow: "hidden",
-      ...HardShadow,
+      ...GlassModalSurface,
     },
     topRibbon: {
-      height: 5,
+      height: 4,
       backgroundColor: StudioColors.yellow,
-      borderBottomWidth: 1.5,
-      borderBottomColor: StudioColors.ink,
     },
     searchHeader: {
       flexDirection: "row",
