@@ -7,9 +7,12 @@ import {
   stepIdleDisperseState,
   type IdleDisperseState,
 } from "../utils/hologramShapes";
+import { getShowcaseIntroFrame } from "../utils/showcaseIntro";
 
 interface ShowcaseOrbitBackdropProps {
   isWarping: boolean;
+  introStartMs?: number | null;
+  introSkipped?: boolean;
 }
 
 const SHOWCASE_BG_GRADIENT =
@@ -184,6 +187,8 @@ function drawRoundedRectPath(
 
 export default function ShowcaseOrbitBackdrop({
   isWarping,
+  introStartMs = null,
+  introSkipped = false,
 }: ShowcaseOrbitBackdropProps) {
   const hostRef = useRef<any>(null);
 
@@ -198,6 +203,8 @@ export default function ShowcaseOrbitBackdrop({
     idleDisperse: IdleDisperseState;
     warping: boolean;
     warpAmt: number;
+    introStartMs: number | null;
+    introSkipped: boolean;
   }>({
     rotY: -0.42,
     rotX: 0.24,
@@ -209,11 +216,15 @@ export default function ShowcaseOrbitBackdrop({
     idleDisperse: createIdleDisperseState(),
     warping: isWarping,
     warpAmt: 0,
+    introStartMs,
+    introSkipped,
   });
 
   useEffect(() => {
     engineRef.current.warping = isWarping;
-  }, [isWarping]);
+    engineRef.current.introStartMs = introStartMs;
+    engineRef.current.introSkipped = introSkipped;
+  }, [introSkipped, introStartMs, isWarping]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return;
@@ -347,15 +358,22 @@ export default function ShowcaseOrbitBackdrop({
     })).filter((sh) => Math.hypot((sh.x - 0.5) * 1.38, sh.y - 0.45) >= 0.37);
 
     const glyphTokens = ["0", "1", "λ", "{}", "def", "=>"];
-    const stars: StarDot[] = Array.from({ length: 78 }, () => ({
+    const stars: StarDot[] = Array.from({ length: 92 }, () => ({
       x: artRng(),
       y: artRng(),
       r: 0.8 + artRng() * 1.5,
       phase: artRng() * Math.PI * 2,
       glyph:
-        artRng() < 0.22
+        artRng() < 0.2
           ? glyphTokens[Math.floor(artRng() * glyphTokens.length)]
           : null,
+    }));
+
+    const comets = Array.from({ length: 4 }, (_, idx) => ({
+      phase: idx * 1.65,
+      yFrac: 0.14 + artRng() * 0.48,
+      speed: 0.34 + artRng() * 0.26,
+      color: ["#B8FF3B", "#38BDF8", "#FF90E8", "#FFDE59"][idx],
     }));
 
     let vw = window.innerWidth || 1280;
@@ -410,13 +428,28 @@ export default function ShowcaseOrbitBackdrop({
       st.smoothMouseX += (st.mouseX - st.smoothMouseX) * Math.min(1, dt * 4.5);
       st.smoothMouseY += (st.mouseY - st.smoothMouseY) * Math.min(1, dt * 4.5);
 
-      st.rotY += dt * (st.warping ? 2.6 : 0.21);
+      const introFrame =
+        st.introStartMs !== null
+          ? getShowcaseIntroFrame(
+              Math.max(0, (now - st.introStartMs) / 1000),
+              st.introSkipped,
+            )
+          : getShowcaseIntroFrame(99, true);
+
+      st.rotY +=
+        dt * (st.warping ? 2.6 : 0.21 + introFrame.introSpinBoost);
       const targetRotX = 0.24 + st.smoothMouseY * 0.12;
       st.rotX += (targetRotX - st.rotX) * Math.min(1, dt * 4);
 
-      const interacted = st.pointerMovedRecently || st.warping;
+      const interacted =
+        st.pointerMovedRecently || st.warping || !introFrame.isComplete;
       st.pointerMovedRecently = false;
-      const disperseAmt = stepIdleDisperseState(st.idleDisperse, dt, interacted);
+      const idleDisperseAmt = stepIdleDisperseState(
+        st.idleDisperse,
+        dt,
+        interacted,
+      );
+      const disperseAmt = Math.max(idleDisperseAmt, introFrame.introDisperse);
       st.warpAmt += ((st.warping ? 1 : 0) - st.warpAmt) * Math.min(1, dt * 6);
 
       if (artCtx) {
@@ -436,18 +469,69 @@ export default function ShowcaseOrbitBackdrop({
             artCtx.fillStyle = `rgba(255, 222, 89, ${(tw * 0.3).toFixed(2)})`;
             artCtx.fillText(s.glyph, px, py);
           } else {
-            artCtx.fillStyle = `rgba(255, 255, 255, ${(tw * 0.4).toFixed(2)})`;
+            artCtx.fillStyle = `rgba(255, 255, 255, ${(tw * 0.48).toFixed(2)})`;
             artCtx.fillRect(px, py, s.r * 1.6, s.r * 1.6);
           }
         }
 
-        // 2. Curved twilight horizon ridge using cached gradient
-        const horizonY = vh * 0.96 - my * 16;
-        artCtx.fillStyle = cachedHorizonGrad || "#1a0f33";
-        artCtx.strokeStyle = "rgba(255, 222, 89, 0.52)";
-        artCtx.lineWidth = 2.2;
-        artCtx.beginPath();
-        artCtx.moveTo(-40, vh + 40);
+        // 1b. Gentle cosmic shooting sparkles gliding across the starfield
+        for (let i = 0; i < comets.length; i += 1) {
+          const c = comets[i];
+          const cycle = (tSec * c.speed + c.phase) % 5.8;
+          if (cycle < 1.1) {
+            const p = cycle / 1.1;
+            const x1 = -110 + (vw + 260) * p;
+            const y1 = c.yFrac * vh + p * 120;
+            const grad = artCtx.createLinearGradient(
+              x1,
+              y1,
+              x1 - 110,
+              y1 - 24,
+            );
+            grad.addColorStop(0, c.color);
+            grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+            artCtx.save();
+            artCtx.strokeStyle = grad;
+            artCtx.lineWidth = 1.6;
+            artCtx.globalAlpha =
+              Math.sin(p * Math.PI) * (introFrame.isComplete ? 0.38 : 0.75);
+            artCtx.beginPath();
+            artCtx.moveTo(x1, y1);
+            artCtx.lineTo(x1 - 110, y1 - 24);
+            artCtx.stroke();
+            artCtx.restore();
+          }
+        }
+
+        // 1c. Smooth luminous radial shockwave rings on DEVY merge & hologram assembly
+        const maxShockR = Math.min(vw, vh) * 0.56;
+        const drawShock = (progress: number, color: string, scaleMul: number) => {
+          if (progress < 0 || progress > 1) return;
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const radius = eased * maxShockR * scaleMul;
+          artCtx.save();
+          artCtx.strokeStyle = color;
+          artCtx.globalAlpha = (1 - progress) * 0.55;
+          artCtx.lineWidth = 2.2 * (1 - progress) + 0.5;
+          artCtx.beginPath();
+          artCtx.arc(vw * 0.5, vh * 0.5, radius, 0, Math.PI * 2);
+          artCtx.stroke();
+          artCtx.restore();
+        };
+        drawShock(introFrame.mergeShockProgress, "#B8FF3B", 0.85);
+        drawShock(introFrame.assembleShockProgress, "#38BDF8", 1.12);
+
+        // 2 & 3. Curved twilight horizon ridge + perimeter cel-shaded shards (fade in cleanly after cosmos intro)
+        if (introFrame.backdropDecorAlpha > 0.01) {
+          artCtx.save();
+          artCtx.globalAlpha = introFrame.backdropDecorAlpha;
+
+          const horizonY = vh * 0.96 - my * 16;
+          artCtx.fillStyle = cachedHorizonGrad || "#1a0f33";
+          artCtx.strokeStyle = "rgba(255, 222, 89, 0.52)";
+          artCtx.lineWidth = 2.2;
+          artCtx.beginPath();
+          artCtx.moveTo(-40, vh + 40);
         artCtx.quadraticCurveTo(
           vw * 0.28 - mx * 28,
           horizonY - vh * 0.23,
@@ -551,6 +635,9 @@ export default function ShowcaseOrbitBackdrop({
             artCtx.fillStyle = "#0B0818";
             artCtx.fillRect(-sz * 0.2, -sz * 0.42, sz * 0.4, sz * 0.25);
           }
+
+          artCtx.restore();
+        }
 
           artCtx.restore();
         }

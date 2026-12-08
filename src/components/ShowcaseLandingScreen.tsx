@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { HardShadow, HardShadowSm, MonoFont, StudioColors } from "../constants/theme";
 import { playKeyClick } from "../utils/soundEffects";
+import ShowcaseCosmicIntro from "./ShowcaseCosmicIntro";
 import ShowcaseOrbitBackdrop from "./ShowcaseOrbitBackdrop";
 import { StudioIcon, type StudioIconName, Text } from "./StudioIcon";
 
@@ -156,6 +157,10 @@ export default function ShowcaseLandingScreen({
 
   const [activeSection, setActiveSection] = useState<"top" | "features" | "tracks">("top");
   const [isWarping, setIsWarping] = useState<boolean>(false);
+  const [introStartMs, setIntroStartMs] = useState<number | null>(null);
+  const [introSkipped, setIntroSkipped] = useState<boolean>(false);
+  const [introRevealed, setIntroRevealed] = useState<boolean>(false);
+  const [introComplete, setIntroComplete] = useState<boolean>(false);
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const featuresYRef = useRef<number>(720);
@@ -163,12 +168,71 @@ export default function ShowcaseLandingScreen({
   const warpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (Platform.OS !== "web" || typeof window === "undefined") {
+        setIntroSkipped(true);
+        setIntroRevealed(true);
+        setIntroComplete(true);
+        return;
+      }
+      const prefersReduced =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) {
+        setIntroSkipped(true);
+        setIntroRevealed(true);
+        setIntroComplete(true);
+        return;
+      }
+      setIntroStartMs(performance.now());
+    });
     return () => {
+      cancelled = true;
       if (warpTimerRef.current) {
         clearTimeout(warpTimerRef.current);
       }
     };
   }, []);
+
+  const introUiVisible =
+    Platform.OS !== "web" || !isMounted || introRevealed || introSkipped;
+
+  function handleSkipIntro() {
+    setIntroSkipped(true);
+    setIntroRevealed(true);
+    setIntroComplete(true);
+  }
+
+  function handleReplayIntro() {
+    playKeyClick();
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setIntroSkipped(false);
+    setIntroRevealed(false);
+    setIntroComplete(false);
+    setIntroStartMs(performance.now());
+  }
+
+  function getRevealWebStyle(delayMs: number, slideY = 20): any {
+    if (Platform.OS !== "web" || !isMounted) return null;
+    if (!introUiVisible) {
+      return {
+        opacity: 0,
+        visibility: "hidden",
+        pointerEvents: "none",
+        transform: [{ translateY: slideY }],
+        filter: "blur(6px)",
+      };
+    }
+    return {
+      opacity: 1,
+      visibility: "visible",
+      transform: [{ translateY: 0 }],
+      filter: "blur(0px)",
+      transition: `opacity 920ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, transform 980ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, filter 860ms ease ${delayMs}ms`,
+    };
+  }
 
   function handleBeginAdventure() {
     if (isWarping) return;
@@ -200,7 +264,22 @@ export default function ShowcaseLandingScreen({
   return (
     <View style={styles.root}>
       {/* Live 3D WebGL Floating Lo-Fi Dev Island + Cel-Shaded Parallax Backdrop */}
-      <ShowcaseOrbitBackdrop isWarping={isWarping} />
+      <ShowcaseOrbitBackdrop
+        isWarping={isWarping}
+        introStartMs={introStartMs}
+        introSkipped={introSkipped}
+      />
+
+      {/* Slow, Silky Cosmic Word Merge -> DEVY -> Hologram Assembly Intro */}
+      <ShowcaseCosmicIntro
+        introStartMs={introStartMs}
+        skipped={introSkipped}
+        uiRevealed={introRevealed}
+        isComplete={introComplete}
+        onRevealUi={() => setIntroRevealed(true)}
+        onComplete={() => setIntroComplete(true)}
+        onSkip={handleSkipIntro}
+      />
 
       {/* Minimal Top Navigation Bar */}
       <View
@@ -208,6 +287,7 @@ export default function ShowcaseLandingScreen({
           styles.topBar,
           isPhone && styles.topBarPhone,
           Platform.OS === "web" ? ({ position: "fixed" } as any) : null,
+          getRevealWebStyle(0, -16),
         ]}
       >
         <Pressable
@@ -244,6 +324,16 @@ export default function ShowcaseLandingScreen({
               >
                 <Text style={styles.topGhostText}>Free vs Pro</Text>
               </Pressable>
+              {Platform.OS === "web" ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Replay cosmic hologram intro"
+                  style={styles.topGhostBtn}
+                  onPress={handleReplayIntro}
+                >
+                  <Text style={styles.topGhostText}>↺ Intro</Text>
+                </Pressable>
+              ) : null}
             </>
           ) : null}
           <Pressable
@@ -263,7 +353,12 @@ export default function ShowcaseLandingScreen({
       {/* Main Scrollable Content */}
       <ScrollView
         ref={scrollRef}
-        style={styles.scroll}
+        style={[
+          styles.scroll,
+          Platform.OS === "web" && isMounted && !introUiVisible
+            ? ({ visibility: "hidden", pointerEvents: "none" } as any)
+            : null,
+        ]}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}
@@ -287,7 +382,7 @@ export default function ShowcaseLandingScreen({
           ]}
         >
           <View style={styles.heroInner}>
-            <View style={styles.heroEyebrow}>
+            <View style={[styles.heroEyebrow, getRevealWebStyle(80, 18)]}>
               <View style={styles.liveDot} />
               <Text style={styles.heroEyebrowText}>
                 LO-FI CODING STUDIO · 379 INTERACTIVE LESSONS & DRILLS
@@ -305,6 +400,7 @@ export default function ShowcaseLandingScreen({
                         "0 3px 0 #090616, 0 8px 26px rgba(5, 2, 14, 0.98), 0 0 44px rgba(5, 2, 14, 0.95)",
                     } as any)
                   : null,
+                getRevealWebStyle(200, 22),
               ]}
             >
               {"Code Like It's\n"}
@@ -321,6 +417,7 @@ export default function ShowcaseLandingScreen({
                         "0 2px 14px rgba(4, 2, 12, 1), 0 0 28px rgba(4, 2, 12, 0.96), 0 1px 2px rgba(0, 0, 0, 1)",
                     } as any)
                   : null,
+                getRevealWebStyle(330, 18),
               ]}
             >
               Cozy retro vibes meet serious engineering — write live Python 3.11
@@ -328,7 +425,7 @@ export default function ShowcaseLandingScreen({
               coding mini-games, and earn track diplomas.
             </Text>
 
-            <View style={styles.heroCtaRow}>
+            <View style={[styles.heroCtaRow, getRevealWebStyle(450, 18)]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Begin Your Adventure"
@@ -585,6 +682,7 @@ export default function ShowcaseLandingScreen({
         style={[
           styles.dockWrap,
           Platform.OS === "web" ? ({ position: "fixed" } as any) : null,
+          getRevealWebStyle(520, 22),
         ]}
         pointerEvents="box-none"
       >

@@ -493,10 +493,19 @@ test("Showcase route (/explore) renders Lo-Fi Arcade Orbit showcase cleanly and 
 
   try {
     const { page, pageErrors } = session;
+    // Cosmic word-merge intro runs on entry before revealing Showcase options
+    await page.getByTestId("showcase-cosmic-intro").waitFor({ timeout: 5000 });
+    await page.getByLabel("Skip cosmic intro animation").waitFor({ timeout: 5000 });
     await page.waitForSelector("text=Begin Your Adventure", { timeout: 10000 });
     await page.waitForSelector("text=Live Python 3.11 Studio", { timeout: 5000 });
     await page.waitForSelector("text=FREE TRACK", { timeout: 5000 });
     await page.waitForSelector("text=DEVY PRO", { timeout: 5000 });
+
+    // Replay intro trigger restarts the cosmic opening cleanly and can be skipped
+    await page.getByLabel("Replay cosmic hologram intro").click();
+    await page.getByLabel("Skip cosmic intro animation").waitFor({ timeout: 5000 });
+    await page.getByLabel("Skip cosmic intro animation").click();
+    await page.waitForSelector("text=Begin Your Adventure", { timeout: 5000 });
 
     const bodyText = await page.locator("body").innerText();
     assert.equal(bodyText.includes("01 // KEY FEATURES"), false);
