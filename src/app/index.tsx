@@ -378,9 +378,6 @@ export default function HomeScreen() {
   const [recentCompletedLessonId, setRecentCompletedLessonId] = useState<
     string | null
   >(null);
-  const [recentLoftVictoryId, setRecentLoftVictoryId] = useState<string | null>(
-    null,
-  );
   const [activeGhostDuel, setActiveGhostDuel] =
     useState<GhostDuelChallenge | null>(null);
   const prevStudioCompletedRef = useRef<Record<string, boolean>>({});
@@ -1166,7 +1163,6 @@ export default function HomeScreen() {
       );
       if (newlySolved) {
         setRecentCompletedLessonId(newlySolved);
-        setRecentLoftVictoryId(newlySolved);
       }
     }
     prevStudioCompletedRef.current = completedLessons;
@@ -1511,24 +1507,15 @@ export default function HomeScreen() {
         <HomeMenuScreen
           lessons={lessons}
           completedLessons={completedLessons}
-          peekedSolutions={peekedSolutions}
-          reviewSchedule={reviewSchedule}
           solvedIncidents={solvedIncidents}
           isPremium={effectiveIsPremium}
           activeTrack={activeTrack}
           totalXp={xpPoints}
-          streakCount={streakCount}
-          streakShields={streakShields}
-          lastActiveDate={lastActiveDate}
           totalSolvedCount={totalSolvedCount}
           resumeLesson={hasSavedDraft && selectedLesson ? selectedLesson : null}
           onSelectTrack={handleSwitchTrack}
           onSelectLesson={handleSelectLesson}
           onNavigateMode={(mode) => setViewMode(mode)}
-          onClaimDailyQuestBonus={handleClaimDailyQuestBonus}
-          recentVictoryLessonId={recentLoftVictoryId}
-          onConsumeVictory={() => setRecentLoftVictoryId(null)}
-          enableDevTools={IS_DEV_MODE || (isMounted && isLocalDevHost())}
         />
       ) : viewMode === "roadmap" ? (
         <RoadmapTree

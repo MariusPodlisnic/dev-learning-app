@@ -176,18 +176,10 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.getByTestId("compass-hub-title").waitFor({ timeout: 5000 });
     const resetHubTitle = await page.getByTestId("compass-hub-title").innerText();
     assert.equal(resetHubTitle.trim(), "Devy");
-
-    // Switch Hero Stage to Living Lo-Fi Dev Loft & verify Cozy Loft Workshop still works cleanly
-    await page.getByLabel("Switch to Living Lo-Fi Dev Loft").click();
-    await page.getByLabel("Interactive studio loft: LIVING LO-FI DEV LOFT").waitFor({ timeout: 10000 });
-    await page.getByLabel("Open Cozy Loft Workshop").click();
-    await page.waitForSelector("text=LOFT WORKSHOP", { timeout: 5000 });
-    await page.waitForSelector("text=Midnight Cat", { timeout: 5000 });
-    await page.getByLabel("Workshop tab WINDOW").click();
-    await page.waitForSelector("text=Starry Observatory", { timeout: 5000 });
-    await page.getByLabel("Close Loft Workshop").click();
-    await page.getByLabel("Switch back to 7-Slice Studio Compass").click();
-    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
+    const homeCompassText = await page.getByTestId("home-radial-compass").innerText();
+    assert.equal(homeCompassText.includes("DEV LOFT"), false);
+    assert.equal(homeCompassText.includes("SPIN"), false);
+    assert.equal(homeCompassText.includes("SHIELD"), false);
 
     // Switch to Skill Map to verify dedicated Roadmap Tree + Retro TV dark/light mode response
     await page.getByText("SKILL MAP").first().click();
@@ -283,26 +275,6 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
       `Expected PNG share card download, got ${pngDownload.suggestedFilename()}`,
     );
     await page.getByLabel("Close profile modal").click();
-
-    // Switch to Dev Loft Lounge to verify 5-Second Welcome Setup & Daily Wisdom Board moved out of full-bleed Compass
-    await page.getByLabel("Switch to Living Lo-Fi Dev Loft").click();
-    await page.getByTestId("home-loft-stage").waitFor({ timeout: 5000 });
-
-    // 5-Second Welcome card renders for fresh visitors and can be skipped cleanly
-    await page.waitForSelector("text=5-SECOND SETUP", { timeout: 5000 });
-    await page.getByLabel("Skip welcome setup").click();
-
-    // Vintage Mechanical Split-Flap Daily Wisdom Board renders inside Dev Loft Lounge
-    await page.getByTestId("home-wisdom-flap-board").waitFor({ timeout: 5000 });
-    await page.waitForSelector("text=DEVY LOFT · DAILY WISDOM BOARD", { timeout: 5000 });
-    await page.waitForSelector("text=FIRST, SOLVE THE PROBLEM", { timeout: 5000 });
-    await page.getByLabel("Next developer wisdom quote", { exact: true }).click();
-    await page.waitForSelector("text=EVERY MASTER PROGRAMMER", { timeout: 5000 });
-    await page.getByLabel("Save quote to favorites").click();
-    await page.waitForSelector("text=★ SAVED", { timeout: 5000 });
-    await page.waitForSelector("text=★ (1)", { timeout: 5000 });
-    await page.getByLabel("Switch back to 7-Slice Studio Compass").click();
-    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
 
     // Switch to SKILL MAP and verify Midnight Bubble Retro TV switches channels smoothly and keeps CH 04/05 animations alive on repeat laps
     await page.getByText("SKILL MAP").first().click();

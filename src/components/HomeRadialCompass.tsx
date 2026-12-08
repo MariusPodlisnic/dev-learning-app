@@ -37,7 +37,6 @@ interface HomeRadialCompassProps {
   onLaunchIdleCta: () => void;
   onLaunchSlice: (slice: CompassSliceItem) => void;
   onOpenSkillMap: () => void;
-  onOpenDevLoft: () => void;
 }
 
 interface FloatingParticle {
@@ -944,7 +943,6 @@ export default function HomeRadialCompass({
   onLaunchIdleCta,
   onLaunchSlice,
   onOpenSkillMap,
-  onOpenDevLoft,
 }: HomeRadialCompassProps) {
   const styles = useThemedStyles(createStyles);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -958,7 +956,6 @@ export default function HomeRadialCompass({
   const hostRef = useRef<any>(null);
   const [focusedIdx, setFocusedIdx] = useState<number>(-1);
   const [lockedIdx, setLockedIdx] = useState<number>(-1);
-  const [autoSpin, setAutoSpin] = useState<boolean>(true);
   const [stageDims, setStageDims] = useState<{ width: number; height: number }>(
     () => ({
       width: windowWidth || 1280,
@@ -968,7 +965,6 @@ export default function HomeRadialCompass({
 
   // Refs synced via useEffect into the 60fps canvas loop without recreating canvas
   const slicesRef = useRef(slices);
-  const autoSpinRef = useRef(autoSpin);
   const lockedIdxRef = useRef(lockedIdx);
   const hoveredIdxRef = useRef(-1);
   const onLaunchSliceRef = useRef(onLaunchSlice);
@@ -978,11 +974,10 @@ export default function HomeRadialCompass({
 
   useEffect(() => {
     slicesRef.current = slices;
-    autoSpinRef.current = autoSpin;
     lockedIdxRef.current = lockedIdx;
     onLaunchSliceRef.current = onLaunchSlice;
     overallProgressRef.current = overallProgress;
-  }, [autoSpin, lockedIdx, onLaunchSlice, overallProgress, slices]);
+  }, [lockedIdx, onLaunchSlice, overallProgress, slices]);
 
   const animRef = useRef({
     rotation: -Math.PI / 2,
@@ -1213,10 +1208,8 @@ export default function HomeRadialCompass({
         lockedIdxRef.current >= 0 ? lockedIdxRef.current : hoveredIdxRef.current;
 
       if (!isDragging) {
-        if (autoSpinRef.current) {
-          const hoverDamp = activeIdx >= 0 ? 0.16 : 1;
-          st.rotation += baseSpeed * dt * hoverDamp;
-        }
+        const hoverDamp = activeIdx >= 0 ? 0.16 : 1;
+        st.rotation += baseSpeed * dt * hoverDamp;
         st.rotation += st.angularVel * dt;
         st.angularVel *= 0.935;
       }
@@ -1413,53 +1406,6 @@ export default function HomeRadialCompass({
             </View>
           </View>
         )}
-
-        {/* Top-Right Compact Stage Controls (Spin Toggle + Dev Loft Switch) */}
-        <View pointerEvents="box-none" style={styles.topHudRow}>
-          <View style={styles.topControlsRow}>
-            {Platform.OS === "web" ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  autoSpin ? "Pause compass rotation" : "Resume compass rotation"
-                }
-                style={({ pressed }) => [
-                  styles.hudActionPill,
-                  !autoSpin && styles.hudActionPillActive,
-                  pressed && { opacity: 0.85 },
-                ]}
-                onPress={() => {
-                  playKeyClick();
-                  setAutoSpin((prev) => !prev);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.hudActionText,
-                    !autoSpin && styles.hudActionTextActive,
-                  ]}
-                >
-                  {autoSpin ? "❚❚ SPIN" : "▶ SPIN"}
-                </Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Switch to Living Lo-Fi Dev Loft"
-              style={({ pressed }) => [
-                styles.hudActionPill,
-                pressed && { opacity: 0.85 },
-              ]}
-              onPress={() => {
-                playKeyClick();
-                onOpenDevLoft();
-              }}
-            >
-              <Text style={styles.hudActionText}>🏠 DEV LOFT</Text>
-            </Pressable>
-          </View>
-        </View>
 
         {/* Center Hub Brand Wordmark + Launch CTA (cleanly perched below Devy) */}
         <View
@@ -1663,56 +1609,6 @@ const createStyles = (_colors: StudioThemeColors) =>
       backgroundColor: "#141824",
       alignItems: "center",
       justifyContent: "center",
-    },
-    topHudRow: {
-      position: "absolute",
-      top: 12,
-      left: 12,
-      right: 12,
-      zIndex: 15,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "flex-end",
-      gap: 8,
-    },
-    topControlsRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      flexShrink: 0,
-    },
-    hudActionPill: {
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 999,
-      backgroundColor: "rgba(11, 13, 20, 0.78)",
-      borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.14)",
-      ...Platform.select({
-        web: {
-          cursor: "pointer",
-          userSelect: "none",
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-        } as any,
-        default: {},
-      }),
-    },
-    hudActionPillActive: {
-      backgroundColor: StudioColors.lime,
-      borderColor: StudioColors.lime,
-    },
-    hudActionText: {
-      color: "rgba(244, 240, 230, 0.88)",
-      fontFamily: MonoFont,
-      fontSize: 9.5,
-      lineHeight: 12,
-      includeFontPadding: false,
-      fontWeight: "900",
-      letterSpacing: 0.45,
-    },
-    hudActionTextActive: {
-      color: StudioColors.ink,
     },
     centerOverlayLayer: {
       position: "absolute",
