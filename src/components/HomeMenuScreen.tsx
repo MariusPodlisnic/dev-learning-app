@@ -89,7 +89,6 @@ export default function HomeMenuScreen({
   activeTrack,
   totalXp,
   streakCount,
-  streakShields = 1,
   totalSolvedCount,
   resumeLesson = null,
   onSelectTrack,
@@ -259,19 +258,13 @@ export default function HomeMenuScreen({
     onNavigateMode("studio");
   }, [heroLesson, onNavigateMode, onSelectLesson]);
 
-  const displayName = onboardingState.displayName.trim();
-
   if (heroMode === "compass") {
     return (
       <View style={styles.compassFullBleed}>
         <HomeRadialCompass
           slices={compassSlices}
-          displayName={displayName}
           totalSolvedCount={totalSolvedCount}
           totalLessons={lessons.length || 150}
-          streakCount={streakCount}
-          streakShields={streakShields}
-          totalXp={totalXp}
           idleCtaLabel={nextStepPlan.ctaLabel}
           onLaunchIdleCta={handleLaunchIdleCta}
           onLaunchSlice={handleLaunchSlice}

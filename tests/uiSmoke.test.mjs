@@ -1353,9 +1353,10 @@ test("RoadmapWelcomeCard renders 5-second setup with 3 goals and HomeMenuScreen 
     ),
   );
   assert.ok(
-    personalizedHome.includes("WELCOME BACK, ALEX"),
-    "HomeMenuScreen should greet the user by their personalized display name",
+    personalizedHome.includes("Devy"),
+    "HomeMenuScreen should render clean Devy centerpiece wordmark",
   );
+  assert.equal(personalizedHome.includes("5-SECOND SETUP"), false);
   resetOnboardingForTesting();
 });
 
@@ -1609,7 +1610,10 @@ test("HomeMenuScreen renders full-bleed 7-Slice Studio Compass centerpiece witho
   );
   const homeText = visibleText(homeHtml);
   assert.ok(homeHtml.includes("Devy 7-Slice Studio Compass"));
-  assert.ok(homeText.includes("Devy Home"));
+  assert.ok(homeText.includes("Devy"));
+  assert.equal(homeText.includes("DEVY STUDIO"), false);
+  assert.equal(homeText.includes("Devy Home"), false);
+  assert.equal(homeText.includes("SHIELD"), false);
   assert.ok(homeText.includes("DEV LOFT"));
   assert.ok(homeText.includes("Python"));
   assert.ok(homeText.includes("Algorithms"));
@@ -2136,9 +2140,11 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   assert.ok(homeSpotlightText.includes("Skill Map"));
   assert.equal(homeSpotlightText.includes("TODAY'S NEXT STEP"), false);
   assert.equal(homeSpotlightText.includes("1 MORE TO CH. I BOSS"), false);
+  assert.equal(homeSpotlightText.includes("1/2 SHIELD"), false);
+  assert.equal(homeSpotlightText.includes("solved"), false);
+  assert.ok(homeSpotlightText.includes("Devy"));
   assert.ok(homeSpotlightText.includes("Python"));
   assert.ok(homeSpotlightText.includes("Arcade"));
-  assert.ok(homeSpotlightText.includes("1/2 SHIELD"));
 
   const scratchpadText = visibleText(
     renderThemed(

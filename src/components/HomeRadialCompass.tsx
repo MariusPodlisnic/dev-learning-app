@@ -7,9 +7,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { MAX_STREAK_SHIELDS } from "../constants/streaks";
 import {
-  DisplayFont,
+  BrandWordmarkFont,
   MonoFont,
   StudioColors,
   StudioThemeColors,
@@ -32,12 +31,8 @@ import { StudioIcon, Text } from "./StudioIcon";
 
 interface HomeRadialCompassProps {
   slices: CompassSliceItem[];
-  displayName?: string;
   totalSolvedCount: number;
   totalLessons: number;
-  streakCount: number;
-  streakShields: number;
-  totalXp: number;
   idleCtaLabel: string;
   onLaunchIdleCta: () => void;
   onLaunchSlice: (slice: CompassSliceItem) => void;
@@ -943,12 +938,8 @@ function drawDevyCenterCore(
 
 export default function HomeRadialCompass({
   slices,
-  displayName = "",
   totalSolvedCount,
   totalLessons,
-  streakCount,
-  streakShields,
-  totalXp,
   idleCtaLabel,
   onLaunchIdleCta,
   onLaunchSlice,
@@ -1403,17 +1394,7 @@ export default function HomeRadialCompass({
   const activeSlice = focusedIdx >= 0 ? slices[focusedIdx] ?? null : null;
   const hubRadius = computeCompassHubRadius(stageDims.width, stageDims.height);
   const hubAccent = activeSlice ? activeSlice.accent : StudioColors.lime;
-  const trimmedName = displayName.trim();
-
-  const hubBadgeText = activeSlice
-    ? activeSlice.bezelLabel
-    : trimmedName
-      ? `WELCOME BACK, ${trimmedName.toUpperCase()}`
-      : "DEVY STUDIO";
-  const hubTitleText = activeSlice ? activeSlice.title : "Devy Home";
-  const hubSubText = activeSlice
-    ? activeSlice.shortSub
-    : `${totalSolvedCount}/${totalLessons || 150} solved · ${streakCount}d streak`;
+  const hubTitleText = activeSlice ? activeSlice.title : "Devy";
   const hubCtaText = activeSlice ? activeSlice.ctaLabel : idleCtaLabel;
 
   return (
@@ -1433,26 +1414,8 @@ export default function HomeRadialCompass({
           </View>
         )}
 
-        {/* Top-Left Minimal Glass Telemetry & Greeting Pill */}
+        {/* Top-Right Compact Stage Controls (Spin Toggle + Dev Loft Switch) */}
         <View pointerEvents="box-none" style={styles.topHudRow}>
-          <View style={styles.topTelemetryPill}>
-            <View
-              style={[
-                styles.livePulseDot,
-                { backgroundColor: hubAccent },
-              ]}
-            />
-            <Text style={styles.topTelemetryText} numberOfLines={1}>
-              {trimmedName && activeSlice
-                ? `WELCOME BACK, ${trimmedName.toUpperCase()} · `
-                : ""}
-              🛡️ {streakShields}/{MAX_STREAK_SHIELDS}{" "}
-              {streakShields === 1 ? "SHIELD" : "SHIELDS"} ·{" "}
-              {totalXp.toLocaleString()} XP
-            </Text>
-          </View>
-
-          {/* Top-Right Compact Stage Controls (Spin Toggle + Dev Loft Switch) */}
           <View style={styles.topControlsRow}>
             {Platform.OS === "web" ? (
               <Pressable
@@ -1498,7 +1461,7 @@ export default function HomeRadialCompass({
           </View>
         </View>
 
-        {/* Center Hub Dynamic Readout + Launch CTA (sits cleanly below Devy inside the obsidian circle) */}
+        {/* Center Hub Brand Wordmark + Launch CTA (cleanly perched below Devy) */}
         <View
           pointerEvents="box-none"
           style={[
@@ -1512,33 +1475,22 @@ export default function HomeRadialCompass({
               styles.centerReadoutBox,
               {
                 width: Math.max(178, Math.round(hubRadius * 1.66)),
-                marginTop: Math.round(hubRadius * (isPhone ? 0.68 : 0.66)),
+                marginTop: Math.round(hubRadius * (isPhone ? 0.62 : 0.60)),
               },
             ]}
           >
             <Text
+              testID="compass-hub-title"
               style={[
-                styles.hubBadge,
-                { color: hubAccent },
-                isPhone && styles.hubBadgePhone,
+                activeSlice ? styles.hubSliceTitle : styles.hubWordmark,
+                isPhone &&
+                  (activeSlice
+                    ? styles.hubSliceTitlePhone
+                    : styles.hubWordmarkPhone),
               ]}
               numberOfLines={1}
             >
-              {hubBadgeText}
-            </Text>
-
-            <Text
-              style={[styles.hubTitle, isPhone && styles.hubTitlePhone]}
-              numberOfLines={1}
-            >
               {hubTitleText}
-            </Text>
-
-            <Text
-              style={[styles.hubSub, isPhone && styles.hubSubPhone]}
-              numberOfLines={1}
-            >
-              {hubSubText}
             </Text>
 
             <Pressable
@@ -1720,44 +1672,8 @@ const createStyles = (_colors: StudioThemeColors) =>
       zIndex: 15,
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      justifyContent: "flex-end",
       gap: 8,
-    },
-    topTelemetryPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 7,
-      flexShrink: 1,
-      minWidth: 0,
-      paddingHorizontal: 11,
-      paddingVertical: 6,
-      borderRadius: 999,
-      backgroundColor: "rgba(11, 13, 20, 0.78)",
-      borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.12)",
-      ...Platform.select({
-        web: {
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-        } as any,
-        default: {},
-      }),
-    },
-    livePulseDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-      flexShrink: 0,
-    },
-    topTelemetryText: {
-      color: "rgba(244, 240, 230, 0.86)",
-      fontFamily: MonoFont,
-      fontSize: 9.5,
-      lineHeight: 12,
-      includeFontPadding: false,
-      fontWeight: "800",
-      letterSpacing: 0.45,
-      flexShrink: 1,
     },
     topControlsRow: {
       flexDirection: "row",
@@ -1813,48 +1729,48 @@ const createStyles = (_colors: StudioThemeColors) =>
       justifyContent: "center",
       paddingHorizontal: 8,
     },
-    hubBadge: {
-      fontFamily: MonoFont,
-      fontSize: 9.5,
-      lineHeight: 12,
-      includeFontPadding: false,
-      fontWeight: "900",
-      letterSpacing: 1.5,
-      textTransform: "uppercase",
+    hubWordmark: {
+      color: "#F9F7F2",
+      fontFamily: BrandWordmarkFont,
+      fontSize: 40,
+      lineHeight: 44,
+      fontWeight: "800",
+      letterSpacing: -1.4,
       textAlign: "center",
-      marginBottom: 2,
+      ...Platform.select({
+        web: {
+          textShadow:
+            "0 4px 28px rgba(184, 255, 59, 0.2), 0 2px 10px rgba(0, 0, 0, 0.65)",
+        } as any,
+        default: {},
+      }),
     },
-    hubBadgePhone: {
-      fontSize: 8.5,
-      letterSpacing: 1.1,
+    hubWordmarkPhone: {
+      fontSize: 30,
+      lineHeight: 34,
+      letterSpacing: -1.0,
     },
-    hubTitle: {
+    hubSliceTitle: {
       color: "#FFFFFF",
-      fontFamily: DisplayFont,
-      fontSize: 20,
-      lineHeight: 24,
+      fontFamily: BrandWordmarkFont,
+      fontSize: 21,
+      lineHeight: 26,
       fontWeight: "700",
-      letterSpacing: -0.45,
+      letterSpacing: -0.5,
       textAlign: "center",
+      ...Platform.select({
+        web: {
+          textShadow: "0 2px 14px rgba(0, 0, 0, 0.6)",
+        } as any,
+        default: {},
+      }),
     },
-    hubTitlePhone: {
+    hubSliceTitlePhone: {
       fontSize: 16,
       lineHeight: 20,
     },
-    hubSub: {
-      color: "rgba(244, 240, 230, 0.62)",
-      fontFamily: MonoFont,
-      fontSize: 10,
-      lineHeight: 13,
-      fontWeight: "700",
-      textAlign: "center",
-      marginTop: 2,
-    },
-    hubSubPhone: {
-      fontSize: 9,
-    },
     hubCtaBtn: {
-      marginTop: 10,
+      marginTop: 12,
       paddingHorizontal: 15,
       paddingVertical: 8,
       borderRadius: 999,

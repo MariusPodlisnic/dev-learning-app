@@ -173,7 +173,9 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.getByLabel("Select SQL & Databases").click();
     await page.waitForSelector("text=QUERY SQL", { timeout: 5000 });
     await page.getByLabel("Reset compass selection to Devy Home").click();
-    await page.waitForSelector("text=Devy Home", { timeout: 5000 });
+    await page.getByTestId("compass-hub-title").waitFor({ timeout: 5000 });
+    const resetHubTitle = await page.getByTestId("compass-hub-title").innerText();
+    assert.equal(resetHubTitle.trim(), "Devy");
 
     // Switch Hero Stage to Living Lo-Fi Dev Loft & verify Cozy Loft Workshop still works cleanly
     await page.getByLabel("Switch to Living Lo-Fi Dev Loft").click();

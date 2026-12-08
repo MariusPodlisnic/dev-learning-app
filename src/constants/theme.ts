@@ -569,6 +569,13 @@ export const DisplayFont =
     default: 'sans-serif',
   }) || 'sans-serif';
 
+export const BrandWordmarkFont =
+  Platform.select({
+    ios: 'System',
+    web: '"Syne", "Space Grotesk", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+    default: 'sans-serif',
+  }) || 'sans-serif';
+
 export const SerifFont =
   Platform.select({
     ios: 'System',
