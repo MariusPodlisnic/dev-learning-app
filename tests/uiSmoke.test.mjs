@@ -1580,7 +1580,7 @@ test("CommandPaletteModal renders quick switcher groups, search box, and keyboar
   assert.ok(paletteText.includes("NAVIGATE"));
 });
 
-test("HomeMenuScreen renders 2.5D Dev Loft centerpiece, 4 portals, Daily Wisdom Board, and Daily Quest cleanly", () => {
+test("HomeMenuScreen renders full-bleed 7-Slice Studio Compass centerpiece without Daily Quest or Wisdom Board bleeding below", () => {
   const homeHtml = renderThemed(
     React.createElement(HomeMenuScreen, {
       lessons: [
@@ -1608,12 +1608,19 @@ test("HomeMenuScreen renders 2.5D Dev Loft centerpiece, 4 portals, Daily Wisdom 
     }),
   );
   const homeText = visibleText(homeHtml);
-  assert.ok(homeHtml.includes("Interactive studio loft: LIVING LO-FI DEV LOFT"));
-  assert.ok(homeText.includes("DEVY LOFT · DAILY WISDOM BOARD"));
-  assert.ok(homeText.includes("OPEN SKILL MAP"));
-  assert.ok(homeText.includes("Mini-Game Arcade"));
-  assert.ok(homeText.includes("Algorithm Lab"));
-  assert.ok(homeText.includes("CURRICULUM SHOWCASE"));
+  assert.ok(homeHtml.includes("Devy 7-Slice Studio Compass"));
+  assert.ok(homeText.includes("Devy Home"));
+  assert.ok(homeText.includes("DEV LOFT"));
+  assert.ok(homeText.includes("Python"));
+  assert.ok(homeText.includes("Algorithms"));
+  assert.ok(homeText.includes("Systems"));
+  assert.ok(homeText.includes("SQL"));
+  assert.ok(homeText.includes("APIs"));
+  assert.ok(homeText.includes("Arcade"));
+  assert.ok(homeText.includes("Algo Lab"));
+  assert.ok(homeText.includes("Skill Map"));
+  assert.equal(homeText.includes("DEVY LOFT · DAILY WISDOM BOARD"), false);
+  assert.equal(homeText.includes("5-MIN DAILY QUEST"), false);
 });
 
 test("HomeWisdomFlapBoard renders unified mechanical display plate without splitting quote boxes", () => {
@@ -2126,11 +2133,11 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
       }),
     ),
   );
-  assert.ok(homeSpotlightText.includes("OPEN SKILL MAP"));
+  assert.ok(homeSpotlightText.includes("Skill Map"));
   assert.equal(homeSpotlightText.includes("TODAY'S NEXT STEP"), false);
   assert.equal(homeSpotlightText.includes("1 MORE TO CH. I BOSS"), false);
-  assert.ok(homeSpotlightText.includes("5 TRACKS"));
-  assert.ok(homeSpotlightText.includes("8 CARTRIDGES"));
+  assert.ok(homeSpotlightText.includes("Python"));
+  assert.ok(homeSpotlightText.includes("Arcade"));
   assert.ok(homeSpotlightText.includes("1/2 SHIELD"));
 
   const scratchpadText = visibleText(

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -9,16 +9,12 @@ import {
   View,
 } from "react-native";
 import { getCurriculumLessonSortKey } from "../constants/certificates";
-import { MAX_STREAK_SHIELDS } from "../constants/streaks";
 import {
-  DisplayFont,
   GlassSurface,
-  HardShadow,
   HardShadowSm,
   MonoFont,
   StudioColors,
   StudioThemeColors,
-  TrackThemes,
 } from "../constants/theme";
 import { useThemedStyles } from "../constants/themeContext";
 import {
@@ -28,13 +24,17 @@ import {
 } from "../types/lesson";
 import {
   getArcadeRecordsState,
-  getBlitzRankFromHits,
   subscribeArcadeRecords,
 } from "../utils/arcadeRecords";
+import { buildDailyNextStepPlan } from "../utils/dailyNextStep";
 import type { LoftHighlightZone } from "../utils/loftGeometry";
 import { computeLoftMilestoneTrophies } from "../utils/loftMilestones";
 import { readCompletedMiniBuilds } from "../utils/miniBuilds";
-import { buildDailyNextStepPlan } from "../utils/dailyNextStep";
+import {
+  buildStudioCompassSlices,
+  type CompassSliceItem,
+  resolveNextTrackLesson,
+} from "../utils/radialCompass";
 import { playKeyClick } from "../utils/soundEffects";
 import {
   buildDueReviewQueue,
@@ -49,11 +49,12 @@ import {
   type UserOnboardingState,
 } from "../utils/userOnboarding";
 import HomeLoftStage from "./HomeLoftStage";
+import HomeRadialCompass from "./HomeRadialCompass";
 import HomeWisdomFlapBoard from "./HomeWisdomFlapBoard";
 import RoadmapDailyQuestCard from "./RoadmapDailyQuestCard";
 import RoadmapReviewCard from "./RoadmapReviewCard";
 import RoadmapWelcomeCard from "./RoadmapWelcomeCard";
-import { StudioIcon, type StudioIconName, Text } from "./StudioIcon";
+import { StudioIcon, Text } from "./StudioIcon";
 
 interface HomeMenuScreenProps {
   lessons: Lesson[];
@@ -76,17 +77,6 @@ interface HomeMenuScreenProps {
   recentVictoryLessonId?: string | null;
   onConsumeVictory?: () => void;
   enableDevTools?: boolean;
-}
-
-interface PortalCardMeta {
-  id: string;
-  title: string;
-  tag: string;
-  stat: string;
-  icon: StudioIconName;
-  accent: string;
-  loftZone: Exclude<LoftHighlightZone, null>;
-  targetMode: ViewMode;
 }
 
 export default function HomeMenuScreen({
@@ -112,9 +102,9 @@ export default function HomeMenuScreen({
 }: HomeMenuScreenProps) {
   const styles = useThemedStyles(createStyles);
   const { width: windowWidth } = useWindowDimensions();
-  const isNarrow = windowWidth > 0 && windowWidth < 860;
   const isPhone = windowWidth > 0 && windowWidth < 560;
 
+  const [heroMode, setHeroMode] = useState<"compass" | "loft">("compass");
   const [activeZone, setActiveZone] = useState<LoftHighlightZone>(null);
   const [onboardingState, setOnboardingState] = useState<UserOnboardingState>(
     () => getOnboardingState(),
@@ -132,9 +122,6 @@ export default function HomeMenuScreen({
       unsubArcade();
     };
   }, []);
-
-  const currentTrackMeta =
-    TrackThemes[activeTrack] || TrackThemes.python_basics;
 
   const solvedBugCount = useMemo(
     () => Object.values(solvedIncidents || {}).filter(Boolean).length,
@@ -177,6 +164,7 @@ export default function HomeMenuScreen({
       }),
     [completedLessons, isPremium, lessons, peekedSolutions, reviewSchedule],
   );
+
   const reviewSummary = useMemo(
     () =>
       getReviewRetentionSummary({
@@ -213,305 +201,209 @@ export default function HomeMenuScreen({
     ],
   );
   const heroLesson = nextStepPlan.targetLesson;
-  const isResumingDraft = nextStepPlan.isResumingDraft;
-  const isBrandNew = nextStepPlan.isBrandNew;
 
-  const portals: PortalCardMeta[] = useMemo(
-    () => [
-      {
-        id: "portal-map",
-        title: "Skill Map",
-        tag: "5 TRACKS",
-        stat: `${totalSolvedCount}/${lessons.length || 150} MODULES SOLVED`,
-        icon: "nav_skillmap",
-        accent: StudioColors.yellow,
-        loftZone: "roadmap",
-        targetMode: "roadmap",
-      },
-      {
-        id: "portal-studio",
-        title: "Code Studio",
-        tag: "PY 3.11 + SQL",
-        stat: heroLesson ? heroLesson.title.toUpperCase() : "INTERACTIVE WORKSPACE",
-        icon: "nav_studio",
-        accent: "#38BDF8",
-        loftZone: "studio",
-        targetMode: "studio",
-      },
-      {
-        id: "portal-arcade",
-        title: "Mini-Game Arcade",
-        tag: "8 CARTRIDGES",
-        stat:
-          arcadeRecords.blitzBestHits > 0
-            ? `BEST BLITZ: ${arcadeRecords.blitzBestHits} HITS · ${getBlitzRankFromHits(arcadeRecords.blitzBestHits)}`
-            : `${solvedBugCount}/25 BUGS · PLAYGROUND & BUILDS`,
-        icon: "nav_arcade",
-        accent: StudioColors.pink,
-        loftZone: "arcade",
-        targetMode: "arcade",
-      },
-      {
-        id: "portal-lab",
-        title: "Algorithm Lab",
-        tag: isPremium ? "8 ENGINES" : "PRO PREVIEW",
-        stat: "VISUAL SORT · GRAPH · HEAP · DP",
-        icon: isPremium ? "nav_algolab" : "lock",
-        accent: StudioColors.violet,
-        loftZone: "algolab",
-        targetMode: "algolab",
-      },
-    ],
+  const compassSlices = useMemo(
+    () =>
+      buildStudioCompassSlices({
+        lessons,
+        completedLessons,
+        isPremium,
+        blitzBestHits: arcadeRecords.blitzBestHits,
+        solvedBugCount,
+      }),
     [
       arcadeRecords.blitzBestHits,
-      heroLesson,
+      completedLessons,
       isPremium,
-      lessons.length,
+      lessons,
       solvedBugCount,
-      totalSolvedCount,
     ],
   );
 
+  const handleLaunchSlice = useCallback(
+    (slice: CompassSliceItem) => {
+      if (slice.kind === "mode" && slice.targetMode) {
+        onNavigateMode(slice.targetMode);
+        return;
+      }
+      if (slice.kind === "track" && slice.trackKey) {
+        onSelectTrack(slice.trackKey);
+        const nextLesson = resolveNextTrackLesson(
+          slice.trackKey,
+          lessons,
+          completedLessons,
+          isPremium,
+        );
+        if (nextLesson) {
+          onSelectLesson(nextLesson);
+          return;
+        }
+        onNavigateMode("roadmap");
+      }
+    },
+    [
+      completedLessons,
+      isPremium,
+      lessons,
+      onNavigateMode,
+      onSelectLesson,
+      onSelectTrack,
+    ],
+  );
+
+  const handleLaunchIdleCta = useCallback(() => {
+    if (heroLesson) {
+      onSelectLesson(heroLesson);
+      return;
+    }
+    onNavigateMode("studio");
+  }, [heroLesson, onNavigateMode, onSelectLesson]);
+
   const displayName = onboardingState.displayName.trim();
+
+  if (heroMode === "compass") {
+    return (
+      <View style={styles.compassFullBleed}>
+        <HomeRadialCompass
+          slices={compassSlices}
+          displayName={displayName}
+          totalSolvedCount={totalSolvedCount}
+          totalLessons={lessons.length || 150}
+          streakCount={streakCount}
+          streakShields={streakShields}
+          totalXp={totalXp}
+          idleCtaLabel={nextStepPlan.ctaLabel}
+          onLaunchIdleCta={handleLaunchIdleCta}
+          onLaunchSlice={handleLaunchSlice}
+          onOpenSkillMap={() => onNavigateMode("roadmap")}
+          onOpenDevLoft={() => setHeroMode("loft")}
+        />
+      </View>
+    );
+  }
 
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[
+        styles.scrollContent,
+        isPhone && styles.scrollContentPhone,
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.container}>
-        {/* HERO SECTION: Clean Welcome + Live 3D Hologram Stage */}
-        <View
-          style={[
-            styles.heroShell,
-            isNarrow && styles.heroShellNarrow,
-          ]}
-        >
-          {/* Left: High-Impact Editorial Welcome & Primary Actions */}
-          <View
-            style={[
-              styles.heroCopyCol,
-              isNarrow && styles.narrowFullWidth,
-            ]}
-          >
-            <View style={styles.eyebrowRow}>
-              <View style={styles.eyebrowPill}>
-                <StudioIcon name="devlearn_logo" size={14} />
-                <Text style={styles.eyebrowText}>
-                  {displayName
-                    ? `WELCOME BACK, ${displayName.toUpperCase()}`
-                    : "DEVY · INTERACTIVE CODING STUDIO"}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={[styles.heroHeadline, isPhone && styles.heroHeadlinePhone]}>
-              {isBrandNew
-                ? "Learn Python, SQL, APIs & Systems by building."
-                : `Continue ${currentTrackMeta.label}`}
-            </Text>
-
-            {/* Primary Hero Actions */}
-            <View style={styles.heroActionsRow}>
-              {heroLesson ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isResumingDraft
-                      ? `Resume draft ${heroLesson.title}`
-                      : `Start or continue ${heroLesson.title}`
-                  }
-                  style={({ pressed }) => [
-                    styles.primaryCtaBtn,
-                    pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-                  ]}
-                  onHoverIn={() => setActiveZone("studio")}
-                  onHoverOut={() => setActiveZone(null)}
-                  onPress={() => {
-                    playKeyClick();
-                    onSelectLesson(heroLesson);
-                  }}
-                >
-                  <StudioIcon name="mission_play" size={16} />
-                  <Text style={styles.primaryCtaText} numberOfLines={1}>
-                    {nextStepPlan.ctaLabel}
-                  </Text>
-                </Pressable>
-              ) : null}
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Skill Map Roadmap"
-                style={({ pressed }) => [
-                  styles.secondaryCtaBtn,
-                  pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-                ]}
-                onHoverIn={() => setActiveZone("roadmap")}
-                onHoverOut={() => setActiveZone(null)}
-                onPress={() => {
-                  playKeyClick();
-                  onNavigateMode("roadmap");
-                }}
-              >
-                <StudioIcon name="nav_skillmap" size={15} />
-                <Text style={styles.secondaryCtaText}>OPEN SKILL MAP →</Text>
-              </Pressable>
-            </View>
-
-            {/* Compact Single-Line Telemetry Summary */}
-            <View style={styles.statsStrip}>
-              <Text style={styles.statInlineText}>
-                {totalSolvedCount}/{lessons.length || 150} solved · {streakCount}d streak ·{" "}
-                <Text
-                  accessibilityLabel={`${streakShields} of ${MAX_STREAK_SHIELDS} streak shields active`}
-                  style={streakShields > 0 ? styles.shieldStatChipTextActive : undefined}
-                >
-                  🛡️ {streakShields}/{MAX_STREAK_SHIELDS}{" "}
-                  {streakShields === 1 ? "SHIELD" : "SHIELDS"}
-                </Text>{" "}
-                · {totalXp.toLocaleString()} XP
-              </Text>
-            </View>
-          </View>
-
-          {/* Right: Interactive Living Isometric Lo-Fi Dev Loft */}
-          <View
-            style={[
-              styles.heroStageCol,
-              isNarrow && styles.narrowFullWidth,
-            ]}
-          >
-            <HomeLoftStage
-              activeZone={activeZone}
-              streakCount={streakCount}
-              totalXp={totalXp}
-              compact={isPhone}
-              milestones={loftMilestones}
-              recentVictoryLessonId={recentVictoryLessonId}
-              onConsumeVictory={onConsumeVictory}
-              enableDevTools={enableDevTools}
-            />
-          </View>
-        </View>
-
-        {/* 4 ZONE-LINKED DESTINATION PORTALS */}
-        <View style={styles.portalsGrid}>
-          {portals.map((portal) => (
+        <View style={styles.loftShell}>
+          <View style={styles.loftTopBar}>
             <Pressable
-              key={portal.id}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${portal.title}`}
+              accessibilityLabel="Switch back to 7-Slice Studio Compass"
               style={({ pressed }) => [
-                styles.portalCard,
-                isPhone && styles.portalCardPhone,
-                pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+                styles.backToCompassBtn,
+                pressed && { opacity: 0.85 },
               ]}
-              onHoverIn={() => setActiveZone(portal.loftZone)}
-              onHoverOut={() => setActiveZone(null)}
               onPress={() => {
                 playKeyClick();
-                onNavigateMode(portal.targetMode);
+                setHeroMode("compass");
               }}
             >
-              <View
-                style={[styles.portalAccentBar, { backgroundColor: portal.accent }]}
-              />
-              <View style={styles.portalBody}>
-                <View style={styles.portalTopRow}>
-                  <View
-                    style={[
-                      styles.portalIconBox,
-                      { backgroundColor: portal.accent },
-                    ]}
-                  >
-                    <StudioIcon name={portal.icon} size={18} />
-                  </View>
-                  <View style={styles.portalTagChip}>
-                    <Text style={styles.portalTagText}>{portal.tag}</Text>
-                  </View>
-                </View>
-
-                <Text style={styles.portalTitle}>{portal.title}</Text>
-                <Text style={styles.portalStat} numberOfLines={1}>
-                  {portal.stat}
-                </Text>
-              </View>
+              <Text style={styles.backToCompassText}>
+                ← 7-SLICE STUDIO COMPASS
+              </Text>
             </Pressable>
-          ))}
-        </View>
 
-        {/* First-Time 5-Second Welcome Setup (auto-hides once done or solved) */}
-        {shouldShowWelcomeCard(onboardingState, totalSolvedCount, totalXp) ? (
-          <RoadmapWelcomeCard
-            initialGoalTrack={activeTrack}
-            onCompleteWelcome={({ goalTrack }) => {
-              onSelectTrack(goalTrack);
-              const goalLessons = lessons
-                .filter((l) => l.track === goalTrack)
-                .sort(
-                  (a, b) =>
-                    getCurriculumLessonSortKey(goalTrack, a) -
-                    getCurriculumLessonSortKey(goalTrack, b),
-                );
-              const firstStarter = goalLessons.find(
-                (l) => !isLessonLockedForUser(l, isPremium),
-              );
-              if (firstStarter) {
-                onSelectLesson(firstStarter);
-              }
-            }}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Skill Map Roadmap"
+              style={({ pressed }) => [
+                styles.loftSkillMapBtn,
+                pressed && { opacity: 0.85 },
+              ]}
+              onPress={() => {
+                playKeyClick();
+                onNavigateMode("roadmap");
+              }}
+            >
+              <Text style={styles.loftSkillMapText}>SKILL MAP ↗</Text>
+            </Pressable>
+          </View>
+
+          <HomeLoftStage
+            activeZone={activeZone}
+            streakCount={streakCount}
+            totalXp={totalXp}
+            compact={isPhone}
+            milestones={loftMilestones}
+            recentVictoryLessonId={recentVictoryLessonId}
+            onConsumeVictory={onConsumeVictory}
+            enableDevTools={enableDevTools}
           />
-        ) : null}
-
-        {/* Today's 5-Min Daily Quest (Compact 1-row bar by default; expands on tap) */}
-        <RoadmapDailyQuestCard
-          defaultCollapsed
-          onStartLessonStep={
-            heroLesson ? () => onSelectLesson(heroLesson) : undefined
-          }
-          onStartArenaStep={(mode) => onNavigateMode(mode)}
-          onClaimBonus={onClaimDailyQuestBonus}
-        />
-
-        {/* Spaced Review Queue (Auto-hides when empty) */}
-        <RoadmapReviewCard
-          dueItems={dueReviewItems}
-          summary={reviewSummary}
-          onStartReview={(lesson) => onSelectLesson(lesson)}
-          onFilterDue={() => onNavigateMode("roadmap")}
-        />
-
-        {/* Vintage Mechanical Split-Flap Daily Wisdom Board (Hovering perks up the loft cat!) */}
-        <View
-          onPointerEnter={
-            Platform.OS === "web"
-              ? () => setActiveZone("cat")
-              : undefined
-          }
-          onPointerLeave={
-            Platform.OS === "web"
-              ? () => setActiveZone(null)
-              : undefined
-          }
-        >
-          <HomeWisdomFlapBoard />
         </View>
 
-        {/* Minimal Footer Link */}
-        <View style={styles.footerRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open Curriculum Showcase"
-            style={styles.showcaseLinkBtn}
-            onPress={() => {
-              playKeyClick();
-              router.push("/explore");
-            }}
+        {/* Dev Loft Lounge Utilities (Welcome Setup, Daily Quest, Review Queue, Daily Wisdom Quotes) */}
+        <View style={styles.utilitiesStack}>
+          {shouldShowWelcomeCard(onboardingState, totalSolvedCount, totalXp) ? (
+            <RoadmapWelcomeCard
+              initialGoalTrack={activeTrack}
+              onCompleteWelcome={({ goalTrack }) => {
+                onSelectTrack(goalTrack);
+                const goalLessons = lessons
+                  .filter((l) => l.track === goalTrack)
+                  .sort(
+                    (a, b) =>
+                      getCurriculumLessonSortKey(goalTrack, a) -
+                      getCurriculumLessonSortKey(goalTrack, b),
+                  );
+                const firstStarter = goalLessons.find(
+                  (l) => !isLessonLockedForUser(l, isPremium),
+                );
+                if (firstStarter) {
+                  onSelectLesson(firstStarter);
+                }
+              }}
+            />
+          ) : null}
+
+          <RoadmapDailyQuestCard
+            defaultCollapsed
+            onStartLessonStep={
+              heroLesson ? () => onSelectLesson(heroLesson) : undefined
+            }
+            onStartArenaStep={(mode) => onNavigateMode(mode)}
+            onClaimBonus={onClaimDailyQuestBonus}
+          />
+
+          <RoadmapReviewCard
+            dueItems={dueReviewItems}
+            summary={reviewSummary}
+            onStartReview={(lesson) => onSelectLesson(lesson)}
+            onFilterDue={() => onNavigateMode("roadmap")}
+          />
+
+          <View
+            onPointerEnter={
+              Platform.OS === "web" ? () => setActiveZone("cat") : undefined
+            }
+            onPointerLeave={
+              Platform.OS === "web" ? () => setActiveZone(null) : undefined
+            }
           >
-            <StudioIcon name="nav_showcase" size={14} />
-            <Text style={styles.showcaseLinkText}>CURRICULUM SHOWCASE →</Text>
-          </Pressable>
+            <HomeWisdomFlapBoard />
+          </View>
+
+          <View style={styles.footerRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Curriculum Showcase"
+              style={styles.showcaseLinkBtn}
+              onPress={() => {
+                playKeyClick();
+                router.push("/explore");
+              }}
+            >
+              <StudioIcon name="nav_showcase" size={14} />
+              <Text style={styles.showcaseLinkText}>CURRICULUM SHOWCASE →</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </ScrollView>
@@ -520,317 +412,92 @@ export default function HomeMenuScreen({
 
 const createStyles = (colors: StudioThemeColors) =>
   StyleSheet.create({
+    compassFullBleed: {
+      flex: 1,
+      width: "100%",
+      height: "100%",
+      backgroundColor: "#08090D",
+      overflow: "hidden",
+    },
     scroll: {
       flex: 1,
     },
     scrollContent: {
       paddingHorizontal: 18,
-      paddingTop: 18,
+      paddingTop: 14,
       paddingBottom: 46,
       alignItems: "center",
     },
+    scrollContentPhone: {
+      paddingHorizontal: 10,
+      paddingTop: 10,
+    },
     container: {
       width: "100%",
-      maxWidth: 1180,
+      maxWidth: 1260,
       gap: 14,
     },
-    heroShell: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 20,
+    utilitiesStack: {
+      width: "100%",
+      maxWidth: 1180,
+      alignSelf: "center",
+      gap: 14,
+    },
+    loftShell: {
+      width: "100%",
+      maxWidth: 1180,
+      alignSelf: "center",
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.borderSubtle,
       borderRadius: 18,
-      padding: 20,
+      padding: 14,
+      gap: 12,
       ...GlassSurface,
     },
-    heroShellNarrow: {
-      flexDirection: "column",
-      alignItems: "stretch",
-      padding: 14,
-      gap: 14,
-    },
-    heroCopyCol: {
-      flex: 0.9,
-      minWidth: 0,
-      gap: 11,
-    },
-    heroStageCol: {
-      flex: 1.45,
-      minWidth: 0,
-    },
-    narrowFullWidth: {
-      flex: 0,
-      width: "100%",
-      minWidth: 0,
-      maxWidth: "100%",
-    },
-    eyebrowRow: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    eyebrowPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      backgroundColor: StudioColors.yellow,
-      borderWidth: 1.5,
-      borderColor: StudioColors.ink,
-      borderRadius: 7,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-      ...HardShadowSm,
-    },
-    eyebrowText: {
-      color: StudioColors.ink,
-      fontSize: 9.5,
-      lineHeight: 12,
-      includeFontPadding: false,
-      fontWeight: "900",
-      fontFamily: MonoFont,
-      letterSpacing: 0.55,
-    },
-    heroHeadline: {
-      color: colors.textPrimary,
-      fontFamily: DisplayFont,
-      fontSize: 30,
-      lineHeight: 35,
-      fontWeight: "700",
-      letterSpacing: -0.7,
-    },
-    heroHeadlinePhone: {
-      fontSize: 22,
-      lineHeight: 27,
-    },
-    heroSubtitle: {
-      color: colors.textSecondary,
-      fontSize: 13,
-      lineHeight: 19,
-      fontWeight: "600",
-    },
-    nextStepCard: {
-      backgroundColor: colors.surfaceElevated,
-      borderWidth: 1.5,
-      borderColor: colors.borderSubtle,
-      borderRadius: 12,
-      padding: 12,
-      gap: 7,
-      marginTop: 4,
-    },
-    nextStepTopRow: {
+    loftTopBar: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      gap: 10,
       flexWrap: "wrap",
-      gap: 6,
     },
-    nextStepEyebrow: {
-      color: StudioColors.lime,
-      fontFamily: MonoFont,
-      fontSize: 9.5,
-      fontWeight: "900",
-      letterSpacing: 0.7,
+    backToCompassBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 999,
+      backgroundColor: StudioColors.lime,
+      borderWidth: 1.5,
+      borderColor: StudioColors.ink,
+      ...HardShadowSm,
+      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
     },
-    nextStepMilestonePill: {
-      backgroundColor: "rgba(255, 222, 89, 0.14)",
-      borderWidth: 1,
-      borderColor: "rgba(255, 222, 89, 0.45)",
-      borderRadius: 6,
-      paddingHorizontal: 7,
-      paddingVertical: 2,
-    },
-    nextStepMilestoneText: {
-      color: StudioColors.yellow,
-      fontFamily: MonoFont,
-      fontSize: 9,
-      fontWeight: "900",
-      letterSpacing: 0.4,
-    },
-    nextStepChapter: {
-      color: colors.textMuted,
+    backToCompassText: {
+      color: StudioColors.ink,
       fontFamily: MonoFont,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-    },
-    heroActionsRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: 9,
-      marginTop: 2,
-    },
-    primaryCtaBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 7,
-      minHeight: 40,
-      maxWidth: "100%",
-      backgroundColor: StudioColors.lime,
-      borderWidth: 2,
-      borderColor: StudioColors.ink,
-      borderRadius: 10,
-      paddingHorizontal: 14,
-      paddingVertical: 9,
-      ...HardShadow,
-      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
-    },
-    primaryCtaText: {
-      color: StudioColors.ink,
-      fontSize: 11,
-      lineHeight: 14,
-      includeFontPadding: false,
-      fontWeight: "900",
-      fontFamily: MonoFont,
-      letterSpacing: 0.4,
-      flexShrink: 1,
-    },
-    secondaryCtaBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 7,
-      minHeight: 40,
-      backgroundColor: colors.surfaceElevated,
-      borderWidth: 2,
-      borderColor: colors.border,
-      borderRadius: 10,
-      paddingHorizontal: 13,
-      paddingVertical: 9,
-      ...HardShadowSm,
-      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
-    },
-    secondaryCtaText: {
-      color: colors.textPrimary,
-      fontSize: 10.5,
-      lineHeight: 14,
-      includeFontPadding: false,
-      fontWeight: "900",
-      fontFamily: MonoFont,
-      letterSpacing: 0.4,
-    },
-    statsStrip: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: 7,
-      marginTop: 2,
-    },
-    statInlineText: {
-      color: colors.textSecondary,
-      fontSize: 11,
-      lineHeight: 16,
-      fontWeight: "800",
-      fontFamily: MonoFont,
-      letterSpacing: 0.2,
-    },
-    statChip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      minHeight: 28,
-      backgroundColor: colors.surfaceElevated,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 7,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-    },
-    shieldStatChipActive: {
-      backgroundColor: "rgba(56, 189, 248, 0.14)",
-      borderColor: "#38BDF8",
-    },
-    shieldStatChipTextActive: {
-      color: "#38BDF8",
-    },
-    statChipText: {
-      color: colors.textSecondary,
-      fontSize: 9.5,
       lineHeight: 12,
       includeFontPadding: false,
       fontWeight: "900",
-      fontFamily: MonoFont,
-      letterSpacing: 0.4,
+      letterSpacing: 0.45,
     },
-    portalsGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 11,
-      width: "100%",
-    },
-    portalCard: {
-      flex: 1,
-      minWidth: 220,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.borderSubtle,
-      borderRadius: 14,
-      overflow: "hidden",
-      ...GlassSurface,
-      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
-    },
-    portalCardPhone: {
-      minWidth: "100%",
-      flex: 0,
-    },
-    portalAccentBar: {
-      height: 4,
-      width: "100%",
-      borderBottomWidth: 1,
-      borderBottomColor: StudioColors.ink,
-    },
-    portalBody: {
-      padding: 12,
-      gap: 6,
-    },
-    portalTopRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 8,
-    },
-    portalIconBox: {
-      width: 32,
-      height: 32,
-      borderRadius: 8,
-      borderWidth: 1.5,
-      borderColor: StudioColors.ink,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    portalTagChip: {
+    loftSkillMapBtn: {
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      borderRadius: 999,
       backgroundColor: colors.surfaceElevated,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 6,
-      paddingHorizontal: 7,
-      paddingVertical: 3,
+      ...Platform.select({ web: { cursor: "pointer", userSelect: "none" } }),
     },
-    portalTagText: {
-      color: colors.textSecondary,
-      fontSize: 9,
-      lineHeight: 11,
-      includeFontPadding: false,
-      fontWeight: "900",
-      fontFamily: MonoFont,
-      letterSpacing: 0.4,
-    },
-    portalTitle: {
+    loftSkillMapText: {
       color: colors.textPrimary,
-      fontSize: 15,
-      fontWeight: "900",
-      letterSpacing: -0.2,
-    },
-    portalStat: {
-      color: colors.textMuted,
-      fontSize: 9.5,
-      lineHeight: 13,
+      fontFamily: MonoFont,
+      fontSize: 10,
+      lineHeight: 12,
       includeFontPadding: false,
       fontWeight: "900",
-      fontFamily: MonoFont,
-      letterSpacing: 0.3,
+      letterSpacing: 0.45,
     },
     footerRow: {
       flexDirection: "row",
@@ -838,18 +505,8 @@ const createStyles = (colors: StudioThemeColors) =>
       alignItems: "center",
       justifyContent: "space-between",
       gap: 10,
-      paddingTop: 6,
+      paddingTop: 4,
       paddingHorizontal: 4,
-    },
-    footerNote: {
-      color: colors.textMuted,
-      fontSize: 9.5,
-      lineHeight: 13,
-      includeFontPadding: false,
-      fontWeight: "800",
-      fontFamily: MonoFont,
-      letterSpacing: 0.4,
-      flexShrink: 1,
     },
     showcaseLinkBtn: {
       flexDirection: "row",

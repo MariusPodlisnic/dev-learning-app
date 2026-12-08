@@ -153,19 +153,39 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     assert.ok(metrics.boxes.leaderboard.x < metrics.boxes.pro.x);
     assert.ok(metrics.boxes.pro.x < metrics.boxes.save.x);
 
-    // HOME Main Menu showcases the interactive Living Lo-Fi Dev Loft, Cozy Loft Workshop, & portal highlights
+    // HOME Main Menu showcases the full-bleed edge-to-edge 7-Slice Studio Compass centerpiece (no visible background)
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 10000 });
+    const compassRect = await page
+      .getByTestId("home-radial-compass")
+      .boundingBox();
+    assert.ok(compassRect, "Expected full-bleed compass bounding box");
+    assert.ok(
+      compassRect.x <= 1 && compassRect.x + compassRect.width >= 1279,
+      `Expected edge-to-edge desktop compass width, got x=${compassRect.x}, width=${compassRect.width}`,
+    );
+    assert.ok(
+      compassRect.y + compassRect.height >= 798,
+      `Expected full-height desktop compass filling to bottom edge, got bottom=${compassRect.y + compassRect.height}`,
+    );
+    await page.getByLabel("Open Skill Map Roadmap").waitFor({ timeout: 5000 });
+    await page.getByLabel("Select Mini-Game Arcade").click();
+    await page.waitForSelector("text=INSERT COIN", { timeout: 5000 });
+    await page.getByLabel("Select SQL & Databases").click();
+    await page.waitForSelector("text=QUERY SQL", { timeout: 5000 });
+    await page.getByLabel("Reset compass selection to Devy Home").click();
+    await page.waitForSelector("text=Devy Home", { timeout: 5000 });
+
+    // Switch Hero Stage to Living Lo-Fi Dev Loft & verify Cozy Loft Workshop still works cleanly
+    await page.getByLabel("Switch to Living Lo-Fi Dev Loft").click();
     await page.getByLabel("Interactive studio loft: LIVING LO-FI DEV LOFT").waitFor({ timeout: 10000 });
-    await page.waitForSelector("text=OPEN SKILL MAP", { timeout: 5000 });
     await page.getByLabel("Open Cozy Loft Workshop").click();
     await page.waitForSelector("text=LOFT WORKSHOP", { timeout: 5000 });
     await page.waitForSelector("text=Midnight Cat", { timeout: 5000 });
     await page.getByLabel("Workshop tab WINDOW").click();
     await page.waitForSelector("text=Starry Observatory", { timeout: 5000 });
     await page.getByLabel("Close Loft Workshop").click();
-    await page.getByLabel("Open Mini-Game Arcade", { exact: true }).hover();
-    await page.getByLabel("Interactive studio loft: RETRO ARCADE CABINET").waitFor({ timeout: 5000 });
-    await page.getByLabel("Open Code Studio", { exact: true }).hover();
-    await page.getByLabel("Interactive studio loft: CODE STUDIO DESK").waitFor({ timeout: 5000 });
+    await page.getByLabel("Switch back to 7-Slice Studio Compass").click();
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
 
     // Switch to Skill Map to verify dedicated Roadmap Tree + Retro TV dark/light mode response
     await page.getByText("SKILL MAP").first().click();
@@ -226,9 +246,9 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
       `Expected Retro TV cabinet to update when switching to Matcha Cozy (${matchaTvBg} vs ${lightTvBg})`,
     );
 
-    // Return to HOME Main Menu for Welcome, Daily Wisdom Board, and Loft checks
+    // Return to HOME Main Menu for Welcome, Daily Wisdom Board, and Compass checks
     await page.getByLabel("Open Devy Home Menu").click();
-    await page.getByTestId("home-loft-stage").waitFor({ timeout: 5000 });
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
 
     const lightMetrics = await measureAccountHeaderBoxes(page);
     assert.ok(lightMetrics.overflowX <= 1);
@@ -262,11 +282,15 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     );
     await page.getByLabel("Close profile modal").click();
 
+    // Switch to Dev Loft Lounge to verify 5-Second Welcome Setup & Daily Wisdom Board moved out of full-bleed Compass
+    await page.getByLabel("Switch to Living Lo-Fi Dev Loft").click();
+    await page.getByTestId("home-loft-stage").waitFor({ timeout: 5000 });
+
     // 5-Second Welcome card renders for fresh visitors and can be skipped cleanly
     await page.waitForSelector("text=5-SECOND SETUP", { timeout: 5000 });
     await page.getByLabel("Skip welcome setup").click();
 
-    // Vintage Mechanical Split-Flap Daily Wisdom Board replaces the old mascot box cleanly
+    // Vintage Mechanical Split-Flap Daily Wisdom Board renders inside Dev Loft Lounge
     await page.getByTestId("home-wisdom-flap-board").waitFor({ timeout: 5000 });
     await page.waitForSelector("text=DEVY LOFT · DAILY WISDOM BOARD", { timeout: 5000 });
     await page.waitForSelector("text=FIRST, SOLVE THE PROBLEM", { timeout: 5000 });
@@ -275,6 +299,8 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.getByLabel("Save quote to favorites").click();
     await page.waitForSelector("text=★ SAVED", { timeout: 5000 });
     await page.waitForSelector("text=★ (1)", { timeout: 5000 });
+    await page.getByLabel("Switch back to 7-Slice Studio Compass").click();
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
 
     // Switch to SKILL MAP and verify Midnight Bubble Retro TV switches channels smoothly and keeps CH 04/05 animations alive on repeat laps
     await page.getByText("SKILL MAP").first().click();
@@ -520,7 +546,7 @@ test("Showcase route (/explore) renders Lo-Fi Arcade Orbit showcase cleanly and 
 
     // Clicking Begin Your Adventure warps and teleports directly to HOME
     await page.getByLabel("Begin Your Adventure", { exact: true }).click();
-    await page.getByTestId("home-loft-stage").waitFor({ timeout: 10000 });
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 10000 });
 
     // Opening a URL-seeded Ghost Duel link bypasses Showcase directly into the duel arena with live Ghost Pace Bar
     const duelPayload = btoa(
@@ -598,7 +624,15 @@ test("Mobile viewport (390x844): PWA manifest, compact header, Quick Jump, Pixel
     assert.ok(bodyText.includes("LEAGUE"));
     assert.ok(bodyText.includes("SETTINGS"));
     assert.ok(bodyText.includes("GET PRO"));
-    await page.getByTestId("home-loft-stage").waitFor({ timeout: 5000 });
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
+    const mobileCompassRect = await page
+      .getByTestId("home-radial-compass")
+      .boundingBox();
+    assert.ok(mobileCompassRect, "Expected mobile full-bleed compass bounding box");
+    assert.ok(
+      mobileCompassRect.x <= 1 && mobileCompassRect.x + mobileCompassRect.width >= 389,
+      `Expected edge-to-edge mobile compass width, got x=${mobileCompassRect.x}, width=${mobileCompassRect.width}`,
+    );
     await assertZeroMobileOverflow(page, "Home Main Menu");
 
     // Mobile bottom thumb nav -> Dedicated Skill Map fits cleanly at 390px
@@ -606,7 +640,7 @@ test("Mobile viewport (390x844): PWA manifest, compact header, Quick Jump, Pixel
     await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
     await assertZeroMobileOverflow(page, "Skill Map");
     await page.getByLabel("Home Menu", { exact: true }).click();
-    await page.getByTestId("home-loft-stage").waitFor({ timeout: 5000 });
+    await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
 
     // Mobile Quick-Jump button opens Command Palette cleanly without overflow
     await page.getByLabel("Open Quick Command Palette").click();
