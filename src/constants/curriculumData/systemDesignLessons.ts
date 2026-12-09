@@ -9,15 +9,14 @@ export const SYSTEM_DESIGN_EXPANSION_LESSONS = [
     lesson_order: 1,
     is_free: true,
     description:
-      "Build a Token Bucket rate-limit check that consumes 1 token when capacity remains and blocks requests once drained.",
+      "Allow a request when a client's token bucket has credits left, and block it once empty.",
     content:
-      "APIs like Stripe, GitHub, and Cloudflare protect backend databases using the **Token Bucket** pattern:\n• Each client bucket tracks remaining `tokens`.\n• When capacity remains (`> 0`), admit the request and deduct `1` token; once empty (`0`), reject with `False` (HTTP 429 Too Many Requests):\n\n```python\n# Sibling pattern: spend 1 arcade credit if available\ndef spend_credit(credits):\n    if credits > 0:\n        return (True, credits - 1)\n    return (False, 0)\n```",
+      "Rate limiters protect servers from traffic spikes using a **Token Bucket** — like an arcade coin slot for every client:\n- **Tokens left (`> 0`):** Allow the request and spend `1` token.\n- **Bucket empty (`0`):** Block the request with `False` (HTTP 429 Too Many Requests).\n\n```python\n# Sibling pattern: spend 1 arcade credit if available\ndef spend_credit(credits):\n    if credits > 0:\n        return (True, credits - 1)\n    return (False, 0)\n```",
     assignment:
-      "Complete `allow_request(tokens)`: if `tokens > 0`, return `(True, tokens - 1)`; otherwise return `(False, 0)`.",
+      "Complete `allow_request(tokens)` to return `(True, tokens - 1)` when at least one token remains, or `(False, 0)` when drained.",
     constraints: [
-      "Check strictly `if tokens > 0:` before subtracting `1`",
-      "Return `(True, tokens - 1)` when allowed, or `(False, 0)` when empty",
-      "Run in O(1) time per request",
+      "Only admit traffic when `tokens > 0`",
+      "Never let the remaining token count drop below `0`",
     ],
     examples: [
       {
@@ -56,8 +55,8 @@ __run_tests__()`,
       { label: "req 3 (tokens=0)", value: "(False, 0) BLOCK ✓", type: "tuple", address: "429" },
     ],
     hints: [
-      "Check `if tokens > 0:` and return `(True, tokens - 1)`.",
-      "Outside the `if`, return `(False, 0)`.",
+      "Think of two branches: does the client still have at least 1 token left, or is the bucket already empty?",
+      "If `tokens > 0`, return `(True, tokens - 1)`; otherwise return `(False, 0)`.",
     ],
   },
   {
@@ -70,14 +69,14 @@ __run_tests__()`,
     lesson_order: 2,
     is_free: false,
     description:
-      "Serve hot keys in O(1) from an in-memory cache dictionary and return a clean -1 sentinel on cache misses.",
+      "Read hot keys in O(1) from an in-memory cache dictionary and return -1 on a cache miss.",
     content:
-      "High-scale apps avoid hitting SQL on every read by checking an in-memory key-value `cache` dictionary first:\n• **Cache Hit:** key exists in RAM — return its value in **O(1)**.\n• **Cache Miss:** key is absent — `dict.get(key, default)` safely returns a fallback sentinel instead of raising `KeyError`:\n\n```python\n# Sibling pattern: look up a cached session role or None\ndef read_session_role(session_cache, token_id):\n    return session_cache.get(token_id, None)\n```",
+      "Fast apps avoid hitting the database on every read by checking an in-memory **cache** dictionary first:\n- **Cache Hit:** The key exists in memory — return its value immediately in **O(1)**.\n- **Cache Miss:** The key isn't there — return a safe fallback instead of crashing with `KeyError`.\n\n```python\n# Sibling pattern: look up a cached session role or None\ndef read_session_role(session_cache, token_id):\n    return session_cache.get(token_id, None)\n```",
     assignment:
-      "Complete `get_cached_user(cache, key)` so it returns the value for `key` from `cache`, or `-1` on a cache miss.",
+      "Complete `get_cached_user(cache, key)` to return the cached value for `key`, or `-1` if `key` is missing.",
     constraints: [
-      "Use `cache.get(key, -1)` to avoid raising `KeyError` on missing keys",
-      "Serve lookups in O(1) time",
+      "Never raise `KeyError` when `key` is absent from `cache`",
+      "Run in O(1) time",
     ],
     examples: [
       {
@@ -115,7 +114,8 @@ __run_tests__()`,
       { label: '"user:999"', value: "-1 (CACHE MISS)", address: "0xDB_FALLBACK" },
     ],
     hints: [
-      "Delete `pass` and write `return cache.get(key, -1)`.",
+      "Python dictionaries have a built-in lookup method that returns a fallback value instead of raising `KeyError`.",
+      "Use `cache.get(key, -1)` and return the result directly.",
     ],
   },
   {
@@ -1094,14 +1094,14 @@ except Exception as e:
     lesson_order: 21,
     is_free: false,
     description:
-      "Prune expired request timestamps outside the rolling window and allow traffic only if under the rate limit.",
+      "Drop expired timestamps outside a rolling time window and allow new traffic only under the limit.",
     content:
-      'Production API gateways (Stripe, Cloudflare) prevent abuse using a **Sliding Window Log** instead of fixed minute boundaries.\n\nGiven past request `timestamps`, current time `now`, window width `window_sec`, and `limit`:\n1. Keep only active timestamps within the window: `active = [t for t in timestamps if now - t < window_sec]`\n2. If `len(active) < limit`, allow the request (`{"allowed": True, "active_count": len(active) + 1}`).\n3. Otherwise reject it (`{"allowed": False, "active_count": len(active)}`).',
+      "A **Sliding Window Log** tracks exact request timestamps over the last `window_sec` seconds so users can't sneak double traffic across a minute boundary.\n\nWhen a new request arrives at time `now`:\n1. **Prune old entries:** Keep only timestamps where `now - t < window_sec`.\n2. **Under limit:** If `len(active) < limit`, allow it and count the new request (`len(active) + 1`).\n3. **At or over limit:** Reject it and report the current `len(active)`.",
     assignment:
-      'Complete `evaluate_sliding_window(timestamps, now, window_sec, limit)` so it prunes expired timestamps (`now - t >= window_sec`) and returns `{"allowed": True/False, "active_count": ...}`.',
+      'Complete `evaluate_sliding_window(timestamps, now, window_sec, limit)` to drop expired timestamps (`now - t >= window_sec`) and return `{"allowed": True/False, "active_count": ...}`.',
     constraints: [
-      "Only keep timestamps where `now - t < window_sec`",
-      'Include the new request in `"active_count"` when `"allowed"` is `True`',
+      "Treat timestamps with `now - t == window_sec` as expired",
+      'Include the newly admitted request in `"active_count"` only when `"allowed"` is `True`',
     ],
     examples: [
       {
@@ -1134,8 +1134,8 @@ except Exception as e:
       { label: "now = 70s", value: "2 < 3 -> ALLOWED (3) ✓", address: "200 OK" },
     ],
     hints: [
-      "Compute `active = [t for t in timestamps if now - t < window_sec]`.",
-      "If `len(active) < limit`, return `{\"allowed\": True, \"active_count\": len(active) + 1}`.",
+      "First filter out any past timestamp that is at least `window_sec` seconds older than `now`.",
+      'Compare `len(active) < limit`: return `{"allowed": True, "active_count": len(active) + 1}` if allowed, else `{"allowed": False, "active_count": len(active)}`.',
     ],
   },
   {
@@ -1379,9 +1379,9 @@ __run_tests__()`,
     lesson_order: 26,
     is_free: false,
     description:
-      "Prevent double-charging customers on network retries while catching mismatched-amount reuse via an Idempotency-Key ledger.",
+      "Prevent double-charging on retries using an Idempotency-Key ledger that catches conflicting amounts.",
     content:
-      'When a mobile client times out right after tapping **Pay**, its retry sends the exact same **`Idempotency-Key`** header.\n\nA production payment API handles `idem_key` in **3 deterministic states**:\n• **First time seen:** Create charge `f"ch_{len(store) + 1}"`, save `{"amount": amount_cents, "charge_id": charge_id}` in `store[idem_key]`, and return `("CREATED", charge_id)`.\n• **Retry with SAME `amount_cents`:** Return `("REPLAYED", saved["charge_id"])` without creating a duplicate charge!\n• **Reused key with DIFFERENT `amount_cents`:** Reject parameter tampering with `("CONFLICT", None)` (HTTP 409)!\n\n```python\n# Sibling pattern: idempotent refund request tracker\ndef issue_refund_once(ledger, req_key, cents):\n    if req_key in ledger:\n        prev = ledger[req_key]\n        if prev["cents"] != cents:\n            return ("MISMATCH", None)\n        return ("CACHED", prev["id"])\n    ref_id = f"rf_{len(ledger) + 1}"\n    ledger[req_key] = {"cents": cents, "id": ref_id}\n    return ("NEW", ref_id)\n```',
+      "If a customer's phone drops signal right after tapping **Pay**, the app safely retries with the same **`Idempotency-Key`** so they are never charged twice.\n\nYour ledger checks `idem_key` against 3 clear outcomes:\n1. **Brand-new key:** Create `f\"ch_{len(store) + 1}\"`, save `{\"amount\": amount_cents, \"charge_id\": charge_id}`, and return `(\"CREATED\", charge_id)`.\n2. **Retry with same amount:** Return `(\"REPLAYED\", saved[\"charge_id\"])` without charging again.\n3. **Same key, different amount:** Reject tampering with `(\"CONFLICT\", None)`.\n\n```python\n# Sibling pattern: idempotent refund request tracker\ndef issue_refund_once(ledger, req_key, cents):\n    if req_key in ledger:\n        prev = ledger[req_key]\n        if prev[\"cents\"] != cents:\n            return (\"MISMATCH\", None)\n        return (\"CACHED\", prev[\"id\"])\n    ref_id = f\"rf_{len(ledger) + 1}\"\n    ledger[req_key] = {\"cents\": cents, \"id\": ref_id}\n    return (\"NEW\", ref_id)\n```",
     assignment:
       'Complete `process_idempotent_charge(store, idem_key, amount_cents)` returning `("CREATED", charge_id)` on first call, `("REPLAYED", charge_id)` on exact retry, or `("CONFLICT", None)` if `idem_key` was already used for a different `amount_cents`.',
     constraints: [
@@ -1427,8 +1427,8 @@ __run_tests__()`,
       { label: 'k1 (9900)', value: "('CONFLICT', None) 409", address: "guarded" },
     ],
     hints: [
-      'If `idem_key in store`, compare `store[idem_key]["amount"] == amount_cents` to return `("REPLAYED", ...)` vs `("CONFLICT", None)`.',
-      'Otherwise create `charge_id = f"ch_{len(store) + 1}"`, save `store[idem_key] = {"amount": amount_cents, "charge_id": charge_id}`, and return `("CREATED", charge_id)`.',
+      "Check whether `idem_key` is already in `store` first — that splits existing retries/conflicts from brand-new charges.",
+      'On an existing key, compare `store[idem_key]["amount"]` with `amount_cents` to choose `("REPLAYED", ...)` vs `("CONFLICT", None)`; for a new key, build `f"ch_{len(store) + 1}"` and store it.',
     ],
   },
   {

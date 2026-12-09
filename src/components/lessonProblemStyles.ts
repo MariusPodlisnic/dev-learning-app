@@ -1046,6 +1046,20 @@ export const getLessonProblemStyles = (StudioColors: StudioThemeColors) =>
         },
       }),
     },
+    exampleWhyText: {
+      color: StudioColors.codeText,
+      fontSize: 13,
+      fontWeight: "500",
+      flex: 1,
+      lineHeight: 20,
+      opacity: 0.92,
+      ...Platform.select({
+        web: {
+          wordBreak: "break-word" as any,
+          overflowWrap: "anywhere" as any,
+        },
+      }),
+    },
     bold: { color: StudioColors.lime, fontWeight: "800" },
     conceptCheckCard: {
       marginTop: 14,

@@ -306,7 +306,7 @@ export default function LessonProblemPanel({
       </Text>
       <Text style={styles.subtitleDesc}>
         {activePracticeDrill
-          ? `Concept Practice for "${selectedLesson.title}" — Mission Brief & Clues only.`
+          ? `Practice drill — apply the Stage 01 concept.`
           : selectedLesson.description}
       </Text>
 
@@ -540,7 +540,7 @@ export default function LessonProblemPanel({
             {activePracticeDrill.constraints.length > 0 && (
               <View style={styles.checklistContainer}>
                 <Text style={styles.checklistSectionTitle}>
-                  MISSION REQUIREMENTS
+                  REQUIREMENTS
                 </Text>
                 {activePracticeDrill.constraints.map((c, i) => {
                   const isStepPassed = allTestsPassed;
@@ -583,10 +583,7 @@ export default function LessonProblemPanel({
               <View style={styles.targetOutputTerminal}>
                 <View style={styles.targetOutputHeader}>
                   <Text style={styles.targetOutputHeaderLabel}>
-                    EXPECTED RETURN VALUE (EXAMPLE 01)
-                  </Text>
-                  <Text style={styles.targetOutputMatchTag}>
-                    RETURNED BY YOUR FUNCTION
+                    EXPECTED OUTPUT
                   </Text>
                 </View>
                 <Text style={styles.targetOutputCode}>
@@ -628,7 +625,10 @@ export default function LessonProblemPanel({
                     <View style={styles.exampleTagWhy}>
                       <Text style={styles.exampleTagTextWhy}>WHY</Text>
                     </View>
-                    <Text style={styles.exampleCode}>{ex.explanation}</Text>
+                    <FormattedText
+                      text={ex.explanation}
+                      style={styles.exampleWhyText}
+                    />
                   </View>
                 )}
               </View>
@@ -653,8 +653,7 @@ export default function LessonProblemPanel({
             style={styles.quickConceptPeekBtn}
           >
             <Text style={styles.quickConceptPeekText}>
-              📖 Forgot the syntax? Peek back at Stage 01 Concept &amp; Cheat
-              Sheet →
+              📖 Review Stage 01 Guide →
             </Text>
           </Pressable>
         </View>
@@ -755,9 +754,10 @@ export default function LessonProblemPanel({
                   <Text style={styles.realWorldLabel}>
                     🚀 WHY THIS MATTERS IN REAL APPS
                   </Text>
-                  <Text style={styles.realWorldText}>
-                    {lessonEnrichment.realWorldUse}
-                  </Text>
+                  <FormattedText
+                    text={lessonEnrichment.realWorldUse}
+                    style={styles.realWorldText}
+                  />
                 </View>
 
                 <Text style={styles.analogyHeading}>
@@ -929,7 +929,9 @@ export default function LessonProblemPanel({
                     <View style={styles.pitfallWrongBox}>
                       <Text style={styles.pitfallWrongLabel}>✕ COMMON MISTAKE</Text>
                       <Text style={styles.pitfallCodeText}>
-                        {lessonEnrichment.commonPitfall.wrongCode}
+                        {isSqlMode
+                          ? renderHighlightedSql(lessonEnrichment.commonPitfall.wrongCode)
+                          : renderHighlightedPython(lessonEnrichment.commonPitfall.wrongCode)}
                       </Text>
                     </View>
                     <View style={styles.pitfallRightBox}>
@@ -937,13 +939,16 @@ export default function LessonProblemPanel({
                         ✓ CORRECT PATTERN
                       </Text>
                       <Text style={styles.pitfallCodeText}>
-                        {lessonEnrichment.commonPitfall.rightCode}
+                        {isSqlMode
+                          ? renderHighlightedSql(lessonEnrichment.commonPitfall.rightCode)
+                          : renderHighlightedPython(lessonEnrichment.commonPitfall.rightCode)}
                       </Text>
                     </View>
                   </View>
-                  <Text style={styles.pitfallExplanation}>
-                    {lessonEnrichment.commonPitfall.explanation}
-                  </Text>
+                  <FormattedText
+                    text={lessonEnrichment.commonPitfall.explanation}
+                    style={styles.pitfallExplanation}
+                  />
                 </>
               )}
             </View>
@@ -986,9 +991,10 @@ export default function LessonProblemPanel({
 
               {!quizCollapsed && (
                 <>
-                  <Text style={styles.conceptCheckQuestion}>
-                    {lessonEnrichment.quiz.question}
-                  </Text>
+                  <FormattedText
+                    text={lessonEnrichment.quiz.question}
+                    style={styles.conceptCheckQuestion}
+                  />
 
                   <View style={styles.conceptCheckOptions}>
                     {lessonEnrichment.quiz.options.map((opt, oIdx) => {
@@ -1020,7 +1026,10 @@ export default function LessonProblemPanel({
                           <Text style={styles.conceptCheckLetter}>
                             {String.fromCharCode(65 + oIdx)}.
                           </Text>
-                          <Text style={styles.conceptCheckOptionText}>{opt}</Text>
+                          <FormattedText
+                            text={opt}
+                            style={styles.conceptCheckOptionText}
+                          />
                         </Pressable>
                       );
                     })}
@@ -1040,9 +1049,10 @@ export default function LessonProblemPanel({
                           ? "✓ SPOT ON!"
                           : "✕ NOT QUITE — CHECK WHY:"}
                       </Text>
-                      <Text style={styles.conceptCheckFeedbackText}>
-                        {lessonEnrichment.quiz.explanation}
-                      </Text>
+                      <FormattedText
+                        text={lessonEnrichment.quiz.explanation}
+                        style={styles.conceptCheckFeedbackText}
+                      />
                     </View>
                   )}
                 </>
@@ -1131,7 +1141,7 @@ export default function LessonProblemPanel({
               selectedLesson.constraints.length > 0 && (
                 <View style={styles.checklistContainer}>
                   <Text style={styles.checklistSectionTitle}>
-                    STEP-BY-STEP ACTION PLAN
+                    REQUIREMENTS
                   </Text>
                   {selectedLesson.constraints.map((c, i) => {
                     const isStepPassed = allTestsPassed;
@@ -1174,10 +1184,7 @@ export default function LessonProblemPanel({
               <View style={styles.targetOutputTerminal}>
                 <View style={styles.targetOutputHeader}>
                   <Text style={styles.targetOutputHeaderLabel}>
-                    EXPECTED RETURN VALUE (EXAMPLE 01)
-                  </Text>
-                  <Text style={styles.targetOutputMatchTag}>
-                    RETURNED BY YOUR FUNCTION
+                    EXPECTED OUTPUT
                   </Text>
                 </View>
                 <Text style={styles.targetOutputCode}>
@@ -1208,7 +1215,10 @@ export default function LessonProblemPanel({
                     <View style={styles.exampleTagWhy}>
                       <Text style={styles.exampleTagTextWhy}>WHY</Text>
                     </View>
-                    <Text style={styles.exampleCode}>{ex.explanation}</Text>
+                    <FormattedText
+                      text={ex.explanation}
+                      style={styles.exampleWhyText}
+                    />
                   </View>
                 )}
               </View>

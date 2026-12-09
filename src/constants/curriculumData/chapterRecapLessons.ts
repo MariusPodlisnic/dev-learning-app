@@ -19,7 +19,7 @@ export const CHAPTER_RECAP_LESSONS = [
     description:
       "Conclusive Chapter I capstone: loop through party member scores, sum total XP, count Gold-tier members with conditionals, and return a structured summary.",
     content:
-      "Welcome to the **Chapter I Boss Challenge**!\n\nCombine everything from Modules 01–04 (`Variables`, `Functions & Return`, `Conditionals`, and `Lists & Loops`) into one clean function:\n1. Start two counters (`total_xp = 0` and `gold_count = 0`) before looping.\n2. Loop over every score in `scores`, adding it to `total_xp` and checking `if score >= 100:`.\n3. After the loop, pick `\"Elite\"` vs `\"Squad\"` with an `if / else` check and return your 3-value tuple!\n\n```python\n# Sibling pattern: summarize daily quest gems\ndef summarize_gems(drops):\n    total = 0\n    rare = 0\n    for gem in drops:\n        total += gem\n        if gem >= 50:\n            rare += 1\n    tier = \"Master\" if rare >= 3 else \"Starter\"\n    return (total, rare, tier)\n```",
+      "Pull together variables, loops, and conditionals from Chapter I in one clean pass over `scores`:\n\n1. Start two counters (`total_xp = 0`, `gold_count = 0`) before looping.\n2. Add each score to `total_xp` and bump `gold_count` whenever `score >= 100`.\n3. After the loop, pick `\"Elite\"` if `gold_count >= 2` else `\"Squad\"`, and return `(total_xp, gold_count, squad_rank)`.\n\n```python\n# Sibling pattern: summarize daily quest gems\ndef summarize_gems(drops):\n    total = 0\n    rare = 0\n    for gem in drops:\n        total += gem\n        if gem >= 50:\n            rare += 1\n    tier = \"Master\" if rare >= 3 else \"Starter\"\n    return (total, rare, tier)\n```",
     assignment:
       'Complete `audit_guild_party(scores)` where `scores` is a list of member XP numbers. Sum all scores into `total_xp`, count how many scores are `>= 100` (`gold_count`), set `squad_rank` to `"Elite"` if `gold_count >= 2` (or `"Squad"` otherwise), and return `(total_xp, gold_count, squad_rank)`.',
     constraints: [
@@ -82,7 +82,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter II capstone: sanitize messy player handles, safely parse corrupted score strings with try/except, filter qualifiers, and build a registry dictionary.",
     content:
-      "Welcome to the **Chapter II Boss Challenge**!\n\nReal tournament signups arrive dirty: extra spaces, mixed casing, and occasional `'N/A'` corrupted score strings. Combine **all skills from Chapters I & II**:\n• Normalize handle text with `.strip().lower()`.\n• Convert `raw_score` with `int(raw_score)` inside `try / except ValueError:` so invalid numbers are skipped safely.\n• Filter to keep only players with `score >= min_score`.\n• Store qualified `{clean_handle: score}` entries in a dictionary and return it.",
+      "Real tournament signups arrive messy — extra spaces, mixed casing, and broken `'N/A'` scores. Clean and filter them in one pass:\n\n1. Clean each handle with `.strip().lower()`.\n2. Convert `raw_score` with `int(...)` inside `try / except (ValueError, TypeError):` to skip bad rows safely.\n3. Keep only players with `score >= min_score` and save `{clean_handle: score}` in your result dict.",
     assignment:
       "Complete `build_qualified_roster(entries, min_score)` where `entries` is a list of `(raw_handle, raw_score)` pairs. Return a dictionary mapping each cleaned handle to its integer score if `score >= min_score`.",
     constraints: [
@@ -277,7 +277,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter V capstone: tokenize a review with .split(), count flagged words with `in`, average and round ratings to 1 decimal place, and format a badge with f-strings.",
     content:
-      "Welcome to the **Chapter V Boss Challenge**!\n\nTie together all **Chapter V Everyday Essentials** (`.split()`, `in`, `round()`, and `f\"...\"`) with earlier loop & list math:\n• Split `comment.lower()` into words via `.split()` and check if any word is `in banned_words`.\n• Compute the average of `scores` (`sum(scores) / len(scores)`) rounded to 1 decimal with `round(avg, 1)`.\n• Return `f\"FLAGGED | avg {avg}/5 ({word_count} words)\"` if any banned word matched, else `f\"APPROVED | avg {avg}/5 ({word_count} words)\"`.",
+      "Combine `.split()`, `in`, `round()`, and f-strings to moderate a review and build a star summary card:\n\n1. Lowercase and split `comment` into words, then check if any word is in `banned_words`.\n2. Average `scores` and round to 1 decimal (`0.0` if empty).\n3. Format `f\"{status} | avg {avg}/5 ({word_count} words)\"` with `FLAGGED` or `APPROVED`.",
     assignment:
       "Complete `format_review_badge(comment, scores, banned_words)` combining `.split()`, `in`, `round(..., 1)`, and an f-string summary card.",
     constraints: [
@@ -340,7 +340,7 @@ __run_tests__()`,
     description:
       "The Python Basics graduation capstone uniting Chapter VI mini-app skills—crit math, password length check, and mood bot lookup—inside one clean 3-command router.",
     content:
-      'Welcome to the **Python Foundations Grand Finale**!\n\nBuild `run_arcade_command(command, mood_map)` where every valid `command` is a 2-word string `"<ACTION> <VALUE>"`:\n1. Split with `parts = command.strip().split()`. If `len(parts) != 2`, return `"ERR"`.\n2. Read `cmd = parts[0].upper()` and `val = parts[1]`.\n3. If `cmd == "CRIT"`: return `int(val) * 2`.\n4. Elif `cmd == "PASS"`: return `"STRONG"` if `len(val) >= 8` else `"WEAK"`.\n5. Elif `cmd == "BOT"`: return `f"Bot: {mood_map.get(val.lower(), \'🤖 Ready!\')}"`.\n6. Else: return `"ERR"`.',
+      'Build a tiny command router that parses a 2-word string `"<ACTION> <VALUE>"` and dispatches the right response:\n\n1. Split `command.strip().split()` — return `"ERR"` if there are not exactly 2 words.\n2. Uppercase the action word (`cmd = parts[0].upper()`) and keep `val = parts[1]`.\n3. Route `"CRIT"` → `int(val) * 2`, `"PASS"` → `"STRONG"` / `"WEAK"` (len >= 8), `"BOT"` → mood lookup with fallback `"🤖 Ready!"`, or `"ERR"` otherwise.',
     assignment:
       "Implement `run_arcade_command(command, mood_map)` to split the 2-word command with `.strip().split()` and dispatch `'CRIT'`, `'PASS'`, and `'BOT'` (or return `'ERR'` for unknown commands).",
     constraints: [
@@ -412,7 +412,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter VII capstone combining regex log extraction, comprehension filtering, and stateful credit tracking.",
     content:
-      "Put **Chapter VII** modern Python skills together in `process_log_credits(log_lines, initial_credits, cost_per_error)`:\n1. Use `re.findall(r'ERR-\\d+', line)` on each log line to extract error codes.\n2. Filter `{code: count}` via comprehensions/dicts for all codes seen across lines.\n3. Deduct `total_errors * cost_per_error` from `initial_credits` (never below `0`).\nReturn `(error_counts_dict, remaining_credits)`.",
+      "Scan server log lines for error codes and bill credits per error seen:\n\n1. Extract all `ERR-\\d+` codes on each line with `re.findall`.\n2. Tally how many times each code appears in an `error_counts` dict.\n3. Deduct `total_errors * cost_per_error` from `initial_credits` (clamped at `0`) and return `(error_counts, remaining_credits)`.",
     assignment:
       "Implement `process_log_credits(log_lines, initial_credits, cost_per_error)` returning `(counts, remaining_credits)` where `counts` maps each matched `ERR-###` token to its count and `remaining_credits = max(0, initial_credits - total_errors * cost_per_error)`.",
     constraints: [
@@ -471,7 +471,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter I Algo capstone: combine sliding window peak calculation with hash-map two-sum verification over recent telemetry.",
     content:
-      "Combine **Hash Maps** and **Fixed Sliding Windows** in O(n) time:\nGiven an integer array `nums`, window size `k`, and `target`:\n1. Find the maximum sum of any contiguous subarray of length `k` (`max_window`).\n2. Check in O(n) with a `seen` set whether ANY two distinct elements in `nums` sum to `target` (`has_pair`).\n3. Return `(max_window, has_pair)`.",
+      "Combine **Fixed Sliding Windows** and **Hash Set Lookup** to analyze `nums` in O(n) time:\n\n1. Slide a window of length `k` across `nums` to find the largest contiguous sum (`max_window`).\n2. Track visited values in a `set` to check whether any two distinct items sum to `target` (`has_pair`).\n3. Return `(max_window, has_pair)`.",
     assignment:
       "Implement `analyze_signal_window(nums, k, target)` returning `(max_window, has_pair)` in O(n) time.",
     constraints: [
@@ -526,7 +526,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter II Algo capstone: validate nested bracket scopes using a LIFO stack while computing the maximum nesting depth.",
     content:
-      "Combine **LIFO Stack Matching** and **Nesting Depth Tracking**:\nWalk `expr` character by character, ignoring non-bracket characters:\n• Push opening brackets `(`, `[`, `{` onto a stack and track `max_depth`.\n• Match every closing bracket against the top of the stack.\n• Return `(True, max_depth)` if completely balanced, else `(False, -1)`.",
+      "Validate nested brackets in `expr` while measuring how deep they stack:\n\n- Ignore regular characters that aren't brackets.\n- Push opening brackets `(`, `[`, `{` onto a stack and track `max_depth`.\n- Pop and match each closing bracket; return `(True, max_depth)` if balanced, else `(False, -1)`.",
     assignment:
       "Complete `validate_and_measure_depth(expr)` returning `(is_valid, max_depth)` in O(n) time.",
     constraints: [
@@ -581,7 +581,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter III Algo capstone: intersect candidate IDs with an allowlist in O(n), count how many valid scores meet a threshold via binary search, and sum top slices with prefix sums.",
     content:
-      "Unite **Chapter III** algorithms into a single query helper `summarize_candidates(sorted_scores, threshold, team_a, team_b)`:\n1. Use **Lower-Bound Binary Search (`O(log n)`)** to count how many elements in `sorted_scores` are `>= threshold`.\n2. Compute the **O(n + m) sorted set intersection** `shared = sorted(set(team_a) & set(team_b))`.\n3. Compute the **Prefix Sum** of all scores passing `>= threshold` using a precomputed prefix array.\nReturn `(passing_count, passing_sum, shared)`.",
+      "Answer three fast candidate queries in one helper using Binary Search, Prefix Sums, and Set Intersection:\n\n1. **Count passing scores:** Lower-bound binary search the first index in `sorted_scores` that is `>= threshold`.\n2. **Sum passing scores:** Use a prefix sum array to total all scores from that index to the end.\n3. **Find overlap:** Compute `shared = sorted(set(team_a) & set(team_b))` and return `(passing_count, passing_sum, shared)`.",
     assignment:
       "Implement `summarize_candidates(sorted_scores, threshold, team_a, team_b)` returning `(passing_count, passing_sum, shared)`.",
     constraints: [
@@ -636,7 +636,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter IV Algo capstone: filter VIP events in O(1) via sets, partition scores cleanly, and find the distinct runner-up score in O(n).",
     content:
-      "Combine **Chapter IV** techniques (`O(1)` set badge filtering, single-pass runner-up scan, and parity/group partitioning):\nGiven `records` = list of `(id, score)` and `vip_ids` list:\n1. Keep only records whose `id` is in `set(vip_ids)`.\n2. Sort kept records by `(-score, id)`.\n3. Return `(ordered_ids, runner_up_score)` where `runner_up_score` is the 2nd highest distinct score among kept VIPs (or `None` if fewer than 2 distinct scores).",
+      "Filter VIP player records in O(1), rank them cleanly, and find the runner-up score:\n\n1. Convert `vip_ids` to a `set` and keep only matching `(id, score)` records.\n2. Sort kept VIPs by highest score first, breaking ties by `id` ascending: `(-score, id)`.\n3. Find the 2nd highest **distinct** score (`None` if fewer than 2) and return `(ordered_ids, runner_up_score)`.",
     assignment:
       "Complete `rank_vip_telemetry(records, vip_ids)` returning `(ordered_ids, runner_up_score)`.",
     constraints: [
@@ -696,7 +696,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter V Algo capstone: normalize text for two-pointer palindrome checks, detect duplicate events early, and build a sorted inverted tag index.",
     content:
-      "Combine **Chapter V** algorithms into one audit function `audit_palindromic_tags(items)`:\nGiven `items` = list of `(tag, raw_phrase)`:\n1. Build an inverted index mapping `clean_palindrome_phrase -> sorted(unique_tags)` ONLY for entries whose `raw_phrase` (alphanumeric lowercase only) is a **valid palindrome**.\n2. Return the FIRST duplicate `tag` encountered in input order (or `None` if all tags are unique), paired with that inverted index: `(first_dup_tag, index)`.",
+      "Scan `(tag, raw_phrase)` pairs to catch duplicate tags and index every palindromic phrase:\n\n1. **First duplicate tag:** Remember seen tags in a set and record the very first tag that repeats (or `None`).\n2. **Palindrome index:** Strip `raw_phrase` to lowercase letters/digits; if non-empty and palindromic, map `clean_phrase -> sorted(unique_tags)`.\n3. Return `(first_dup_tag, index)`.",
     assignment:
       "Complete `audit_palindromic_tags(items)` returning `(first_dup_tag, index)`.",
     constraints: [
@@ -755,7 +755,7 @@ __run_tests__()`,
     description:
       "The Algorithms graduation capstone uniting greedy profit scanning, interval merging, and Top-K frequency ranking on one dataset.",
     content:
-      "Conquer the **Algorithms Track Finale** by combining three classic interview pillars:\n1. **Merge Intervals:** Given `windows` (list of `[start, end]`), merge overlapping intervals.\n2. **Greedy Profit:** Given `prices` list, compute maximum single buy-then-sell profit (`0` if never profitable).\n3. **Top-K Frequent:** Given `events` list and `k`, return the top `k` most frequent events (breaking ties alphabetically).\nReturn `{\"intervals\": merged, \"max_profit\": profit, \"top_k\": top}`.",
+      "Combine three classic interview patterns into one summary dictionary:\n\n1. **Merge Intervals:** Sort `windows` and merge any overlapping `[start, end]` ranges.\n2. **Greedy Profit:** Scan `prices` once to find the best single buy-then-sell profit (`0` if never profitable).\n3. **Top-K Frequent:** Return the `k` most common items in `events` (ties broken A–Z), packaged as `{\"intervals\": ..., \"max_profit\": ..., \"top_k\": ...}`.",
     assignment:
       "Implement `run_algo_suite(windows, prices, events, k)` returning `{intervals, max_profit, top_k}`.",
     constraints: [
@@ -819,7 +819,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter VII Algo capstone uniting shortest-hop graph BFS with bottom-up DP step planning.",
     content:
-      "Combine **Graph BFS** and **Dynamic Programming** inside `plan_mission_cost(graph, start, target, step_costs)`:\n1. Use BFS to find `min_hops` from `start` to `target` in `graph` (`-1` if unreachable -> immediately return `-1`).\n2. Given `min_hops` edges, use DP `min_coin_change(step_costs, min_hops)` (minimum tokens from `step_costs` summing to `min_hops`, or `-1` if impossible)!\nReturn that optimal count.",
+      "Chain **Graph BFS** with **Dynamic Programming** to find the fewest tokens needed to reach a destination:\n\n1. Run **BFS** on `graph` to find the shortest edge count (`min_hops`) from `start` to `target` — return `-1` if unreachable.\n2. Run **Coin Change DP** to find the minimum tokens from `step_costs` that sum to `min_hops` (or `-1` if impossible).",
     assignment:
       "Complete `plan_mission_cost(graph, start, target, step_costs)`: compute shortest BFS hop count `d` from `start` to `target`, then return minimum coins from `step_costs` totaling `d` (or `-1` if unreachable or unpayable).",
     constraints: [
@@ -878,7 +878,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter I Systems capstone: build a mini edge gateway combining rate-limit quota checks, cache hit lookup, and shard routing.",
     content:
-      "Connect **Chapter I Architecture Layers** into a unified request pipeline `route_edge_request(user_id, num_shards, used_reqs, limit, cache)`:\n1. **Rate Limiter:** If `used_reqs >= limit`, reject immediately with `(429, None, None)`.\n2. **Cache Layer:** If `user_id in cache`, return `(200, 'CACHE', cache[user_id])`.\n3. **Shard Router:** Otherwise compute `shard = user_id % num_shards` and return `(200, 'ORIGIN', f'shard-{shard}')`.",
+      "Wire a real edge request pipeline in order — stop abuse first, serve fast cache hits second, and shard misses last:\n\n1. **Rate Limiter:** If `used_reqs >= limit`, reject with `(429, None, None)`.\n2. **Cache Layer:** If `user_id in cache`, return `(200, 'CACHE', cache[user_id])`.\n3. **Shard Router:** Otherwise return `(200, 'ORIGIN', f'shard-{user_id % num_shards}')`.",
     assignment:
       "Implement `route_edge_request(user_id, num_shards, used_reqs, limit, cache)` combining rate limiting, cache lookup, and modulo shard routing.",
     constraints: [
@@ -933,7 +933,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter II Systems capstone: guard writes behind a circuit-breaker threshold and confirm strict majority quorum across replicas.",
     content:
-      "Combine **Circuit Breakers** and **Quorum Consensus**:\nGiven `recent_failures`, `failure_threshold`, and `replica_acks` (list of booleans from nodes):\n1. If `recent_failures >= failure_threshold`, the circuit is **OPEN** — return `(False, 'CIRCUIT_OPEN')`.\n2. Compute majority quorum threshold `needed = (len(replica_acks) // 2) + 1`.\n3. Count `True` votes; if `acks >= needed` (and replicas > 0), return `(True, 'COMMITTED')`, else `(False, 'QUORUM_FAILED')`.",
+      "Protect distributed database writes by pairing a **Circuit Breaker** with **Majority Quorum**:\n\n1. **Trip check:** If `recent_failures >= failure_threshold`, stop early and return `(False, 'CIRCUIT_OPEN')`.\n2. **Majority threshold:** Need strictly more than half of replicas: `needed = (len(replica_acks) // 2) + 1`.\n3. **Vote count:** If `replica_acks` is non-empty and `True` votes `>= needed`, return `(True, 'COMMITTED')`, else `(False, 'QUORUM_FAILED')`.",
     assignment:
       "Complete `commit_with_breaker(recent_failures, failure_threshold, replica_acks)` returning `(success, status)`.",
     constraints: [
@@ -988,7 +988,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter III Systems capstone: pick the lowest-latency healthy edge node or compute exponential backoff + route exhausted jobs to DLQ.",
     content:
-      "Combine **Resilience & Traffic Routing** in `dispatch_resilient_job(edges, attempt, max_attempts, base_ms, max_ms)`:\nGiven `edges` = list of `{\"name\": ..., \"healthy\": bool, \"latency\": int}`:\n1. If any edge has `healthy == True`, pick the one with lowest `latency` and return `(\"SENT\", best_edge[\"name\"])`.\n2. If no edge is healthy and `attempt >= max_attempts`, send to dead-letter queue: `(\"DLQ\", 0)`.\n3. Otherwise compute capped backoff `min(max_ms, base_ms * (2 ** attempt))` and return `(\"RETRY\", wait_ms)`.",
+      "Route a job to the fastest healthy server, or gracefully back off and dead-letter it when every server is down:\n\n1. **Healthy edge exists:** Pick the healthy edge with the lowest `latency` and return `(\"SENT\", name)`.\n2. **Out of retries:** If none are healthy and `attempt >= max_attempts`, route to dead-letter queue: `(\"DLQ\", 0)`.\n3. **Retry with backoff:** Otherwise wait `min(max_ms, base_ms * (2 ** attempt))` and return `(\"RETRY\", wait_ms)`.",
     assignment:
       "Complete `dispatch_resilient_job(edges, attempt, max_attempts, base_ms, max_ms)` combining healthy lowest-latency routing, DLQ cutoff, and exponential backoff.",
     constraints: [
@@ -1043,7 +1043,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter IV Systems capstone: combine consecutive alarm-flap detection, canary rollout bucketing, and worker scaling math.",
     content:
-      "Tie **Observability, Rollouts & Scaling** together in `evaluate_service_controller(cpu_samples, cpu_limit, user_bucket, rollout_pct, kill_switch, queue_depth, capacity_per_worker)`:\n1. `alert_firing`: `True` if at least `3` consecutive trailing samples in `cpu_samples` are `>= cpu_limit`, else `False`.\n2. `canary_on`: `False` if `kill_switch` is `True`, else `user_bucket < rollout_pct`.\n3. `workers_needed`: ceiling `max(1, (queue_depth + capacity_per_worker - 1) // capacity_per_worker)` (or `0` if `queue_depth <= 0`).\nReturn `(alert_firing, canary_on, workers_needed)`.",
+      "Compute three production health signals in one service controller tuple `(alert_firing, canary_on, workers_needed)`:\n\n1. **`alert_firing`:** `True` only if the last `3` samples in `cpu_samples` are all `>= cpu_limit`.\n2. **`canary_on`:** Always `False` if `kill_switch` is `True`; otherwise `user_bucket < rollout_pct`.\n3. **`workers_needed`:** `0` if `queue_depth <= 0`, else ceiling division `(queue_depth + capacity_per_worker - 1) // capacity_per_worker`.",
     assignment:
       "Implement `evaluate_service_controller(...)` returning `(alert_firing, canary_on, workers_needed)`.",
     constraints: [
@@ -1098,7 +1098,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter V Systems capstone: validate non-expired tokens, serve cache-aside reads while warming the cache on DB hits, and return paginated slices.",
     content:
-      "Combine **Chapter V API Patterns** into `serve_paginated_feed(token_expires_at, now_ts, cache_key, cache, db_records, cursor, page_size)`:\n1. **Auth Check:** If `now_ts >= token_expires_at`, return `{\"status\": 401, \"items\": [], \"has_more\": False}`.\n2. **Cache-Aside Read:** Look up `cache_key` in `cache`; on a miss, read `db_records`, write `cache[cache_key] = db_records` (when `db_records` is non-None).\n3. **Cursor Slice:** Return slice `[cursor : cursor + page_size]` and `has_more = (cursor + page_size) < len(records)`.",
+      "Serve an authenticated, cached, paginated feed in three stages:\n\n1. **Auth Guard:** If `now_ts >= token_expires_at`, reject immediately with `{\"status\": 401, \"items\": [], \"has_more\": False}`.\n2. **Cache-Aside Read:** Read `cache.get(cache_key)`; on a miss, load `db_records` and populate `cache[cache_key]`.\n3. **Cursor Slice:** Return `records[cursor : cursor + page_size]` and set `has_more = (cursor + page_size) < len(records)`.",
     assignment:
       "Complete `serve_paginated_feed(...)` returning `{\"status\": 200|401, \"items\": [...], \"has_more\": bool}` while warming `cache` on miss.",
     constraints: [
@@ -1155,7 +1155,7 @@ __run_tests__()`,
     description:
       "The System Design graduation capstone combining sliding-window request pruning, token bucket refill/consume, TTL cache expiry, and consistent hash ring node selection.",
     content:
-      "Conquer the **System Design Finale** with `process_kernel_request(now_ts, window_log, window_sec, max_reqs, ttl_cache, key, ring_nodes, key_hash)`:\n1. **Sliding Window Log:** Keep only timestamps `t > now_ts - window_sec`. If `len(active_log) >= max_reqs`, reject `(False, 'RATE_LIMIT', active_log)`.\n2. **TTL Cache:** Read `ttl_cache.get(key)` `(value, expires_at)`. If missing or `now_ts >= expires_at`, pick the first sorted ring node `(pos, node_name)` with `pos >= key_hash` (wrapping to `ring_sorted[0][1]`) and return `(True, f'MISS:{node}', active_log + [now_ts])`.\n3. Otherwise return `(True, value, active_log + [now_ts])`!",
+      "Route a request through three cloud infrastructure layers — rate limiting, TTL caching, and consistent-hash fallback:\n\n1. **Sliding Window:** Keep timestamps `t > now_ts - window_sec`; if `len(active) >= max_reqs`, return `(False, 'RATE_LIMIT', active)`.\n2. **TTL Cache Hit:** If `key` exists in `ttl_cache` and `now_ts < expires_at`, return `(True, value, active + [now_ts])`.\n3. **Hash Ring Miss:** Otherwise pick the first sorted `(pos, node)` with `pos >= key_hash` (wrapping to node `0`) and return `(True, f'MISS:{node}', active + [now_ts])`.",
     assignment:
       "Complete `process_kernel_request(now_ts, window_log, window_sec, max_reqs, ttl_cache, key, ring_nodes, key_hash)` combining window pruning, TTL validation, and consistent hash ring wrap-around.",
     constraints: [
@@ -1215,7 +1215,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter VII capstone: build a Stripe/Polar-grade payment webhook gateway enforcing replay windows, constant-time HMAC-SHA256 verification, and idempotent ledger recording.",
     content:
-      'Welcome to the **Chapter VII Backend & Security Capstone**!\n\nProduction payment gateways combine **Replay Protection**, **Constant-Time HMAC-SHA256**, and **Idempotent Deduplication** in one atomic pipeline:\n1. Reject stale or future timestamps when `abs(now_ts - timestamp) > 300` -> `("REJECTED", "STALE")`.\n2. Compute `hmac.new(secret.encode(), f"{timestamp}.{payload}".encode(), hashlib.sha256).hexdigest()` and verify with `hmac.compare_digest(...)`; if invalid -> `("REJECTED", "BAD_SIG")`.\n3. If `idem_key in ledger`: return `("DUPLICATE", ledger[idem_key])` without double-recording; otherwise store `receipt = f"rcpt_{len(ledger) + 1}"` in `ledger[idem_key]` and return `("PROCESSED", receipt)`!\n\n```python\n# Sibling pattern: signed audit-event receiver\nimport hashlib, hmac\n\ndef check_signed_ping(body, ts, sig, key, now_sec):\n    if abs(now_sec - ts) > 60:\n        return False\n    digest = hmac.new(key.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()\n    return hmac.compare_digest(digest, sig)\n```',
+      'Secure payment webhooks combine three defenses in strict order — freshness, signature, then deduplication:\n\n1. **Replay Guard:** Reject timestamps older or newer than 300s (`abs(now_ts - timestamp) > 300`) → `("REJECTED", "STALE")`.\n2. **HMAC Signature:** Recompute `HMAC-SHA256(secret, f"{timestamp}.{payload}")` and verify via `hmac.compare_digest` → `("REJECTED", "BAD_SIG")` on mismatch.\n3. **Idempotency Ledger:** Replay `("DUPLICATE", ledger[idem_key])` if already seen; else save `f"rcpt_{len(ledger) + 1}"` and return `("PROCESSED", receipt)`.\n\n```python\n# Sibling pattern: signed audit-event receiver\nimport hashlib, hmac\n\ndef check_signed_ping(body, ts, sig, key, now_sec):\n    if abs(now_sec - ts) > 60:\n        return False\n    digest = hmac.new(key.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()\n    return hmac.compare_digest(digest, sig)\n```',
     assignment:
       'Complete `handle_payment_webhook(payload, timestamp, sig_hex, secret, idem_key, ledger, now_ts)` enforcing a `300`s replay window, `hmac.compare_digest` over `f"{timestamp}.{payload}"`, and idempotent receipt storage in `ledger`.',
     constraints: [
@@ -1280,7 +1280,7 @@ __run_tests__()`,
     description:
       "Conclusive Chapter VIII SQL capstone: validate wallet accounts and balances in SQLite and execute an atomic debit + credit transfer safely.",
     content:
-      "Welcome to the **Chapter VIII SQL Boss Challenge**!\n\nReal banking and credit ledgers must never debit a sender if the receiver doesn't exist or if funds are insufficient:\n1. Reject invalid `amount <= 0` immediately as `(False, 'INVALID_AMOUNT')`.\n2. Query both `from_id` and `to_id` from `wallets(id TEXT PRIMARY KEY, balance INTEGER)` using `?` placeholders; if either row is missing, return `(False, 'MISSING_WALLET')`.\n3. If sender's `balance < amount`, return `(False, 'INSUFFICIENT_FUNDS')` without changing any row.\n4. Otherwise debit `from_id`, credit `to_id`, `con.commit()`, and return `(True, new_sender_balance)`!\n\n```python\n# Sibling pattern: atomic inventory move between warehouses\ndef move_stock_sql(con, src, dst, qty):\n    s_row = con.execute(\"SELECT units FROM stock WHERE wh = ?\", (src,)).fetchone()\n    d_row = con.execute(\"SELECT units FROM stock WHERE wh = ?\", (dst,)).fetchone()\n    if not s_row or not d_row or s_row[0] < qty:\n        return False\n    con.execute(\"UPDATE stock SET units = units - ? WHERE wh = ?\", (qty, src))\n    con.execute(\"UPDATE stock SET units = units + ? WHERE wh = ?\", (qty, dst))\n    con.commit()\n    return True\n```",
+      "A safe wallet transfer validates every precondition before touching any balance:\n\n1. Reject `amount <= 0` immediately → `(False, 'INVALID_AMOUNT')`.\n2. Look up both `from_id` and `to_id` in `wallets` using `?` placeholders → `(False, 'MISSING_WALLET')` if either is missing.\n3. Check sender `balance < amount` → `(False, 'INSUFFICIENT_FUNDS')` without updating any row.\n4. Debit `from_id`, credit `to_id`, call `con.commit()`, and return `(True, new_sender_balance)`.\n\n```python\n# Sibling pattern: atomic inventory move between warehouses\ndef move_stock_sql(con, src, dst, qty):\n    s_row = con.execute(\"SELECT units FROM stock WHERE wh = ?\", (src,)).fetchone()\n    d_row = con.execute(\"SELECT units FROM stock WHERE wh = ?\", (dst,)).fetchone()\n    if not s_row or not d_row or s_row[0] < qty:\n        return False\n    con.execute(\"UPDATE stock SET units = units - ? WHERE wh = ?\", (qty, src))\n    con.execute(\"UPDATE stock SET units = units + ? WHERE wh = ?\", (qty, dst))\n    con.commit()\n    return True\n```",
     assignment:
       "Given SQLite connection `con` with `wallets(id TEXT PRIMARY KEY, balance INTEGER)`, complete `transfer_wallet_funds(con, from_id, to_id, amount)` returning `(True, new_sender_balance)` on success, or `(False, reason)` (`'INVALID_AMOUNT'`, `'MISSING_WALLET'`, or `'INSUFFICIENT_FUNDS'`) with zero balance mutations on failure.",
     constraints: [
@@ -1445,7 +1445,7 @@ INSERT INTO players VALUES
     description:
       "Conclusive Chapter II SQL boss: exclude test traffic, compute conditional paid revenue per channel, and filter high-performing channels with HAVING.",
     content:
-      "Welcome to the **Chapter II Analytics Boss Challenge**!\n\nCombine `WHERE`, `GROUP BY`, `SUM(CASE WHEN ...)`, and `HAVING` in one executive query:\n1. Exclude sandbox events (`WHERE is_test = 0`).\n2. Group by `channel` and compute `COUNT(*) AS total_orders` + `SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_revenue`.\n3. Keep only channels with `COUNT(*) >= 2` AND `paid_revenue >= 100`.\n\n```sql\n-- Sibling example: real traffic campaigns with >= 2 events & >= 50 revenue\nSELECT campaign, COUNT(*) AS events, SUM(CASE WHEN ok = 1 THEN usd ELSE 0 END) AS rev\nFROM ad_events\nWHERE sandbox = 0\nGROUP BY campaign\nHAVING COUNT(*) >= 2 AND SUM(CASE WHEN ok = 1 THEN usd ELSE 0 END) >= 50\nORDER BY rev DESC, campaign ASC;\n```",
+      "Build an executive channel rollup by combining row filtering, conditional sums, and group filtering:\n\n1. Exclude sandbox rows (`WHERE is_test = 0`).\n2. Group by `channel` to compute `COUNT(*) AS total_orders` and `SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_revenue`.\n3. Filter finished groups with `HAVING COUNT(*) >= 2 AND paid_revenue >= 100`.\n\n```sql\n-- Sibling example: real traffic campaigns with >= 2 events & >= 50 revenue\nSELECT campaign, COUNT(*) AS events, SUM(CASE WHEN ok = 1 THEN usd ELSE 0 END) AS rev\nFROM ad_events\nWHERE sandbox = 0\nGROUP BY campaign\nHAVING COUNT(*) >= 2 AND SUM(CASE WHEN ok = 1 THEN usd ELSE 0 END) >= 50\nORDER BY rev DESC, campaign ASC;\n```",
     assignment:
       "Query `checkout_events(channel, status, amount, is_test)` where `is_test = 0`. Group by `channel` and return `channel, COUNT(*) AS total_orders, SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_revenue` for channels with **at least 2 non-test events AND paid_revenue >= 100**, ordered by `paid_revenue DESC, channel ASC`.",
     constraints: [
@@ -1656,7 +1656,7 @@ INSERT INTO orders VALUES
     description:
       "Principal SQL Engineer Capstone: chain CTEs, INNER JOIN aggregation, and ROW_NUMBER() window ranking to crown the #1 paid spender in every region.",
     content:
-      "Welcome to the **Principal SQL Capstone**!\n\nReal Staff-level analytics queries compose cleanly in three stages:\n1. **CTE 1 (`customer_spend`)**: Join `customers` and `orders` (`status = 'paid'`), summing `o.amount` per `(c.region, c.id, c.name)`.\n2. **CTE 2 (`ranked`)**: Rank customers inside each region with `ROW_NUMBER() OVER (PARTITION BY region ORDER BY total_spend DESC, name ASC) AS rn`.\n3. **Outer `SELECT`**: Filter `WHERE rn = 1` and order by `region ASC`!\n\n```sql\n-- Sibling example: #1 contributor per repo via chained CTEs + ROW_NUMBER\nWITH totals AS (\n    SELECT p.repo, u.handle, SUM(p.lines) AS loc\n    FROM users u JOIN prs p ON p.user_id = u.id\n    WHERE p.merged = 1\n    GROUP BY p.repo, u.id, u.handle\n),\nranked AS (\n    SELECT repo, handle, loc, ROW_NUMBER() OVER (PARTITION BY repo ORDER BY loc DESC, handle ASC) AS rn\n    FROM totals\n)\nSELECT repo, handle, loc FROM ranked WHERE rn = 1 ORDER BY repo ASC;\n```",
+      "Find the #1 paying customer in each region by stacking two clean CTEs:\n\n1. **CTE 1 (`customer_spend`):** Join `customers` and paid `orders`, summing `o.amount` per customer.\n2. **CTE 2 (`ranked`):** Rank within each region using `ROW_NUMBER() OVER (PARTITION BY region ORDER BY total_spend DESC, name ASC) AS rn`.\n3. **Final `SELECT`:** Keep only `WHERE rn = 1`, ordered by `region ASC`.\n\n```sql\n-- Sibling example: #1 contributor per repo via chained CTEs + ROW_NUMBER\nWITH totals AS (\n    SELECT p.repo, u.handle, SUM(p.lines) AS loc\n    FROM users u JOIN prs p ON p.user_id = u.id\n    WHERE p.merged = 1\n    GROUP BY p.repo, u.id, u.handle\n),\nranked AS (\n    SELECT repo, handle, loc, ROW_NUMBER() OVER (PARTITION BY repo ORDER BY loc DESC, handle ASC) AS rn\n    FROM totals\n)\nSELECT repo, handle, loc FROM ranked WHERE rn = 1 ORDER BY repo ASC;\n```",
     assignment:
       "Given `customers(id, name, region)` and `orders(id, customer_id, amount, status)`, find the **#1 highest-spending paid customer in each region**. Return `region, name, total_spend` (breaking ties alphabetically by `name ASC`), ordered by `region ASC`.",
     constraints: [
@@ -1782,7 +1782,7 @@ INSERT INTO orders VALUES
     description:
       "Conclusive Chapter I API capstone: match an incoming URL against parameterized routes, sanitize pagination & sort query params, and wrap the outcome in a standard JSON envelope.",
     content:
-      "Unite **Chapter I (PORTA)** into `dispatch_api_request(path, query_params, routes, allowed_sorts)`:\n1. Find the first `(pattern, handler_name)` in `routes` whose `:param` segments match `path` (ignoring leading/trailing `'/'`). If none matches, return `{'status': 404, 'ok': False, 'data': None, 'error': 'Route not found'}`.\n2. Parse `query_params.get('limit', 20)` safely as an int clamped to `[1, 100]` and whitelist `sort` against `allowed_sorts` (fallback `allowed_sorts[0]`).\n3. Return `{'status': 200, 'ok': True, 'data': {'handler': handler_name, 'params': captured, 'limit': limit, 'sort': sort}, 'error': None}`.",
+      "Match an incoming URL path to a route handler, sanitize query parameters, and wrap the result in a standard REST envelope:\n\n1. **Route match:** Find the first `(pattern, handler_name)` in `routes` whose `:param` segments match `path` — return a `404` error envelope if none matches.\n2. **Sanitize query:** Parse `limit` safely (default `20`, clamped to `1..100`) and allowlist `sort` against `allowed_sorts` (fallback `allowed_sorts[0]`).\n3. **Respond:** Return `{'status': 200, 'ok': True, 'data': {'handler', 'params', 'limit', 'sort'}, 'error': None}`.",
     assignment:
       "Complete `dispatch_api_request(path, query_params, routes, allowed_sorts)` uniting route matching, query clamping/whitelisting, and JSON response envelopes.",
     constraints: [
@@ -1846,7 +1846,7 @@ except Exception as e:
     description:
       "Conclusive Chapter II Auth capstone: extract Bearer token, verify HS256 JWT + expiry, and enforce RBAC/ownership returning 401, 403, or 200.",
     content:
-      "Unite **Chapter II (CLAVIS)** in `guard_api_endpoint(headers, secret, now_ts, action, resource_owner_id)`:\n1. Extract the case-insensitive `Authorization: Bearer <jwt>` token and verify its HS256 signature, `alg == 'HS256'`, and `exp > now_ts`. On any failure return `(401, None)`.\n2. Enforce RBAC + ownership using `claims['role']` and `claims['sub'] == resource_owner_id` (`admin`: all; `editor`: read/write any, delete own; `member`: read any, write/delete own). If denied, return `(403, claims.get('sub'))`.\n3. If permitted, return `(200, claims.get('sub'))`.",
+      "Guard a protected API endpoint in two strict stages — verify **who** is calling (`401`), then verify **what** they're allowed to do (`403`):\n\n1. **Authenticate (`401`):** Extract the case-insensitive `Authorization: Bearer <jwt>` header and verify HS256 signature, `alg == 'HS256'`, and `exp > now_ts` (return `(401, None)` on any failure).\n2. **Authorize (`403`):** Check role + ownership (`admin`: all; `editor`: read/write any, delete own; `member`: read any, write/delete own) — return `(403, sub)` if denied.\n3. **Allow (`200`):** Return `(200, sub)` when both checks pass.",
     assignment:
       "Complete `guard_api_endpoint(headers, secret, now_ts, action, resource_owner_id)` combining Bearer extraction, HS256 JWT validation, and RBAC+IDOR enforcement.",
     constraints: [
@@ -1919,7 +1919,7 @@ except Exception as e:
     description:
       "Conclusive Chapter III Resilience capstone: combine exact CORS headers, sliding-window rate limiting (429 + Retry-After), and ETag 304 conditional caching.",
     content:
-      "Unite **Chapter III (SCUTUM)** in `handle_gateway_request(origin, allowed_origins, timestamps, now_ts, limit, window_sec, body_str, if_none_match=None)`:\n1. Start `headers = {}`. If `origin` exactly matches an entry in `allowed_origins` (case-insensitive), set `'Access-Control-Allow-Origin': origin` and `'Vary': 'Origin'`.\n2. Filter `active = [t for t in timestamps if t > now_ts - window_sec]`. If `len(active) >= limit`, set `headers['Retry-After'] = str(min(active) + window_sec - now_ts)` and return `{'status': 429, 'headers': headers, 'body': ''}`.\n3. Compute 16-char quoted SHA-256 `etag`, set `headers['ETag'] = etag`, and return `{'status': 304, 'headers': headers, 'body': ''}` if `if_none_match` matches (supporting `W/` and `'*'`), else `{'status': 200, 'headers': headers, 'body': body_str}`.",
+      "Run an incoming request through an edge gateway with CORS, rate limiting, and ETag caching:\n\n1. **CORS headers:** If `origin` matches `allowed_origins` (case-insensitive), set `'Access-Control-Allow-Origin': origin` and `'Vary': 'Origin'`.\n2. **Rate limit (`429`):** Keep timestamps `t > now_ts - window_sec`; if `len(active) >= limit`, set `'Retry-After'` to `str(min(active) + window_sec - now_ts)` and return status `429` with an empty body.\n3. **ETag (`304` vs `200`):** Compute the 16-char quoted SHA-256 `ETag`; return `304` with empty body if `if_none_match` matches (including `W/` or `'*'`), else `200` with `body_str`.",
     assignment:
       "Complete `handle_gateway_request(...)` uniting exact CORS headers, 429 sliding-window rate limiting, and 304 ETag caching.",
     constraints: [
@@ -1985,7 +1985,7 @@ except Exception as e:
     description:
       "The Backend APIs graduation capstone defending one profile-mutation endpoint against CSRF, Path Traversal, SSRF, and XSS simultaneously.",
     content:
-      "Conquer the **Backend APIs & Security Finale** inside `process_secure_mutation(method, csrf_cookie, csrf_header, base_dir, avatar_path, webhook_url, bio_text)`:\n1. **CSRF Gate:** For non-safe methods (not `GET`/`HEAD`/`OPTIONS`), require matching `csrf_cookie` and `csrf_header` strings of length `>= 16` via `hmac.compare_digest`, else return `{'status': 403, 'error': 'csrf_failed'}`.\n2. **Path Gate:** Reject null bytes, absolute paths, or escapes outside `base_dir + '/'` via `posixpath.normpath`, else return `{'status': 400, 'error': 'unsafe_path'}`.\n3. **SSRF Gate:** Require `https` webhook URL with non-local/non-internal host and global IP (if IP literal), else return `{'status': 400, 'error': 'unsafe_webhook'}`.\n4. **XSS Escape:** Return `{'status': 200, 'avatar_path': safe_path, 'webhook_url': webhook_url, 'safe_bio': html.escape(bio_text or '', quote=True)}`.",
+      "Defend a user-profile mutation with four stacked security gates before accepting any input:\n\n1. **CSRF (`403`):** For mutating methods, require matching cookie + header tokens (`len >= 16`) via `hmac.compare_digest` → else `'csrf_failed'`.\n2. **Path safety (`400`):** Block null bytes, absolute paths, or escapes outside `base_dir` via `posixpath.normpath` → else `'unsafe_path'`.\n3. **SSRF (`400`):** Require an `https` webhook pointing to a public host/IP (no localhost or private ranges) → else `'unsafe_webhook'`.\n4. **XSS Escape (`200`):** Return the safe path, webhook URL, and `html.escape(bio_text or '', quote=True)` as `safe_bio`.",
     assignment:
       "Complete `process_secure_mutation(...)` locking all 4 OWASP defense gates (CSRF -> Path Traversal -> SSRF -> XSS) in order.",
     constraints: [

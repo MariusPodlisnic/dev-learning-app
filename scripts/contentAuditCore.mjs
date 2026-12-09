@@ -315,6 +315,9 @@ export function auditCurriculumAndSolutions() {
   const { buildOrganizedLearnView } = loadTsModule(
     "src/utils/lessonContent.ts",
   );
+  const { parseFormattedBlocks } = loadTsModule(
+    "src/utils/formattedTextParser.ts",
+  );
   for (const lesson of merged) {
     const exactMatch = LESSON_ENRICHMENTS.find(
       (e) =>
@@ -328,6 +331,17 @@ export function auditCurriculumAndSolutions() {
     }
     if (exactMatch?.solutionCode) {
       const view = buildOrganizedLearnView(lesson.content, exactMatch);
+      const learnBlocks = parseFormattedBlocks(view.explanationText);
+      for (const blk of learnBlocks) {
+        if (blk.type === "paragraph") {
+          const wordCount = blk.text.split(/\s+/).filter(Boolean).length;
+          if (wordCount > 60) {
+            errors.push(
+              `${lesson.id}: Learn paragraph too dense (${wordCount} words > 60); break into short lead-in + list`,
+            );
+          }
+        }
+      }
       const fnMatch = (lesson.initial_code || "").match(/def\s+([A-Za-z0-9_]+)/);
       const fnName = fnMatch ? fnMatch[1] : "";
       if (fnName && fnName !== "__init__") {

@@ -641,9 +641,9 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   assert.equal(fullGuideText.includes("TOOLS NEEDED"), false);
   assert.equal(fullGuideText.includes("TOOLBOX"), false);
   assert.equal(
-    fullGuideText.includes("PROGRESSIVE CLUES"),
+    fullGuideText.includes("HINTS"),
     false,
-    "Progressive Clues should be hidden on the Learn tab",
+    "Hints should be hidden on the Learn tab",
   );
   assert.equal(fullGuideHtml.includes("💻"), false);
 
@@ -692,13 +692,13 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   );
   assert.ok(missionText.includes("EXAMPLE 01"));
   assert.equal(
-    missionText.includes("EXPECTED RETURN VALUE (EXAMPLE 01)"),
+    missionText.includes("EXPECTED OUTPUT"),
     false,
-    "Redundant EXPECTED RETURN VALUE box should be omitted when EXAMPLE 01 is present",
+    "Redundant EXPECTED OUTPUT box should be omitted when EXAMPLE 01 is present",
   );
   assert.equal(missionText.includes("EXPECTED CONSOLE OUTPUT TARGET"), false);
   assert.ok(missionText.includes("NEW TO PYTHON? 3 QUICK RULES FOR THE EDITOR"));
-  assert.ok(missionText.includes("PROGRESSIVE CLUES"));
+  assert.ok(missionText.includes("HINTS"));
   assert.ok(missionText.includes("GUIDED SCAFFOLDING MODE"));
   assert.ok(missionText.includes("LOAD SKELETON"));
   assert.ok(
@@ -719,8 +719,8 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
     ),
   );
   assert.ok(
-    noExamplesMissionText.includes("EXPECTED RETURN VALUE (EXAMPLE 01)"),
-    "Fallback EXPECTED RETURN VALUE box should render when examples array is empty",
+    noExamplesMissionText.includes("EXPECTED OUTPUT"),
+    "Fallback EXPECTED OUTPUT box should render when examples array is empty",
   );
 
   // Action plan steps should not show false-positive checkmarks when only 1 of 2 tests passes

@@ -9,15 +9,14 @@ export const ALGORITHMS_EXPANSION_LESSONS = [
     lesson_order: 1,
     is_free: true,
     description:
-      "Find the indices of two numbers in an array that add up to a specific target in O(n) time.",
+      "Find two numbers that add up to a target in one pass using a dictionary.",
     content:
-      "Given an array of integers `nums` and an integer `target`, return indices of the two numbers that add up to `target`.\n\nA brute-force double loop checks every pair in **O(n²)** time. Instead, walk through the list once with a dictionary that remembers each visited value's index:\n\n```python\n# Sibling pattern: match two item weights to a box limit\nseen_at = {}\nfor idx, weight in enumerate(weights):\n    missing = limit - weight\n    if missing in seen_at:\n        print([seen_at[missing], idx])\n    seen_at[weight] = idx\n```",
+      "Need to find two numbers that add up to a target? Checking every pair with nested loops is slow (**O(n²)**). Keep a **dictionary of seen numbers** to solve it in one fast pass (**O(n)**):\n1. For each number `num`, figure out its missing partner: `needed = target - num`.\n2. If `needed` is already in `seen`, you found the pair — return `[seen[needed], i]`.\n3. Otherwise save `seen[num] = i` and keep walking.\n\n```python\n# Sibling pattern: match two item weights to a box limit\nseen_at = {}\nfor idx, weight in enumerate(weights):\n    missing = limit - weight\n    if missing in seen_at:\n        print([seen_at[missing], idx])\n    seen_at[weight] = idx\n```",
     assignment:
-      "Implement `twoSum(self, nums, target)` inside `class Solution` to return `[index1, index2]` of the two elements summing to `target`.",
+      "Complete `twoSum(self, nums, target)` inside `class Solution` to return `[index1, index2]` of the two elements that sum to `target`.",
     constraints: [
-      "Store visited numbers and their indices in `seen = {}`",
-      "Check `needed = target - num` BEFORE inserting `seen[num] = i` so an element never pairs with itself",
-      "Run in O(n) time complexity",
+      "Check for the missing partner BEFORE saving the current number so an element never pairs with itself",
+      "Solve in a single O(n) pass using a dictionary",
     ],
     examples: [
       {
@@ -60,8 +59,8 @@ __run_tests__()`,
       { label: "result", value: "return [0, 1] ✓", address: "O(n)" },
     ],
     hints: [
-      "Compute `needed = target - num` on each step of `for i, num in enumerate(nums):`.",
-      "If `needed in seen:`, return `[seen[needed], i]`. Otherwise record `seen[num] = i`.",
+      "Keep a dictionary of numbers you have already passed so you can look up the missing partner in O(1) instead of using a second loop.",
+      "Loop with `for i, num in enumerate(nums):`, check `if target - num in seen:`, and otherwise store `seen[num] = i`.",
     ],
   },
   {
@@ -197,7 +196,7 @@ __run_tests__()`,
     description:
       "Locate a target index inside a sorted array in O(log n) time by halving the search space.",
     content:
-      "**Binary Search** finds a value in a sorted list in **O(log n)** time by cutting the search interval in half on every step:\n1. Start with `low = 0` and `high = len(items) - 1`.\n2. Loop `while low <= high:` and inspect `mid = (low + high) // 2`.\n3. Narrow right (`low = mid + 1`) if `items[mid]` is too small, or left (`high = mid - 1`) if too big:\n\n```python\n# Sibling pattern: check if a sorted Guest ID list contains guest_id\ndef has_sorted_id(ids, guest_id):\n    low, high = 0, len(ids) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if ids[mid] == guest_id:\n            return True\n        elif ids[mid] < guest_id:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return False\n```",
+      "**Binary Search** finds a value in a sorted list in **O(log n)** time by cutting the remaining search range in half each step:\n1. Start with `low = 0` and `high = len(items) - 1`.\n2. While `low <= high`, check the middle index `mid = (low + high) // 2`.\n3. If `items[mid]` is too small, search the right half (`low = mid + 1`); if too big, search the left half (`high = mid - 1`).\n\n```python\n# Sibling pattern: check if a sorted Guest ID list contains guest_id\ndef has_sorted_id(ids, guest_id):\n    low, high = 0, len(ids) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if ids[mid] == guest_id:\n            return True\n        elif ids[mid] < guest_id:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return False\n```",
     assignment:
       "Complete `search(self, nums: list, target: int) -> int` inside `class Solution` to return the index of `target` in sorted `nums`, or `-1` if absent.",
     constraints: [
@@ -240,8 +239,8 @@ __run_tests__()`,
       { label: "mid=4 (val 9)", value: "MATCH index 4 ✓", address: "2 steps" },
     ],
     hints: [
-      "Loop `while low <= high:` so 1-element intervals still get inspected.",
-      "Always move `low = mid + 1` or `high = mid - 1` (never `mid`) to avoid infinite loops.",
+      "Track the active search bounds with two pointers (`low` and `high`) and keep checking while `low <= high` so a 1-item range still gets tested.",
+      "Compute `mid = (low + high) // 2` and always shrink past `mid` (`low = mid + 1` or `high = mid - 1`) to prevent infinite loops.",
     ],
   },
   {
@@ -409,9 +408,9 @@ __run_tests__()`,
     lesson_order: 8,
     is_free: false,
     description:
-      "Find the contiguous subarray with the largest sum in a single linear pass using Kadane's algorithm.",
+      "Find the contiguous slice with the highest sum in one pass using Kadane's algorithm.",
     content:
-      "Given an integer array `nums` (which may include negative dips), checking every start/end subarray takes **O(n²)** time.\n\n**Kadane's Algorithm** tracks the best running streak ending at each element in a single **O(n)** pass — at each step, either extend the running sum (`running + x`) or restart fresh at `x`:\n\n```python\n# Sibling pattern: best contiguous XP streak (non-empty list)\ndef best_xp_streak(deltas):\n    running = deltas[0]\n    record = deltas[0]\n    for d in deltas[1:]:\n        running = max(d, running + d)\n        record = max(record, running)\n    return record\n```",
+      "**Kadane's Algorithm** finds the strongest contiguous winning streak in a list (even with negative dips) in a single **O(n)** pass:\n1. Start both `current` and `best` at the first number.\n2. For each next number `x`, ask one question: is it better to **extend** the running streak (`current + x`) or **start fresh** at `x`?\n3. Update `best = max(best, current)` as you go.\n\n```python\n# Sibling pattern: best contiguous XP streak (non-empty list)\ndef best_xp_streak(deltas):\n    running = deltas[0]\n    record = deltas[0]\n    for d in deltas[1:]:\n        running = max(d, running + d)\n        record = max(record, running)\n    return record\n```",
     assignment:
       "Complete `maxSubArray(self, nums: list) -> int` inside `class Solution` to return the largest possible sum of any non-empty contiguous subarray (return `0` if `nums` is empty).",
     constraints: [
@@ -454,8 +453,8 @@ __run_tests__()`,
       { label: "slice [4,-1,2,1]", value: "best = 6 ✓", address: "O(n)" },
     ],
     hints: [
-      "Guard `if not nums: return 0`, then initialize `current = best = nums[0]`.",
-      "At each remaining element `x`: `current = max(x, current + x)`.",
+      "Handle an empty list first, then initialize your running sum and best sum to the first element (not `0`, so all-negative lists still work).",
+      "For each remaining number `x`, set `current = max(x, current + x)` and update `best = max(best, current)`.",
     ],
   },
   {

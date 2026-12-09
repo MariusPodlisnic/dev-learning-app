@@ -12,7 +12,7 @@ export const CHAPTER_RECAP_ENRICHMENTS: EnrichedLessonData[] = [
       "Used in multiplayer game leaderboards and HR/payroll batch jobs that classify and total user records in one pass.",
     analogyTitle: "Roster Sheet + Score Counter in One Loop",
     analogyText:
-      "Each number in `scores` is one party member's XP. Walk the list once, add `score` to `total_xp`, bump `gold_count` whenever `score >= 100`, then pick `'Elite'` vs `'Squad'` at the end.",
+      "Picture a coach walking down a single line of players with two tally counters: one adds up total team XP, the other counts every Gold-tier player, and at the end of the line the coach stamps the squad's rank.",
     cheatSheet: `total_xp = 0
 gold_count = 0
 for score in scores:
@@ -64,7 +64,7 @@ for score in scores:
       "Used when ingesting CSV exports or user forms containing extra spaces, mixed casing, and corrupt numbers.",
     analogyTitle: "Sanitize -> Try Parse -> Filter",
     analogyText:
-      "Clean each handle with `.strip().lower()`, try converting the raw score with `int(raw_score)` inside `try / except (ValueError, TypeError):`, and only store valid entries meeting `min_score`.",
+      "Think of a tournament check-in desk: wipe messy spacing and capitals off each signup card, toss unreadable score cards aside without stopping the line, and only register players who clear the cutoff.",
     cheatSheet: `roster = {}
 for raw_handle, raw_score in entries:
     clean_handle = raw_handle.strip().lower()
@@ -115,7 +115,7 @@ for raw_handle, raw_score in entries:
       "Powers social media trending hashtags, search autocomplete rankings, and top-3 leaderboard cards.",
     analogyTitle: "Clean -> Deduplicate & Sort -> Slice Top 3 -> Join",
     analogyText:
-      "Clean each non-empty tag with `.strip().lower()`, deduplicate and sort alphabetically with `sorted(set(cleaned))`, slice `[:3]`, and join with `' | '`.",
+      "Imagine tidying a pile of sticky-note tags: trim blank edges, toss duplicates into a single sorted list, pick only the top three, and staple them together into one headline.",
     cheatSheet: `valid = [raw.strip().lower() for raw in items if raw.strip() != ""]
 top_items = sorted(set(valid))[:2]
 summary = ", ".join(top_items)`,
@@ -163,7 +163,7 @@ summary = ", ".join(top_items)`,
       "Mirrors webhook validators and chat moderation workers that drop insecure links, censor keywords, and aggregate payouts.",
     analogyTitle: "Security Gate + Redactor + Safe Ledger",
     analogyText:
-      "Check `.startswith('https://')` first so `http://` events are skipped completely, censor `'spoiler'`, and accumulate payouts with `tier_rates.get(tier, 5)`.",
+      "Like a live-stream moderator desk: reject unencrypted links at the door, black out spoilers before posting, and drop each approved tip into the donation jar using the tier rate card.",
     cheatSheet: `payouts = []
 cleaned = []
 for ev in events:
@@ -214,7 +214,7 @@ for ev in events:
       "Powers app-store review moderation pipelines that flag banned language and compute clean average ratings.",
     analogyTitle: "Word Scanner + Star Card Formatter",
     analogyText:
-      "Lowercase and split `comment`, test `any(w in banned_words for w in words)`, round `sum(scores) / len(scores)` to 1 decimal, and format with an f-string.",
+      "Like an automated store-review stamp: scan every word for red flags, average the star ratings to one decimal place, and print a neat one-line badge for the product page.",
     cheatSheet: `words = comment.lower().split()
 flagged = any(w in banned_words for w in words)
 avg = round(sum(scores) / len(scores), 1)
@@ -259,7 +259,7 @@ status = "FLAGGED" if flagged else "APPROVED"`,
       "Mirrors CLI command routers and chat slash-command bots that dispatch subcommands safely with fallback errors.",
     analogyTitle: "Command Dispatcher Switchboard",
     analogyText:
-      "Split the 2-word command into `parts = command.strip().split()`, inspect `cmd = parts[0].upper()` and `val = parts[1]`, and route `'CRIT'`, `'PASS'`, or `'BOT'` (returning `'ERR'` otherwise).",
+      "Picture a retro arcade switchboard operator: every incoming message must have a command word and one argument, then the operator plugs it straight into the right circuit — or flashes ERR if unknown.",
     cheatSheet: `parts = command.strip().split()
 if len(parts) != 2:
     return "ERR"
@@ -314,7 +314,7 @@ val = parts[1]`,
       "Models billing/quota accounting pipelines that parse log telemetry via regex and decrement customer error budgets safely.",
     analogyTitle: "Regex Scanner + Metered Credit Bucket",
     analogyText:
-      "Sweep every log line for `ERR-\\d+`, tally counts into a dict (`counts[code] = counts.get(code, 0) + 1`), then subtract `total * cost_per_error` clamped at zero.",
+      "Think of a cloud SLA meter reading server logs: every error code spotted adds a tally mark and deducts a fine from the customer's credit balance — stopping cleanly at zero.",
     cheatSheet: `import re
 for line in log_lines:
     for code in re.findall(r"ERR-\\d+", line):
@@ -368,7 +368,7 @@ def process_log_credits(log_lines, initial_credits, cost_per_error):
       "Combines rolling sensor peak detection with real-time pair matching in financial and telemetry streams.",
     analogyTitle: "Rolling Window Sum + Instant Complement Set",
     analogyText:
-      "Slide a length-`k` sum in O(1) per step (add right, drop left) AND track seen elements in a `set` to detect `target - num in seen` in one O(n) pass.",
+      "Slide a fixed-size picture frame across the numbers — adding the new number entering on the right and subtracting the one leaving on the left — while a separate pocket notebook tracks every number you've passed to spot matching pairs instantly.",
     cheatSheet: `window_sum = sum(nums[:k])
 best = window_sum
 for i in range(k, len(nums)):
@@ -429,7 +429,7 @@ for i in range(k, len(nums)):
       "Used by IDE syntax checkers, JSON/AST parsers, and linter complexity rules to measure nesting depth.",
     analogyTitle: "Plate Stack Height Tracker",
     analogyText:
-      "Ignore regular letters. Push opening brackets `(`, `[`, `{` onto a stack and track `max_depth = max(max_depth, len(stack))`; on any closer, ensure the stack top matches.",
+      "Picture stacking plates as each opening bracket arrives and recording the tallest the stack ever gets — every closing bracket must match and remove the exact plate sitting on top.",
     cheatSheet: `pairs = {")": "(", "]": "[", "}": "{"}
 stack = []
 max_depth = 0`,
@@ -483,7 +483,7 @@ max_depth = 0`,
       "Classic search-engine and analytics query pattern: binary search cutoff + prefix aggregate + set overlap.",
     analogyTitle: "Binary Cutoff + Prefix Total + Shared Team",
     analogyText:
-      "Binary search the first index `idx` where `sorted_scores[idx] >= threshold`, slice suffix using prefix sums (`prefix[-1] - prefix[idx]`), and compute `sorted(set(team_a) & set(team_b))`.",
+      "Flip straight to the passing cutoff page in a sorted scorebook, read the combined passing total from a running-sum margin column, and cross-check two team rosters to see who appears on both.",
     cheatSheet: `lo, hi = 0, len(sorted_scores)
 while lo < hi:
     mid = (lo + hi) // 2
@@ -542,7 +542,7 @@ while lo < hi:
       "Used in VIP tournament leaderboards and monitoring systems to rank allowlisted entities and find runner-up thresholds.",
     analogyTitle: "Allowlist Filter + Multi-Key Sort + Top-2 Distinct",
     analogyText:
-      "Convert `vip_ids` to a `set` for O(1) filtering, sort by `(-score, id)`, and track `first` / `second` distinct scores in one pass (or scan sorted scores for the first value `< first`).",
+      "Like a velvet-rope leaderboard: check guests against a fast VIP list, line up the winners from highest score down, and spot the silver-medal score strictly below gold.",
     cheatSheet: `vip_set = set(vip_ids)
 kept = [(uid, sc) for uid, sc in records if uid in vip_set]
 kept.sort(key=lambda r: (-r[1], r[0]))`,
@@ -592,7 +592,7 @@ kept.sort(key=lambda r: (-r[1], r[0]))`,
       "Deduplicates ingested tag identifiers while indexing valid symmetrical strings for inverted search.",
     analogyTitle: "Duplicate Tag Detector + Inverted Palindrome Index",
     analogyText:
-      "Scan `(tag, raw_phrase)` once: flag the first `tag` already in `seen_tags`, strip `raw_phrase` to lowercase alphanumeric characters, and if it equals its reverse, add `tag` into the inverted index.",
+      "Imagine a librarian filing mirror-word slogans: flag the very first duplicate barcode sticker you spot, and file every true palindrome under its cleaned phrase with its sorted tags.",
     cheatSheet: `clean = "".join(c.lower() for c in raw_phrase if c.isalnum())
 if clean == clean[::-1]:
     index.setdefault(clean, set()).add(tag)`,
@@ -649,7 +649,7 @@ if clean == clean[::-1]:
       "Benchmarks three foundational interview patterns used in calendar scheduling, stock trading, and real-time analytics.",
     analogyTitle: "Three Classics in One Engine",
     analogyText:
-      "1) Sort intervals and merge touching/overlapping `[s, e]`. 2) Track running `min_price` for greedy max profit. 3) Count events and sort by `(-count, name)[:k]`.",
+      "Three distinct mini-jobs in one dashboard: glue overlapping calendar blocks together, spot the single best buy-low / sell-high trade on a stock chart, and crown the top-K most frequent events.",
     cheatSheet: `windows.sort(key=lambda w: w[0])
 # Merge when start <= merged[-1][1]`,
     commonPitfall: {
@@ -715,7 +715,7 @@ if clean == clean[::-1]:
       "Combines unweighted shortest pathing with discrete knapsack/coin cost minimization in game pathing and route pricing.",
     analogyTitle: "BFS Distance -> DP Token Optimizer",
     analogyText:
-      "Step 1 uses BFS to measure the exact minimum `hops` from `start` to `target`. Step 2 solves Minimum Coin Change for target sum `hops` using `step_costs`.",
+      "Two-stage trip planner: first count the fewest subway stops between start and destination using ripple-out BFS, then figure out the fewest fare tokens needed to pay for that exact number of stops.",
     cheatSheet: `hops = shortest_bfs(graph, start, target)
 if hops == -1: return -1`,
     commonPitfall: {
@@ -785,7 +785,7 @@ def plan_mission_cost(graph, start, target, step_costs):
       "Matches API gateway request ordering: edge throttle first -> Redis cache lookup -> database shard routing.",
     analogyTitle: "Bouncer -> VIP Desk -> Partition Hall",
     analogyText:
-      "Always check the rate limiter BEFORE doing cache/DB work (`used_reqs >= limit` -> 429). Next hit cache (`200, 'CACHE'`), and only on a miss route via `user_id % num_shards`.",
+      "A three-door VIP club: the bouncer turns away over-limit guests before they enter (429), the front desk hands back cached passes immediately, and only everyone else walks down to their assigned shard hall.",
     cheatSheet: `if used_reqs >= limit:
     return (429, None, None)
 if user_id in cache:
@@ -834,7 +834,7 @@ return (200, "ORIGIN", f"shard-{user_id % num_shards}")`,
       "Prevents cascading storage outages in distributed consensus engines (like Raft/Dynamo writes) when failure rates spike.",
     analogyTitle: "Fuse Box + Majority Vote",
     analogyText:
-      "First inspect the fuse (`recent_failures >= failure_threshold` -> `(False, 'CIRCUIT_OPEN')`). Only if healthy, count `True` replica ACKs and require `len(replica_acks) // 2 + 1`.",
+      "Like a building's electrical breaker guarding a voting room: if too many faults already tripped the breaker, stop immediately; otherwise count the replicas and commit only when a strict majority agrees.",
     cheatSheet: `if recent_failures >= failure_threshold:
     return (False, "CIRCUIT_OPEN")
 needed = (len(replica_acks) // 2) + 1`,
@@ -877,7 +877,7 @@ needed = (len(replica_acks) // 2) + 1`,
       "Standard job-worker architecture combining multi-region health failover, capped exponential backoff, and dead-letter queues.",
     analogyTitle: "Failover First -> Backoff Retry -> Dead-Letter Safe",
     analogyText:
-      "Pick the lowest-latency healthy edge first. If every edge is down, send to `'DLQ'` when `attempt >= max_attempts`, otherwise wait `min(max_ms, base_ms * (2 ** attempt))`.",
+      "Like a smart parcel courier: drop the package at the quickest open branch; if every branch is closed, wait longer between each retry — and after the final try, file it safely in the dead-letter vault.",
     cheatSheet: `healthy = [e for e in edges if e["healthy"]]
 if healthy:
     best = min(healthy, key=lambda e: e["latency"])
@@ -926,7 +926,7 @@ if healthy:
       "Mirrors Kubernetes/Prometheus production controllers combining sustained-breach alerts, kill-switched canary flags, and queue autoscaling.",
     analogyTitle: "3-Breach Alert + Feature Switch + Ceiling Workers",
     analogyText:
-      "Alert fires only if the LAST `3` samples all exceed `cpu_limit`. Canary stays off if `kill_switch` is True, otherwise `user_bucket < rollout_pct`. Workers use integer ceiling division `(depth + cap - 1) // cap`.",
+      "An airplane cockpit panel with three dials: sound the alarm only after three hot readings in a row, respect the master kill switch before letting canary users in, and spin up just enough workers to clear the queue.",
     cheatSheet: `alert_firing = len(cpu_samples) >= 3 and all(s >= cpu_limit for s in cpu_samples[-3:])
 canary_on = (not kill_switch) and (user_bucket < rollout_pct)`,
     commonPitfall: {
@@ -983,7 +983,7 @@ canary_on = (not kill_switch) and (user_bucket < rollout_pct)`,
       "Core REST/GraphQL backend endpoint flow combining JWT expiration checks, Redis cache-aside hydration, and pagination.",
     analogyTitle: "Gatekeeper -> Cache Read/Fill -> Window Slice",
     analogyText:
-      "Reject expired tokens (`now_ts >= token_expires_at` -> 401), read `cache.get(cache_key)` or populate it from `db_records`, then slice `[cursor : cursor + page_size]`.",
+      "Like a member-only library reading room: check the expired ID card at the door, grab the book from the quick-access shelf (or fetch & shelve it from storage), and hand the reader just one page at a time.",
     cheatSheet: `if now_ts >= token_expires_at:
     return {"status": 401, "items": [], "has_more": False}
 records = cache[cache_key] if cache_key in cache else db_records`,
@@ -1040,7 +1040,7 @@ records = cache[cache_key] if cache_key in cache else db_records`,
       "Unites three pillars of distributed infrastructure in one kernel path: sliding-window throttling, TTL caching, and consistent hash rings.",
     analogyTitle: "Throttle Window -> TTL Cache -> Clockwise Ring Fallback",
     analogyText:
-      "First prune `window_log` to `t > now_ts - window_sec`; if `len(active_log) >= max_reqs`, return `(False, 'RATE_LIMIT', active_log)`. Next check `ttl_cache.get(key)` and ensure `now_ts < expires_at`. On miss/expired, walk sorted `ring_nodes` clockwise (wrap to node 0) and return `'MISS:<node>'`.",
+      "Three checkpoints for every cloud request: turn away traffic exceeding the recent window, serve fresh cached answers right away, and route any expired or missing key clockwise to its nearest storage node on the hash ring.",
     cheatSheet: `active_log = [t for t in window_log if t > now_ts - window_sec]
 if len(active_log) >= max_reqs:
     return (False, "RATE_LIMIT", active_log)`,

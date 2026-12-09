@@ -6,6 +6,7 @@ import {
   StudioThemeColors,
 } from "../constants/theme";
 import { useThemedStyles } from "../constants/themeContext";
+import FormattedText from "./FormattedText";
 
 interface HintAccordionProps {
   hints: string[];
@@ -23,24 +24,6 @@ export default function HintAccordion({ hints }: HintAccordionProps) {
 
   if (!hints || hints.length === 0) return null;
 
-  function renderFormattedHint(hint: string) {
-    const cleaned = hint.replace(/\\n/g, "\n");
-    const parts = cleaned.split(/(`[^`]+`)/g);
-    return (
-      <Text style={styles.hintText}>
-        {parts.map((part, i) =>
-          part.startsWith("`") && part.endsWith("`") ? (
-            <Text key={i} style={styles.inlineCode}>
-              {part.slice(1, -1)}
-            </Text>
-          ) : (
-            <Text key={i}>{part}</Text>
-          ),
-        )}
-      </Text>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -49,9 +32,9 @@ export default function HintAccordion({ hints }: HintAccordionProps) {
             <Text style={styles.iconText}>?</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>PROGRESSIVE CLUES</Text>
+            <Text style={styles.title}>HINTS</Text>
             <Text style={styles.subtitle}>
-              Reveal step-by-step guidance without spoiling the solution.
+              Reveal one clue at a time.
             </Text>
           </View>
         </View>
@@ -82,7 +65,7 @@ export default function HintAccordion({ hints }: HintAccordionProps) {
                 <Text style={styles.hintNumber}>HINT 0{index + 1}</Text>
                 <Text style={styles.hintUnlockedTag}>REVEALED</Text>
               </View>
-              {renderFormattedHint(hint)}
+              <FormattedText text={hint} style={styles.hintText} />
             </View>
           ))}
         </View>
@@ -237,29 +220,12 @@ const createStyles = (StudioColors: StudioThemeColors) =>
   },
   hintText: {
     color: StudioColors.textPrimary,
-    fontSize: 13,
-    fontWeight: "600",
-    lineHeight: 20,
+    fontSize: 13.5,
+    fontWeight: "500",
+    lineHeight: 21,
     flexShrink: 1,
     ...Platform.select({
       web: {
-        wordBreak: "break-word" as any,
-        overflowWrap: "anywhere" as any,
-      },
-    }),
-  },
-  inlineCode: {
-    backgroundColor: StudioColors.surface,
-    color: StudioColors.textPrimary,
-    fontFamily: MonoFont,
-    fontSize: 12,
-    fontWeight: "800",
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-    ...Platform.select({
-      web: {
-        whiteSpace: "pre-wrap" as any,
         wordBreak: "break-word" as any,
         overflowWrap: "anywhere" as any,
       },

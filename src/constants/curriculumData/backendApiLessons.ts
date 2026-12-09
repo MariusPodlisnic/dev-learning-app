@@ -14,15 +14,15 @@ export const BACKEND_API_EXPANSION_LESSONS: Lesson[] = [
     lesson_order: 1,
     is_free: true,
     description:
-      "Standardize backend REST API responses with predictable status codes, ok flags, and error envelopes.",
+      "Wrap API responses in a consistent JSON shape with status, ok flag, data, and error fields.",
     content:
-      "Production REST APIs return a **consistent JSON envelope** so mobile and web clients never have to guess response shapes. Any HTTP status in **`200 <= status_code < 300`** is successful (`ok = True`); `4xx` signals a client error and `5xx` signals a server error:\n\n```python\n# Sibling example: wrap an RPC outcome with status classification\ndef wrap_rpc(code, payload):\n    is_ok = 200 <= code < 300\n    return {\"code\": code, \"success\": is_ok, \"result\": payload if is_ok else None}\n```",
+      "Every backend API returns a **consistent JSON envelope** so apps always know where to look for data or errors:\n- **Success (`200–299`):** `ok` is `True`, return `data`, and keep `error` as `None`.\n- **Failure (`4xx` / `5xx`):** `ok` is `False`, hide `data` (`None`), and return an error message.\n\n```python\n# Sibling example: wrap an RPC outcome with status classification\ndef wrap_rpc(code, payload):\n    is_ok = 200 <= code < 300\n    return {\"code\": code, \"success\": is_ok, \"result\": payload if is_ok else None}\n```",
     assignment:
-      "Complete `build_json_response(status_code, data=None, error=None)`: return a dict with keys `'status'` (`status_code`), `'ok'` (`True` if `200 <= status_code < 300` else `False`), `'data'` (`data` when `ok` is `True`, else `None`), and `'error'` (`None` when `ok` is `True`, else `error or 'Request failed'`).",
+      "Complete `build_json_response(status_code, data=None, error=None)` to return a standardized response dict with keys `'status'`, `'ok'`, `'data'`, and `'error'`.",
     constraints: [
-      "`ok` must be `True` strictly when `200 <= status_code < 300`",
-      "When `ok` is `True`, force `'error': None` and include `'data': data`",
-      "When `ok` is `False`, force `'data': None` and return `'error': error or 'Request failed'`",
+      "Set `'ok'` to `True` strictly when `200 <= status_code < 300`",
+      "On success, return `'data': data` and `'error': None`",
+      "On failure, force `'data': None` and fall back to `'Request failed'` if `error` is missing",
     ],
     examples: [
       {
@@ -58,8 +58,8 @@ except Exception as e:
       securityNote: "Never leak internal data payloads alongside 4xx/5xx error responses.",
     },
     hints: [
-      "Compute `ok = 200 <= status_code < 300`.",
-      "Return `{'status': status_code, 'ok': ok, 'data': data if ok else None, 'error': None if ok else (error or 'Request failed')}`.",
+      "First decide if the status code counts as a success (2xx range: 200 through 299).",
+      "Use that boolean `ok` to pick `data` vs `None`, and `None` vs `error or 'Request failed'` inside the returned dict.",
     ],
   },
   {
@@ -442,15 +442,15 @@ except Exception as e:
     lesson_order: 8,
     is_free: false,
     description:
-      "Verify a real 3-part HS256 JSON Web Token (header.payload.signature) using Base64URL, HMAC-SHA256, and expiration checks.",
+      "Verify a signed HS256 JWT login ticket using HMAC-SHA256, algorithm checks, and expiry.",
     content:
-      "A **JWT** is three Base64URL-encoded segments separated by dots: **`header.payload.signature`** (with trailing `'='` padding stripped). Verifying a JWT requires 4 strict checks:\n1. Exactly 3 dot-separated parts.\n2. Recompute `HMAC-SHA256(secret, f'{header}.{payload}')`, Base64URL-encode without `'='`, and verify with **`hmac.compare_digest`**.\n3. Base64URL-decode `payload` (re-adding `'=' * (-len(s) % 4)`) and `json.loads` it.\n4. Reject expired tokens when `'exp' in claims and now_ts >= claims['exp']`!\n\n```python\n# Sibling example: Base64URL encode/decode helper without padding\nimport base64\n\ndef b64u_encode(raw_bytes):\n    return base64.urlsafe_b64encode(raw_bytes).rstrip(b'=').decode('ascii')\n\ndef b64u_decode(text):\n    pad = '=' * (-len(text) % 4)\n    return base64.urlsafe_b64decode((text + pad).encode('ascii'))\n```",
+      "A **JWT (JSON Web Token)** is a signed login ticket a server can trust without querying a session database. It has three Base64URL parts separated by dots: **`header.payload.signature`**.\n\nTo verify a token safely, run 4 checks in order:\n1. **3 parts:** Split on `.` and reject anything that isn't 3 segments.\n2. **Signature:** Recompute `HMAC-SHA256(secret, f'{h}.{p}')` (Base64URL without `'='`) and compare with **`hmac.compare_digest`**.\n3. **Algorithm:** Base64URL-decode `header` (re-adding `'=' * (-len(s) % 4)`) and require `alg == 'HS256'`.\n4. **Expiry:** Decode `payload` and reject if `'exp' in payload and now_ts >= payload['exp']`.\n\n```python\n# Sibling example: Base64URL encode/decode helper without padding\nimport base64\n\ndef b64u_encode(raw_bytes):\n    return base64.urlsafe_b64encode(raw_bytes).rstrip(b'=').decode('ascii')\n\ndef b64u_decode(text):\n    pad = '=' * (-len(text) % 4)\n    return base64.urlsafe_b64decode((text + pad).encode('ascii'))\n```",
     assignment:
-      "Complete `verify_jwt(token, secret, now_ts)`: verify an HS256 JWT string. If the token does not have 3 parts, fails `hmac.compare_digest` signature verification, has invalid JSON, or has `exp <= now_ts`, return `None`; otherwise return the decoded payload dict.",
+      "Complete `verify_jwt(token, secret, now_ts)` to validate an HS256 JWT and return its decoded payload dict, or `None` if malformed, tampered, wrong algorithm, or expired.",
     constraints: [
-      "Verify `HMAC-SHA256(secret.encode(), f'{h}.{p}'.encode())` encoded with unpadded `urlsafe_b64encode` using `hmac.compare_digest`",
-      "Check `header.get('alg') == 'HS256'` (blocking the infamous `alg: none` attack!)",
-      "Return `None` if `'exp' in payload and now_ts >= payload['exp']`",
+      "Require 3 dot-separated parts and valid JSON in both header and payload",
+      "Verify the HS256 signature with `hmac.compare_digest` and enforce `header.get('alg') == 'HS256'`",
+      "Return `None` when `'exp'` is present and `now_ts >= payload['exp']`",
     ],
     examples: [
       {
@@ -498,9 +498,9 @@ except Exception as e:
       securityNote: "Always enforce an explicit expected algorithm ('HS256') to defeat alg:none JWT forgery attacks!",
     },
     hints: [
-      "Split `parts = token.split('.')` — return `None` unless `len(parts) == 3`.",
-      "Recompute `expected_sig = base64.urlsafe_b64encode(hmac.new(secret.encode(), f'{h}.{p}'.encode(), hashlib.sha256).digest()).rstrip(b'=').decode()` and check `hmac.compare_digest(expected_sig, sig)`.",
-      "Decode both `h` and `p` with padding `'=' * (-len(s) % 4)`, verify `header.get('alg') == 'HS256'`, and check `if 'exp' in payload and now_ts >= payload['exp']: return None`.",
+      "Split the token on `'.'` first — if you don't get 3 parts (`h, p, sig`), bail out immediately with `None`.",
+      "Recompute the expected HMAC-SHA256 digest over `f'{h}.{p}'`, Base64URL-encode without `'='`, and compare using `hmac.compare_digest`.",
+      "Wrap Base64URL + `json.loads` in `try/except`, verify `header.get('alg') == 'HS256'`, and return `None` if `'exp' in payload and now_ts >= payload['exp']`.",
     ],
   },
 
@@ -937,15 +937,15 @@ except Exception as e:
     lesson_order: 16,
     is_free: false,
     description:
-      "Defend cookie-authenticated mutations (POST/PUT/PATCH/DELETE) against Cross-Site Request Forgery using double-submit token verification.",
+      "Block forged cross-site POST/PUT/DELETE requests using a matching cookie + header CSRF token.",
     content:
-      "Browsers automatically attach session cookies on cross-site requests, allowing an attacker page to submit hidden forms to your API! **Double-Submit CSRF Protection** requires state-changing methods (`POST`, `PUT`, `PATCH`, `DELETE`) to send a matching `X-CSRF-Token` header alongside the CSRF cookie — verified with **`hmac.compare_digest`**:\n\n```python\n# Sibling example: safe read-only HTTP methods\nSAFE_HTTP_METHODS = {'GET', 'HEAD', 'OPTIONS'}\n```",
+      "Browsers automatically send cookies on cross-site requests, so an evil website could trigger hidden forms on your API. **Double-Submit CSRF Protection** stops this with two simple rules:\n- **Read-only requests (`GET`, `HEAD`, `OPTIONS`):** Safe by default — allow without a token.\n- **State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`):** Require a matching `X-CSRF-Token` header and CSRF cookie (verified with **`hmac.compare_digest`**), because other sites can't read your cookie to copy it.\n\n```python\n# Sibling example: safe read-only HTTP methods\nSAFE_HTTP_METHODS = {'GET', 'HEAD', 'OPTIONS'}\n```",
     assignment:
-      "Complete `verify_csrf(method, cookie_token, header_token)`: normalize `method.upper()`.\n- If method is a safe read-only method (`'GET'`, `'HEAD'`, `'OPTIONS'`), return `True`.\n- Otherwise (for `'POST'`, `'PUT'`, `'PATCH'`, `'DELETE'`, etc.), return `True` ONLY when both `cookie_token` and `header_token` are non-empty strings of length `>= 16` that match via `hmac.compare_digest`.",
+      "Complete `verify_csrf(method, cookie_token, header_token)` to return `True` for safe read-only methods or valid matching CSRF tokens, and `False` otherwise.",
     constraints: [
-      "Allow `'GET'`, `'HEAD'`, and `'OPTIONS'` without CSRF tokens",
-      "Require both `cookie_token` and `header_token` to be non-empty strings with `len >= 16`",
-      "Verify equality with `hmac.compare_digest(cookie_token, header_token)`",
+      "Normalize `method` to uppercase and allow `'GET'`, `'HEAD'`, and `'OPTIONS'` without tokens",
+      "For mutating methods, require both tokens to be strings of length `>= 16`",
+      "Compare tokens in constant time with `hmac.compare_digest`",
     ],
     examples: [
       {
@@ -987,8 +987,8 @@ except Exception as e:
       securityNote: "Cross-origin attacker scripts cannot read your site's CSRF cookie to copy it into X-CSRF-Token.",
     },
     hints: [
-      "Check `if (method or '').upper() in ('GET', 'HEAD', 'OPTIONS'): return True`.",
-      "Verify `isinstance(cookie_token, str) and isinstance(header_token, str) and len(cookie_token) >= 16` before `hmac.compare_digest(cookie_token, header_token)`.",
+      "Start by uppercasing `method` — if it's one of the three read-only HTTP methods (`GET`, `HEAD`, `OPTIONS`), return `True` immediately.",
+      "For mutating methods, check both tokens are strings with `len >= 16`, then return `hmac.compare_digest(cookie_token, header_token)`.",
     ],
   },
 ];

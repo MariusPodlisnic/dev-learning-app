@@ -277,7 +277,7 @@ INSERT INTO players VALUES
     description:
       "Combine wildcard text patterns (LIKE), set membership (IN), and inclusive ranges (BETWEEN).",
     content:
-      "SQL gives you three expressive filter operators that stay far cleaner than chained `OR` statements:\n- **`LIKE 'ERR-%'`** (`%` matches any sequence of characters)\n- **`IN ('api', 'auth')`** (matches any value in the list)\n- **`BETWEEN 500 AND 599`** (inclusive on BOTH ends!)\n\n```sql\n-- Sibling example: billing/worker warnings with latency 200..800ms\nSELECT id, message\nFROM events\nWHERE service IN ('billing', 'worker')\n  AND message LIKE 'WARN:%'\n  AND latency_ms BETWEEN 200 AND 800\nORDER BY id ASC;\n```",
+      "Instead of chaining long `OR` conditions in `WHERE`, SQL gives you three clean filter shortcuts:\n- **`LIKE 'ERR-%'`** — text pattern match (`%` matches any characters).\n- **`IN ('api', 'auth')`** — matches any value in a list.\n- **`BETWEEN 500 AND 599`** — range check (inclusive on **both** ends).\n\n```sql\n-- Sibling example: billing/worker warnings with latency 200..800ms\nSELECT id, message\nFROM events\nWHERE service IN ('billing', 'worker')\n  AND message LIKE 'WARN:%'\n  AND latency_ms BETWEEN 200 AND 800\nORDER BY id ASC;\n```",
     assignment:
       "Query `logs(id, service, status_code, message)` to return `id, service, status_code` for rows where `service` is in `('auth', 'payments')`, `status_code` is between `500` and `599` inclusive, and `message` starts with `'TIMEOUT'` (`LIKE 'TIMEOUT%'`), ordered by `id ASC`.",
     constraints: [
@@ -1426,13 +1426,13 @@ INSERT INTO salaries VALUES
     description:
       "Compute cumulative running sums with SUM() OVER (ORDER BY ...) and day-over-day deltas with LAG().",
     content:
-      "Window frames power financial dashboards and SaaS MRR charts in a single pass:\n- **`SUM(val) OVER (ORDER BY day)`** computes the running cumulative total\n- **`LAG(val) OVER (ORDER BY day)`** peeks at the previous row's value (`NULL` on the first day)\n\n```sql\n-- Sibling example: cumulative signups & daily change\nSELECT day,\n       signups,\n       SUM(signups) OVER (ORDER BY day) AS cum_signups,\n       signups - COALESCE(LAG(signups) OVER (ORDER BY day), signups) AS delta\nFROM daily_signups\nORDER BY day ASC;\n```",
+      "Need a running total or day-over-day change without collapsing rows like `GROUP BY`? **Window functions** let each row peek at earlier rows in one pass:\n- **`SUM(val) OVER (ORDER BY day)`** — adds up values from day 1 through the current row.\n- **`LAG(val) OVER (ORDER BY day)`** — grabs the previous row's value (`NULL` on the very first row).\n\n```sql\n-- Sibling example: cumulative signups & daily change\nSELECT day,\n       signups,\n       SUM(signups) OVER (ORDER BY day) AS cum_signups,\n       signups - COALESCE(LAG(signups) OVER (ORDER BY day), signups) AS delta\nFROM daily_signups\nORDER BY day ASC;\n```",
     assignment:
-      "Query `daily_revenue(day, revenue)` ordered by `day ASC`. Return 4 columns: `day`, `revenue`, `running_total` (`SUM(revenue) OVER (ORDER BY day)`), and `delta_prev` (`revenue - LAG(revenue) OVER (ORDER BY day)`, or `0` on the first day using `COALESCE(..., 0)`).",
+      "Query `daily_revenue(day, revenue)` ordered by `day ASC` and return `day`, `revenue`, `running_total`, and `delta_prev` (change vs. the previous day, or `0` on the first day).",
     constraints: [
-      "Compute `SUM(revenue) OVER (ORDER BY day)` for `running_total`",
-      "Compute `COALESCE(revenue - LAG(revenue) OVER (ORDER BY day), 0)` for `delta_prev`",
-      "Order by `day ASC`",
+      "Compute `running_total` with `SUM(revenue) OVER (ORDER BY day)`",
+      "Replace the first day's `NULL` delta with `0` using `COALESCE`",
+      "Sort output by `day ASC`",
     ],
     examples: [
       {
@@ -1508,15 +1508,14 @@ INSERT INTO daily_revenue VALUES
     lesson_order: 16,
     is_free: false,
     description:
-      "Design a composite B-Tree index with leftmost-prefix column order so SQLite uses an O(log n) index seek instead of a full SCAN.",
+      "Create a multi-column B-Tree index in the right column order so SQLite seeks directly instead of scanning every row.",
     content:
-      "Without an index, `WHERE tenant_id = ? AND created_at >= ?` forces an O(n) **`SCAN`** across every row. Creating a **composite B-Tree index** with equality columns FIRST and range/sort columns SECOND turns it into an O(log n) **`SEARCH ... USING INDEX`**:\n\n```sql\n-- Sibling example: optimize audit lookups by org_id (equality) + ts (range)\nCREATE INDEX idx_audit_org_ts ON audit_logs (org_id, ts);\nEXPLAIN QUERY PLAN\nSELECT id, action FROM audit_logs WHERE org_id = 7 AND ts >= '2026-01-01';\n```",
+      "Without an index, SQLite has to read **every row** (`SCAN`, slow O(n)) to answer a `WHERE` filter. A **composite B-Tree index** works like a sorted phonebook so SQLite jumps straight to matching rows (`SEARCH`, fast O(log n)):\n1. Put **exact-match (`=`) columns first** (`user_id`, `event_type`).\n2. Put **range or `ORDER BY` columns last** (`created_at`).\n\n```sql\n-- Sibling example: optimize audit lookups by org_id (equality) + ts (range)\nCREATE INDEX idx_audit_org_ts ON audit_logs (org_id, ts);\nEXPLAIN QUERY PLAN\nSELECT id, action FROM audit_logs WHERE org_id = 7 AND ts >= '2026-01-01';\n```",
     assignment:
-      "The `events(id, user_id, event_type, created_at)` table is queried hot with:\n`SELECT id, created_at FROM events WHERE user_id = 42 AND event_type = 'purchase' ORDER BY created_at DESC;`\nWrite a **`CREATE INDEX`** statement on `events` with the optimal composite column order `(user_id, event_type, created_at)` so SQLite's `EXPLAIN QUERY PLAN` uses `SEARCH ... USING INDEX` (or `USING COVERING INDEX`)!",
+      "The `events(id, user_id, event_type, created_at)` table frequently runs:\n`SELECT id, created_at FROM events WHERE user_id = 42 AND event_type = 'purchase' ORDER BY created_at DESC;`\nWrite a `CREATE INDEX` statement on `events` with the best column order so SQLite uses `SEARCH ... USING INDEX`.",
     constraints: [
-      "Place equality filter columns (`user_id`, `event_type`) BEFORE the sort/range column (`created_at`)",
-      "Run `CREATE INDEX idx_events_user_type_created ON events (user_id, event_type, created_at);`",
-      "Verified live against SQLite's `EXPLAIN QUERY PLAN` optimizer",
+      "List exact-match columns (`user_id`, `event_type`) BEFORE the sort/range column (`created_at`)",
+      "Your index is tested live against SQLite's `EXPLAIN QUERY PLAN` optimizer",
     ],
     examples: [
       {
@@ -1578,8 +1577,8 @@ INSERT INTO events VALUES (1, 42, 'purchase', '2026-05-01');`,
 INSERT INTO events VALUES (1, 42, 'purchase', '2026-05-01'), (2, 42, 'click', '2026-05-02'), (3, 99, 'purchase', '2026-05-03');`,
     },
     hints: [
-      "Syntax: `CREATE INDEX idx_name ON table_name (col1, col2, col3);`.",
-      "Write `CREATE INDEX idx_events_user_type_created ON events (user_id, event_type, created_at);` — you can also add `EXPLAIN QUERY PLAN SELECT ...;` underneath to inspect the plan with RUN SQL!",
+      "Follow the equality-first rule: columns checked with `=` come before the column used in `ORDER BY` or `>=`.",
+      "Use `CREATE INDEX idx_events_user_type_created ON events (user_id, event_type, created_at);`.",
     ],
   },
 ];

@@ -1,6 +1,10 @@
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { MonoFont, StudioColors, StudioThemeColors } from "../constants/theme";
 import { useThemedStyles } from "../constants/themeContext";
+import {
+  parseFormattedBlocks,
+  parseInlineSegments,
+} from "../utils/formattedTextParser";
 
 const PYTHON_KEYWORDS = new Set([
   "def",
@@ -313,23 +317,23 @@ function renderInlineSegments(
   text: string,
   styles: ReturnType<typeof getStyles>,
 ) {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith("`") && part.endsWith("`")) {
+  const segments = parseInlineSegments(text);
+  return segments.map((seg, i) => {
+    if (seg.type === "code") {
       return (
         <Text key={i} style={styles.inlineCode}>
-          {part.slice(1, -1)}
+          {seg.value}
         </Text>
       );
     }
-    if (part.startsWith("**") && part.endsWith("**")) {
+    if (seg.type === "bold") {
       return (
         <Text key={i} style={styles.boldInline}>
-          {part.slice(2, -2)}
+          {seg.value}
         </Text>
       );
     }
-    return <Text key={i}>{part}</Text>;
+    return <Text key={i}>{seg.value}</Text>;
   });
 }
 
@@ -342,79 +346,80 @@ export default function FormattedText({
 }) {
   const styles = useThemedStyles(getStyles);
   if (!text) return null;
-  const normalized = text.replace(/\\n/g, "\n");
-  const blocks = normalized.split(/(```[\s\S]*?```)/g);
+  const blocks = parseFormattedBlocks(text);
+  if (blocks.length === 0) return null;
 
   return (
-    <View style={{ gap: 12, flex: 1, minWidth: 0, flexShrink: 1 }}>
+    <View style={{ gap: 11, flex: 1, minWidth: 0, flexShrink: 1 }}>
       {blocks.map((block, bIdx) => {
-        const trimmedBlock = block.trim();
-        if (!trimmedBlock) return null;
-
-        if (trimmedBlock.startsWith("```") && trimmedBlock.endsWith("```")) {
-          const inner = trimmedBlock.slice(3, -3);
-          const langMatch = inner.match(/^([a-zA-Z]+)\n/);
-          const langLabel = langMatch ? langMatch[1].toUpperCase() : "PYTHON";
-          const rawCode = inner.replace(/^[a-zA-Z]+\n/, "").trim();
+        if (block.type === "code") {
+          const isSql = block.lang === "SQL";
+          const isPython = block.lang === "PYTHON" || block.lang === "PY";
           return (
             <View key={bIdx} style={styles.codeBlockContainer}>
               <View style={styles.codeBlockHeader}>
-                <Text style={styles.codeBlockLang}>{langLabel}</Text>
+                <Text style={styles.codeBlockLang}>{block.lang}</Text>
               </View>
               <Text style={styles.codeBlockText}>
-                {langLabel === "SQL" ? renderHighlightedSql(rawCode) : rawCode}
+                {isSql
+                  ? renderHighlightedSql(block.code)
+                  : isPython
+                    ? renderHighlightedPython(block.code)
+                    : block.code}
               </Text>
             </View>
           );
         }
 
-        const paragraphs = trimmedBlock.split("\n\n");
-        return (
-          <View key={bIdx} style={{ gap: 10, minWidth: 0, flexShrink: 1 }}>
-            {paragraphs.map((para, pIdx) => {
-              const lines = para.split("\n");
-              const isBulletList =
-                lines.length > 1 &&
-                lines.every(
-                  (l) =>
-                    l.trim().startsWith("- ") || l.trim().startsWith("• "),
-                );
+        if (block.type === "bullet-list") {
+          return (
+            <View key={bIdx} style={{ gap: 8, minWidth: 0 }}>
+              {block.items.map((item, lIdx) => (
+                <View key={lIdx} style={styles.bulletRow}>
+                  <Text style={styles.bulletDot}>•</Text>
+                  <Text
+                    style={[
+                      style,
+                      { flex: 1, minWidth: 0, flexShrink: 1 },
+                    ]}
+                  >
+                    {renderInlineSegments(item, styles)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          );
+        }
 
-              if (isBulletList) {
-                return (
-                  <View key={pIdx} style={{ gap: 6, minWidth: 0 }}>
-                    {lines.map((line, lIdx) => {
-                      const cleanLine = line
-                        .trim()
-                        .replace(/^[-•]\s+/, "");
-                      return (
-                        <View key={lIdx} style={styles.bulletRow}>
-                          <Text style={styles.bulletDot}>•</Text>
-                          <Text
-                            style={[
-                              style,
-                              { flex: 1, minWidth: 0, flexShrink: 1 },
-                            ]}
-                          >
-                            {renderInlineSegments(cleanLine, styles)}
-                          </Text>
-                        </View>
-                      );
-                    })}
+        if (block.type === "numbered-list") {
+          return (
+            <View key={bIdx} style={{ gap: 9, minWidth: 0 }}>
+              {block.items.map((item, lIdx) => (
+                <View key={lIdx} style={styles.numberedRow}>
+                  <View style={styles.stepNumBadge}>
+                    <Text style={styles.stepNumText}>{item.marker}</Text>
                   </View>
-                );
-              }
+                  <Text
+                    style={[
+                      style,
+                      { flex: 1, minWidth: 0, flexShrink: 1 },
+                    ]}
+                  >
+                    {renderInlineSegments(item.text, styles)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          );
+        }
 
-              return (
-                <Text
-                  key={pIdx}
-                  style={[style, { flexShrink: 1, minWidth: 0 }]}
-                >
-                  {renderInlineSegments(para, styles)}
-                </Text>
-              );
-            })}
-          </View>
+        return (
+          <Text
+            key={bIdx}
+            style={[style, { flexShrink: 1, minWidth: 0 }]}
+          >
+            {renderInlineSegments(block.text, styles)}
+          </Text>
         );
       })}
     </View>
@@ -433,9 +438,35 @@ const getStyles = (StudioColors: StudioThemeColors) =>
     minWidth: 0,
   },
   bulletDot: {
-    color: StudioColors.textPrimary,
+    color: StudioColors.yellow,
     fontSize: 15,
     lineHeight: 22,
+    fontWeight: "900",
+  },
+  numberedRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    width: "100%",
+    minWidth: 0,
+  },
+  stepNumBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: StudioColors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: StudioColors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+    paddingHorizontal: 5,
+    flexShrink: 0,
+  },
+  stepNumText: {
+    color: StudioColors.yellow,
+    fontFamily: MonoFont,
+    fontSize: 11,
     fontWeight: "900",
   },
   codeBlockContainer: {
