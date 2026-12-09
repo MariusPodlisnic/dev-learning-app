@@ -61,12 +61,24 @@ import {
 import type { Lesson } from "./RoadmapTree";
 import { StudioIcon, type StudioIconName, Text } from "./StudioIcon";
 
+export interface AstralTrackTabItem {
+  key: string;
+  label: string;
+  shortLabel: string;
+  accent: string;
+  doneCount: number;
+  totalCount: number;
+  isLocked: boolean;
+}
+
 interface RoadmapAstralChartProps {
   activeTrack: string;
   trackLabel: string;
   trackAccent: string;
   trackLessons: Lesson[];
   chapters: ChapterTierMeta[];
+  tracks?: AstralTrackTabItem[];
+  onSelectTrack?: (trackKey: string) => void;
   completedLessons: Record<string, boolean>;
   completedChallenges: Record<string, boolean>;
   peekedSolutions: Record<string, boolean>;
@@ -143,6 +155,8 @@ export default function RoadmapAstralChart({
   trackAccent,
   trackLessons,
   chapters,
+  tracks = [],
+  onSelectTrack,
   completedLessons,
   completedChallenges,
   peekedSolutions,
@@ -159,13 +173,8 @@ export default function RoadmapAstralChart({
 }: RoadmapAstralChartProps) {
   const { paletteId, themeMode } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
   const isPhone = windowWidth > 0 && windowWidth < 640;
-
-  const viewportHeight = windowHeight > 0 ? windowHeight : 860;
-  const observatoryHeight = isPhone
-    ? Math.max(540, Math.min(680, Math.round(viewportHeight * 0.72)))
-    : Math.max(680, Math.min(860, Math.round(viewportHeight * 0.8)));
 
   const astralPalette = useMemo(
     () => getAstralPalette(paletteId, themeMode),
@@ -2072,22 +2081,13 @@ export default function RoadmapAstralChart({
     peekedSolutions,
   ]);
 
-  const solvedCount = trackLessons.filter((l) => completedLessons[l.id]).length;
-  const pct = trackLessons.length
-    ? Math.round((solvedCount / trackLessons.length) * 100)
-    : 0;
-
   return (
     <View
       testID="roadmap-astral-chart"
       accessibilityLabel={`Interactive Astral Star Chart for ${trackLabel}`}
       style={[
         styles.observatoryFrame,
-        {
-          height: observatoryHeight,
-          borderColor: astralPalette.cardBorder,
-        },
-        isPhone && styles.observatoryFramePhone,
+        { backgroundColor: astralPalette.skyTop },
       ]}
     >
       {Platform.OS === "web" ? (
@@ -2134,55 +2134,82 @@ export default function RoadmapAstralChart({
         </ScrollView>
       )}
 
-      {/* Top-Left Observatory Telemetry & Compact Legend Pill */}
-      <View pointerEvents="none" style={styles.topLeftHud}>
-        <View style={styles.hudBadgeRow}>
-          <View
-            style={[
-              styles.hudLiveDot,
-              { backgroundColor: astralPalette.accent },
-            ]}
-          />
-          <Text style={[styles.hudKicker, { color: astralPalette.accent }]}>
-            ASTRAL STAR CHART · {solvedCount}/{trackLessons.length} ({pct}%)
-          </Text>
-        </View>
-        {!isPhone ? (
-          <View style={styles.hudLegendRow}>
-            <View style={styles.hudLegendItem}>
-              <View
-                style={[
-                  styles.hudLegendDot,
-                  { backgroundColor: StudioColors.yellow },
-                ]}
-              />
-              <Text style={styles.hudLegendText}>UP NEXT</Text>
-            </View>
-            <View style={styles.hudLegendItem}>
-              <View
-                style={[
-                  styles.hudLegendDot,
-                  { backgroundColor: astralPalette.accent },
-                ]}
-              />
-              <Text style={styles.hudLegendText}>SOLVED</Text>
-            </View>
-            <View style={styles.hudLegendItem}>
-              <View
-                style={[
-                  styles.hudLegendDot,
-                  { backgroundColor: StudioColors.pink },
-                ]}
-              />
-              <Text style={styles.hudLegendText}>PRO</Text>
-            </View>
-            <Text style={styles.hudSubSep}>· Drag sky or hover to trace</Text>
+      {/* Top-Left Floating Glass Track Switcher (Home Dock Style) */}
+      {tracks.length > 0 && onSelectTrack ? (
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.trackDockWrap,
+            isPhone && styles.trackDockWrapPhone,
+          ]}
+        >
+          <View style={styles.trackDockGlass}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.trackDockRow}
+            >
+              {tracks.map((track) => {
+                const isSelected = track.key === activeTrack;
+                return (
+                  <Pressable
+                    key={track.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch skill map to ${track.label}`}
+                    style={({ pressed }) => [
+                      styles.trackPill,
+                      isSelected && {
+                        borderColor: track.accent,
+                        backgroundColor: `${track.accent}24`,
+                      },
+                      pressed && { opacity: 0.85 },
+                    ]}
+                    onPress={() => {
+                      playKeyClick();
+                      onSelectTrack(track.key);
+                    }}
+                  >
+                    <View
+                      style={[
+                        styles.trackPillDot,
+                        { backgroundColor: track.accent },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.trackPillLabel,
+                        isSelected && { color: track.accent },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {track.shortLabel}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.trackPillStat,
+                        isSelected && { color: "rgba(248, 250, 252, 0.92)" },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {track.isLocked && track.doneCount === 0
+                        ? "PRO"
+                        : `${track.doneCount}/${track.totalCount}`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
 
       {/* Top-Right Observatory Zoom & Glide Controls */}
-      <View style={styles.topRightControls}>
+      <View
+        style={[
+          styles.topRightControls,
+          isPhone && styles.topRightControlsPhone,
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Pan star chart left"
@@ -2657,12 +2684,13 @@ export default function RoadmapAstralChart({
       ) : null}
 
       {/* Bottom Constellation Chapter Quick-Jump Dock */}
-      <View style={styles.chapterDockWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chapterDockRow}
-        >
+      {graph.clusters.length > 0 ? (
+        <View style={styles.chapterDockWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chapterDockRow}
+          >
           {graph.clusters.map((cluster) => {
             const done = cluster.lessonIds.filter(
               (id) => completedLessons[id],
@@ -2722,10 +2750,11 @@ export default function RoadmapAstralChart({
                   {hasUnclaimedBonus ? " 🎁" : cleared ? " ★" : ""})
                 </Text>
               </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -2733,85 +2762,110 @@ export default function RoadmapAstralChart({
 const createStyles = (_colors: StudioThemeColors) =>
   StyleSheet.create({
     observatoryFrame: {
+      flex: 1,
       width: "100%",
-      borderRadius: 20,
-      borderWidth: 2,
+      height: "100%",
       overflow: "hidden",
       position: "relative",
       backgroundColor: "#070A14",
-      ...HardShadow,
     },
-    observatoryFramePhone: {
-      borderRadius: 14,
-    },
-    topLeftHud: {
+    trackDockWrap: {
       position: "absolute",
       top: 14,
       left: 14,
-      backgroundColor: "rgba(9, 13, 24, 0.82)",
-      borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.14)",
-      borderRadius: 11,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      gap: 4,
-      maxWidth: "60%",
+      maxWidth: "66%",
+      zIndex: 15,
     },
-    hudBadgeRow: {
+    trackDockWrapPhone: {
+      top: 10,
+      left: 10,
+      right: 10,
+      maxWidth: "100%",
+    },
+    trackDockGlass: {
+      maxWidth: "100%",
+      borderRadius: 15,
+      backgroundColor: "rgba(13, 15, 22, 0.80)",
+      borderWidth: 1,
+      borderColor: "rgba(255, 255, 255, 0.12)",
+      paddingHorizontal: 7,
+      paddingVertical: 5,
+      ...Platform.select({
+        web: {
+          backdropFilter: "blur(18px) saturate(140%)",
+          WebkitBackdropFilter: "blur(18px) saturate(140%)",
+          boxShadow:
+            "0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        } as any,
+        default: {},
+      }),
+    },
+    trackDockRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
+    trackPill: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 10,
+      backgroundColor: "rgba(255, 255, 255, 0.05)",
+      borderWidth: 1,
+      borderColor: "rgba(255, 255, 255, 0.1)",
+      ...Platform.select({
+        web: { cursor: "pointer", userSelect: "none" } as any,
+        default: {},
+      }),
     },
-    hudLiveDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
+    trackPillDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
     },
-    hudKicker: {
-      fontFamily: MonoFont,
-      fontSize: 10.5,
-      fontWeight: "900",
-      letterSpacing: 0.7,
-    },
-    hudLegendRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 9,
-    },
-    hudLegendItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-    },
-    hudLegendDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-    },
-    hudLegendText: {
-      color: "rgba(226, 232, 240, 0.8)",
-      fontFamily: MonoFont,
-      fontSize: 9,
+    trackPillLabel: {
+      color: "rgba(244, 240, 230, 0.90)",
+      fontSize: 11.5,
+      lineHeight: 14,
+      includeFontPadding: false,
       fontWeight: "800",
     },
-    hudSubSep: {
+    trackPillStat: {
       color: "rgba(148, 163, 184, 0.78)",
-      fontSize: 10,
-      fontWeight: "600",
+      fontFamily: MonoFont,
+      fontSize: 9.5,
+      lineHeight: 12,
+      includeFontPadding: false,
+      fontWeight: "800",
     },
     topRightControls: {
       position: "absolute",
       top: 14,
       right: 14,
+      zIndex: 15,
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: "rgba(9, 13, 24, 0.85)",
+      backgroundColor: "rgba(13, 15, 22, 0.80)",
       borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.14)",
-      borderRadius: 10,
-      padding: 4,
+      borderColor: "rgba(255, 255, 255, 0.12)",
+      borderRadius: 14,
+      padding: 5,
+      ...Platform.select({
+        web: {
+          backdropFilter: "blur(18px) saturate(140%)",
+          WebkitBackdropFilter: "blur(18px) saturate(140%)",
+          boxShadow:
+            "0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        } as any,
+        default: {},
+      }),
+    },
+    topRightControlsPhone: {
+      top: 56,
+      right: 10,
     },
     ctrlBtn: {
       paddingHorizontal: 9,
@@ -2891,15 +2945,22 @@ const createStyles = (_colors: StudioThemeColors) =>
     },
     radarWrap: {
       position: "absolute",
-      bottom: 66,
+      bottom: 68,
       left: 14,
-      backgroundColor: "rgba(9, 13, 24, 0.88)",
-      borderWidth: 1.4,
-      borderColor: "rgba(255, 222, 89, 0.3)",
-      borderRadius: 11,
+      backgroundColor: "rgba(13, 15, 22, 0.80)",
+      borderWidth: 1,
+      borderColor: "rgba(255, 222, 89, 0.28)",
+      borderRadius: 13,
       padding: 6,
       gap: 4,
-      ...HardShadowSm,
+      ...Platform.select({
+        web: {
+          backdropFilter: "blur(16px) saturate(135%)",
+          WebkitBackdropFilter: "blur(16px) saturate(135%)",
+          boxShadow: "0 14px 36px rgba(0, 0, 0, 0.45)",
+        } as any,
+        default: {},
+      }),
     },
     radarHeaderRow: {
       flexDirection: "row",
@@ -2947,11 +3008,19 @@ const createStyles = (_colors: StudioThemeColors) =>
       right: 16,
       top: 66,
       width: 308,
-      borderRadius: 14,
-      borderWidth: 2,
+      borderRadius: 16,
+      borderWidth: 1.5,
       padding: 15,
       gap: 7,
-      ...HardShadow,
+      ...Platform.select({
+        web: {
+          backdropFilter: "blur(20px) saturate(140%)",
+          WebkitBackdropFilter: "blur(20px) saturate(140%)",
+          boxShadow:
+            "0 20px 52px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        } as any,
+        default: {},
+      }),
     },
     inspectorCardPhone: {
       top: undefined,
@@ -3149,10 +3218,19 @@ const createStyles = (_colors: StudioThemeColors) =>
       gap: 6,
       paddingHorizontal: 9,
       paddingVertical: 6,
-      backgroundColor: "rgba(9, 13, 24, 0.86)",
+      backgroundColor: "rgba(13, 15, 22, 0.80)",
       borderWidth: 1,
-      borderColor: "rgba(255, 255, 255, 0.14)",
-      borderRadius: 11,
+      borderColor: "rgba(255, 255, 255, 0.12)",
+      borderRadius: 15,
+      ...Platform.select({
+        web: {
+          backdropFilter: "blur(18px) saturate(140%)",
+          WebkitBackdropFilter: "blur(18px) saturate(140%)",
+          boxShadow:
+            "0 14px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        } as any,
+        default: {},
+      }),
     },
     dockPill: {
       paddingHorizontal: 11,

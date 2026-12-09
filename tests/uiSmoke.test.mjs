@@ -1653,7 +1653,7 @@ test("ShowcaseLandingScreen renders Lo-Fi Arcade Orbit hero, features, and Free 
   assert.equal(showcaseText.includes("02 // FREE & PRO TRACKS"), false);
 });
 
-test("RoadmapTree renders Astral Star Chart observatory exclusively without legacy list toggle", () => {
+test("RoadmapTree renders full-bleed Astral Star Chart observatory with floating track dock and without legend overlay", () => {
   const { default: RoadmapTree } = loadTsModule("src/components/RoadmapTree.tsx");
   const sampleLessons = mergeCurriculumLessons([]).filter(
     (l) => l.track === "python_basics",
@@ -1670,7 +1670,10 @@ test("RoadmapTree renders Astral Star Chart observatory exclusively without lega
   );
   const mapText = visibleText(mapHtml);
   assert.ok(mapHtml.includes("Interactive Astral Star Chart"));
-  assert.ok(mapText.includes("ASTRAL STAR CHART"));
+  assert.equal(mapText.includes("ASTRAL STAR CHART"), false);
+  assert.equal(mapText.includes("Drag sky or hover to trace"), false);
+  assert.ok(mapText.includes("Python"));
+  assert.ok(mapText.includes("Algorithms"));
   assert.ok(mapText.includes("LAUNCH IN CODE STUDIO"));
   assert.ok(mapText.includes("CH. I"));
   assert.equal(mapText.includes("☰ LIST"), false);

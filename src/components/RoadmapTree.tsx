@@ -1,35 +1,25 @@
-"use no memo";
-
-import { Link } from "expo-router";
-import React, { useEffect, useState } from "react";
-import {
-  Animated,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
+import React, { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { ChapterTierMeta, TRACK_CHAPTERS } from "../constants/certificates";
 import { TrackThemes } from "../constants/theme";
-import { useThemedStyles } from "../constants/themeContext";
 import { PracticeChallenge } from "../types/lesson";
 import { buildDailyNextStepPlan } from "../utils/dailyNextStep";
-import { playKeyClick } from "../utils/soundEffects";
 import {
   buildDueReviewQueue,
   ReviewScheduleEntry,
 } from "../utils/spacedRepetition";
-import RoadmapAstralChart from "./RoadmapAstralChart";
-import RoadmapRetroTv from "./RoadmapRetroTv";
-import {
-  TRACK_KEYS,
-  TRACK_PITCH_META,
-  TrackPathCard,
-} from "./RoadmapSubcomponents";
-import { createRoadmapStyles } from "./roadmapStyles";
-import { StudioIcon, Text } from "./StudioIcon";
+import RoadmapAstralChart, {
+  type AstralTrackTabItem,
+} from "./RoadmapAstralChart";
+import { TRACK_KEYS } from "./RoadmapSubcomponents";
+
+const COMPACT_TRACK_DOCK_LABELS: Record<string, string> = {
+  python_basics: "Python",
+  algorithms: "Algorithms",
+  system_design: "Systems",
+  sql_databases: "SQL",
+  backend_apis: "APIs",
+};
 
 export interface Lesson {
   id: string;
@@ -109,212 +99,112 @@ export default function RoadmapTree({
   onConsumeRecentCompletion,
   onDevSetLessonsCompletion,
 }: RoadmapTreeProps) {
-  const styles = useThemedStyles(createRoadmapStyles);
-  const [scrollAnim] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return;
-    const onWinScroll = () => {
-      scrollAnim.setValue(window.scrollY || 0);
-    };
-    window.addEventListener("scroll", onWinScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onWinScroll);
-  }, [scrollAnim]);
-
-  function handleScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    scrollAnim.setValue(e.nativeEvent.contentOffset.y);
-  }
-
-  const crtParallaxY = scrollAnim.interpolate({
-    inputRange: [0, 260],
-    outputRange: [0, -14],
-    extrapolate: "clamp",
-  });
-  const crtScrollScale = scrollAnim.interpolate({
-    inputRange: [0, 280],
-    outputRange: [1, 0.96],
-    extrapolate: "clamp",
-  });
-  const crtScrollOpacity = scrollAnim.interpolate({
-    inputRange: [0, 320],
-    outputRange: [1, 0.88],
-    extrapolate: "clamp",
-  });
-
-  const trackLessons = lessons.filter((l) => l.track === activeTrack);
-  const completedCount = trackLessons.filter(
-    (l) => completedLessons[l.id],
-  ).length;
-  const progressPercent = trackLessons.length
-    ? Math.round((completedCount / trackLessons.length) * 100)
-    : 0;
+  const trackLessons = useMemo(
+    () => lessons.filter((l) => l.track === activeTrack),
+    [lessons, activeTrack],
+  );
 
   const currentTrackMeta =
     TrackThemes[activeTrack] || TrackThemes.python_basics;
   const trackChapters =
     TRACK_CHAPTERS[activeTrack] || TRACK_CHAPTERS.python_basics;
 
-  const dueReviewItems = buildDueReviewQueue({
-    lessons,
+  const trackTabs: AstralTrackTabItem[] = useMemo(
+    () =>
+      TRACK_KEYS.map((trackKey) => {
+        const meta = TrackThemes[trackKey] || TrackThemes.python_basics;
+        const tLessons = lessons.filter((l) => l.track === trackKey);
+        const tDone = tLessons.filter((l) => completedLessons[l.id]).length;
+        return {
+          key: trackKey,
+          label: meta.label,
+          shortLabel: COMPACT_TRACK_DOCK_LABELS[trackKey] || meta.shortLabel,
+          accent: meta.stickerBg,
+          doneCount: tDone,
+          totalCount: tLessons.length,
+          isLocked: meta.isPro && !isPremium,
+        };
+      }),
+    [completedLessons, isPremium, lessons],
+  );
+
+  const dueReviewIdSet = useMemo(() => {
+    const dueItems = buildDueReviewQueue({
+      lessons,
+      completedLessons,
+      peekedSolutions,
+      reviewSchedule,
+      isPremium,
+      trackFilter: activeTrack,
+    });
+    return new Set(dueItems.map((item) => item.lesson.id));
+  }, [
+    activeTrack,
     completedLessons,
+    isPremium,
+    lessons,
     peekedSolutions,
     reviewSchedule,
-    isPremium,
-    trackFilter: activeTrack,
-  });
-  const dueReviewIdSet = new Set(dueReviewItems.map((item) => item.lesson.id));
+  ]);
 
-  const nextStepPlan = buildDailyNextStepPlan({
-    lessons,
-    completedLessons,
+  const nextUpLesson = useMemo(() => {
+    const plan = buildDailyNextStepPlan({
+      lessons,
+      completedLessons,
+      activeTrack,
+      isPremium,
+      resumeLesson,
+      totalXp,
+      totalSolvedCount,
+      dueReviewCount: dueReviewIdSet.size,
+      restrictToActiveTrack: true,
+    });
+    return plan.targetLesson;
+  }, [
     activeTrack,
+    completedLessons,
+    dueReviewIdSet.size,
     isPremium,
+    lessons,
     resumeLesson,
-    totalXp,
     totalSolvedCount,
-    dueReviewCount: dueReviewItems.length,
-    restrictToActiveTrack: true,
-  });
-  const heroTargetLesson = nextStepPlan.targetLesson;
-  const isResumingDraft = nextStepPlan.isResumingDraft;
-  const nextUpLesson = heroTargetLesson;
+    totalXp,
+  ]);
 
   return (
-    <View style={styles.rootWrap}>
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-      >
-        {/* Top Neo-Brutalist Track Header & Path Switcher */}
-        <View style={styles.headerSection}>
-          <View style={styles.editorialTopRow}>
-            <View style={styles.editorialLeft}>
-              <View
-                style={[
-                  styles.eyebrowSticker,
-                  { backgroundColor: currentTrackMeta.stickerBg },
-                ]}
-              >
-                <Text style={styles.eyebrow}>
-                  TRACK {currentTrackMeta.tag} · {currentTrackMeta.icon} INTERACTIVE PATH
-                </Text>
-              </View>
-              <Text style={styles.mainHeading}>{currentTrackMeta.label}</Text>
-
-              {heroTargetLesson ? (
-                <View style={styles.heroActionRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isResumingDraft
-                        ? `Resume draft lesson ${heroTargetLesson.title}`
-                        : `Continue learning ${heroTargetLesson.title}`
-                    }
-                    style={({ pressed }) => [
-                      styles.heroPrimaryBtn,
-                      pressed && {
-                        transform: [{ translateX: 1 }, { translateY: 1 }],
-                      },
-                    ]}
-                    onPress={() => {
-                      playKeyClick();
-                      onSelectLesson(heroTargetLesson);
-                    }}
-                  >
-                    <StudioIcon name="mission_play" size={16} />
-                    <Text style={styles.heroPrimaryBtnText} numberOfLines={1}>
-                      {nextStepPlan.ctaLabel}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-
-            {/* Right-Side Interactive 5-Channel Midnight Bubble Retro TV + VHS Slot */}
-            <RoadmapRetroTv
-              activeTrack={activeTrack}
-              trackIconLabel={currentTrackMeta.icon}
-              completedCount={completedCount}
-              totalCount={trackLessons.length}
-              progressPercent={progressPercent}
-              nextUpLessonTitle={nextUpLesson?.title}
-              scrollTranslateY={crtParallaxY}
-              scrollScale={crtScrollScale}
-              scrollOpacity={crtScrollOpacity}
-            />
-          </View>
-
-          {/* Compact Single-Row Track Switcher */}
-          <View style={styles.trackSwitcherSection}>
-            <View style={styles.trackTabsBar}>
-              {TRACK_KEYS.map((trackKey) => {
-                const meta = TrackThemes[trackKey];
-                const pitch =
-                  TRACK_PITCH_META[trackKey] || TRACK_PITCH_META.python_basics;
-                const isSelected = activeTrack === trackKey;
-                const isTrackLocked = meta.isPro && !isPremium;
-                const tLessons = lessons.filter((l) => l.track === trackKey);
-                const tDone = tLessons.filter(
-                  (l) => completedLessons[l.id],
-                ).length;
-
-                return (
-                  <TrackPathCard
-                    key={trackKey}
-                    isSelected={isSelected}
-                    isTrackLocked={isTrackLocked}
-                    stickerBg={meta.stickerBg}
-                    emoji={pitch.emoji}
-                    badge={pitch.badge}
-                    shortName={pitch.shortName}
-                    hook={pitch.hook}
-                    doneCount={tDone}
-                    totalCount={tLessons.length}
-                    onPress={() => onSelectTrack(trackKey)}
-                  />
-                );
-              })}
-            </View>
-          </View>
-        </View>
-
-        {/* Panoramic Interactive Astral Star Chart Observatory */}
-        <View style={styles.treeCanvas}>
-          <RoadmapAstralChart
-            activeTrack={activeTrack}
-            trackLabel={currentTrackMeta.label}
-            trackAccent={currentTrackMeta.stickerBg}
-            trackLessons={trackLessons}
-            chapters={trackChapters}
-            completedLessons={completedLessons}
-            completedChallenges={completedChallenges}
-            peekedSolutions={peekedSolutions}
-            dueReviewIdSet={dueReviewIdSet}
-            claimedChapters={claimedChapters}
-            isPremium={isPremium}
-            nextUpLesson={nextUpLesson || null}
-            onSelectLesson={onSelectLesson}
-            onClaimChapterBonus={onClaimChapterBonus}
-            onOpenChapterCertificate={onOpenChapterCertificate}
-            recentlyCompletedLessonId={recentlyCompletedLessonId}
-            onConsumeRecentCompletion={onConsumeRecentCompletion}
-            onDevSetLessonsCompletion={onDevSetLessonsCompletion}
-          />
-        </View>
-
-        <View style={styles.showcaseFooterWrap}>
-          <Link href="/explore" asChild>
-            <Pressable style={styles.showcaseFooterBtn}>
-              <Text style={styles.showcaseFooterText}>
-                📖 View Track Syllabus &amp; Showcase →
-              </Text>
-            </Pressable>
-          </Link>
-        </View>
-      </ScrollView>
+    <View style={styles.fullBleedRoot}>
+      <RoadmapAstralChart
+        activeTrack={activeTrack}
+        trackLabel={currentTrackMeta.label}
+        trackAccent={currentTrackMeta.stickerBg}
+        trackLessons={trackLessons}
+        chapters={trackChapters}
+        tracks={trackTabs}
+        onSelectTrack={onSelectTrack}
+        completedLessons={completedLessons}
+        completedChallenges={completedChallenges}
+        peekedSolutions={peekedSolutions}
+        dueReviewIdSet={dueReviewIdSet}
+        claimedChapters={claimedChapters}
+        isPremium={isPremium}
+        nextUpLesson={nextUpLesson || null}
+        onSelectLesson={onSelectLesson}
+        onClaimChapterBonus={onClaimChapterBonus}
+        onOpenChapterCertificate={onOpenChapterCertificate}
+        recentlyCompletedLessonId={recentlyCompletedLessonId}
+        onConsumeRecentCompletion={onConsumeRecentCompletion}
+        onDevSetLessonsCompletion={onDevSetLessonsCompletion}
+      />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fullBleedRoot: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+    backgroundColor: "#070A14",
+  },
+});

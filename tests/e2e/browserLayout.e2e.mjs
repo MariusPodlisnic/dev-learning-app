@@ -181,11 +181,27 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     assert.equal(homeCompassText.includes("SPIN"), false);
     assert.equal(homeCompassText.includes("SHIELD"), false);
 
-    // Switch to Skill Map to verify dedicated Roadmap Tree + Retro TV dark/light mode response
+    // Switch to Skill Map to verify full-bleed Astral Star Chart + dark/light/palette theme response
     await page.getByText("SKILL MAP").first().click();
-    await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
-    const darkTvBg = await page
-      .getByTestId("retro-tv-cabinet")
+    await page.getByTestId("roadmap-astral-chart").waitFor({ timeout: 5000 });
+    const roadmapRect = await page
+      .getByTestId("roadmap-astral-chart")
+      .boundingBox();
+    assert.ok(roadmapRect, "Expected full-bleed roadmap bounding box");
+    assert.ok(
+      roadmapRect.x <= 1 && roadmapRect.x + roadmapRect.width >= 1279,
+      `Expected edge-to-edge desktop roadmap width, got x=${roadmapRect.x}, width=${roadmapRect.width}`,
+    );
+    assert.ok(
+      roadmapRect.y + roadmapRect.height >= 798,
+      `Expected full-height desktop roadmap filling to bottom edge, got bottom=${roadmapRect.y + roadmapRect.height}`,
+    );
+    const roadmapText = await page.getByTestId("roadmap-astral-chart").innerText();
+    assert.equal(roadmapText.includes("ASTRAL STAR CHART"), false);
+    assert.equal(roadmapText.includes("Drag sky or hover to trace"), false);
+
+    const darkMapBg = await page
+      .getByTestId("roadmap-astral-chart")
       .evaluate((el) => window.getComputedStyle(el).backgroundColor);
     await page.getByLabel("Open Studio Settings and Themes").click();
     await page.waitForSelector("text=STUDIO SETTINGS", { timeout: 5000 });
@@ -193,13 +209,13 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.waitForSelector("text=STUDIO THEME PALETTE", { timeout: 5000 });
     await page.getByLabel("Switch to Light Mode").click();
     await page.waitForTimeout(150);
-    const lightTvBg = await page
-      .getByTestId("retro-tv-cabinet")
+    const lightMapBg = await page
+      .getByTestId("roadmap-astral-chart")
       .evaluate((el) => window.getComputedStyle(el).backgroundColor);
     assert.notEqual(
-      lightTvBg,
-      darkTvBg,
-      `Expected Retro TV cabinet to update between dark (${darkTvBg}) and light (${lightTvBg}) mode`,
+      lightMapBg,
+      darkMapBg,
+      `Expected Astral Star Chart background to update between dark (${darkMapBg}) and light (${lightMapBg}) mode`,
     );
 
     // Switch palette to Matcha Cozy and verify Audio + Studio tabs inside Settings
@@ -231,13 +247,13 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.getByLabel("Pause active studio audio").click();
     await page.waitForTimeout(100);
 
-    const matchaTvBg = await page
-      .getByTestId("retro-tv-cabinet")
+    const matchaMapBg = await page
+      .getByTestId("roadmap-astral-chart")
       .evaluate((el) => window.getComputedStyle(el).backgroundColor);
     assert.notEqual(
-      matchaTvBg,
-      lightTvBg,
-      `Expected Retro TV cabinet to update when switching to Matcha Cozy (${matchaTvBg} vs ${lightTvBg})`,
+      matchaMapBg,
+      lightMapBg,
+      `Expected Astral Star Chart to update when switching to Matcha Cozy (${matchaMapBg} vs ${lightMapBg})`,
     );
 
     // Return to HOME Main Menu for Welcome, Daily Wisdom Board, and Compass checks
@@ -276,53 +292,11 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     );
     await page.getByLabel("Close profile modal").click();
 
-    // Switch to SKILL MAP and verify Midnight Bubble Retro TV switches channels smoothly and keeps CH 04/05 animations alive on repeat laps
+    // Switch to SKILL MAP and verify full-screen Interactive Astral Star Chart track switching, zoom, recenter, and chapter jump
     await page.getByText("SKILL MAP").first().click();
-    await page.waitForSelector("text=CH 01/05", { timeout: 5000 });
-    for (let step = 0; step < 8; step += 1) {
-      const expectedBefore = `CH 0${(step % 5) + 1}/05`;
-      const expectedAfter = `CH 0${((step + 1) % 5) + 1}/05`;
-      await page.getByText(expectedBefore).first().click();
-      await page.waitForSelector(`text=${expectedAfter}`, { timeout: 5000 });
-    }
-    // We are now on the 2nd visit to CH 04 (index 3)
-    const ch4Text = await page.locator("body").innerText();
-    assert.ok(
-      !ch4Text.includes("COZY RAIN"),
-      "CH 04 should not display COZY RAIN · FLOW",
-    );
-    const eqHeights = [];
-    for (let i = 0; i < 4; i += 1) {
-      const h = await page
-        .getByTestId("retro-tv-eq-bar-0")
-        .evaluate((el) => el.getBoundingClientRect().height);
-      eqHeights.push(Math.round(h * 10) / 10);
-      await page.waitForTimeout(120);
-    }
-    assert.ok(
-      new Set(eqHeights).size > 1,
-      `Expected CH 04 equalizer to keep animating on 2nd lap, got heights=${JSON.stringify(eqHeights)}`,
-    );
-
-    // Advance to 2nd visit of CH 05 and verify coffee/matcha steam keeps animating
-    await page.getByText("CH 04/05").first().click();
-    await page.waitForSelector("text=CH 05/05", { timeout: 5000 });
-    const steamTransforms = [];
-    for (let i = 0; i < 4; i += 1) {
-      const tf = await page
-        .getByTestId("retro-tv-steam-0")
-        .evaluate((el) => window.getComputedStyle(el).transform);
-      steamTransforms.push(tf);
-      await page.waitForTimeout(140);
-    }
-    assert.ok(
-      new Set(steamTransforms).size > 1,
-      `Expected CH 05 steam to keep animating on 2nd lap, got transforms=${JSON.stringify(steamTransforms)}`,
-    );
-
-    // Verify Interactive Astral Star Chart is the sole Skill Map view with zoom, recenter, and chapter jump
     await page.getByTestId("roadmap-astral-chart").waitFor({ timeout: 5000 });
-    await page.waitForSelector("text=ASTRAL STAR CHART", { timeout: 5000 });
+    await page.getByLabel("Switch skill map to Algorithmic Mastery").click();
+    await page.getByLabel("Switch skill map to Python Foundations").click();
     await page.getByLabel("Zoom in star chart").click();
     await page.waitForSelector("text=115%", { timeout: 5000 });
     await page.getByLabel("Center star chart on active mission").click();
@@ -441,7 +415,7 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
 
     // Entering Code Studio from Skill Map works cleanly (focused Studio bar without full AppHeader clutter)
     await page.getByText("SKILL MAP").first().click();
-    await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
+    await page.getByTestId("roadmap-astral-chart").waitFor({ timeout: 5000 });
     await page.getByText("CODE STUDIO").first().click();
     await page.waitForSelector("text=SUBMIT CODE", { timeout: 10000 });
     await page.waitForSelector("text=▶ RUN", { timeout: 5000 });
@@ -618,9 +592,17 @@ test("Mobile viewport (390x844): PWA manifest, compact header, Quick Jump, Pixel
     );
     await assertZeroMobileOverflow(page, "Home Main Menu");
 
-    // Mobile bottom thumb nav -> Dedicated Skill Map fits cleanly at 390px
+    // Mobile bottom thumb nav -> Full-bleed Skill Map fits cleanly at 390px
     await page.getByLabel("Skill Map", { exact: true }).click();
-    await page.waitForSelector("text=Python Foundations", { timeout: 5000 });
+    await page.getByTestId("roadmap-astral-chart").waitFor({ timeout: 5000 });
+    const mobileRoadmapRect = await page
+      .getByTestId("roadmap-astral-chart")
+      .boundingBox();
+    assert.ok(mobileRoadmapRect, "Expected mobile full-bleed roadmap bounding box");
+    assert.ok(
+      mobileRoadmapRect.x <= 1 && mobileRoadmapRect.x + mobileRoadmapRect.width >= 389,
+      `Expected edge-to-edge mobile roadmap width, got x=${mobileRoadmapRect.x}, width=${mobileRoadmapRect.width}`,
+    );
     await assertZeroMobileOverflow(page, "Skill Map");
     await page.getByLabel("Home Menu", { exact: true }).click();
     await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });
