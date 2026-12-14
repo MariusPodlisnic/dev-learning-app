@@ -1,10 +1,11 @@
 import { PracticeChallenge } from "../../types/lesson";
+import { SYSTEM_DESIGN_BEGINNER_PRACTICE_DRILLS } from "./systemDesignBeginnerModules";
 
 /**
- * Progressive Practice Challenges for the Pro `system_design` track (`lesson_order` 1..24).
+ * Progressive Practice Challenges for the Pro `system_design` track (`lesson_order` 1..36).
  * Focuses strictly on Mission Brief, Input/Output examples, Constraints, and Clues.
  */
-export const SYSTEM_DESIGN_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+const LEGACY_SYSTEM_DESIGN_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
   // 01: Token Bucket Rate Limiter (Class)
   1: [
     {
@@ -1609,4 +1610,20 @@ __run_tests__()`,
       ],
     },
   ],
+};
+
+const SHIFTED_LEGACY_SYSTEM_DESIGN_DRILLS: Record<number, PracticeChallenge[]> =
+  {};
+for (const [rawKey, drills] of Object.entries(
+  LEGACY_SYSTEM_DESIGN_PRACTICE_DRILLS,
+)) {
+  SHIFTED_LEGACY_SYSTEM_DESIGN_DRILLS[Number(rawKey) + 8] = drills;
+}
+
+export const SYSTEM_DESIGN_PRACTICE_DRILLS: Record<
+  number,
+  PracticeChallenge[]
+> = {
+  ...SYSTEM_DESIGN_BEGINNER_PRACTICE_DRILLS,
+  ...SHIFTED_LEGACY_SYSTEM_DESIGN_DRILLS,
 };

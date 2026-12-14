@@ -1,6 +1,7 @@
 import type { Lesson } from "../../types/lesson";
+import { BACKEND_API_BEGINNER_LESSONS } from "./backendApiBeginnerModules";
 
-export const BACKEND_API_EXPANSION_LESSONS: Lesson[] = [
+const LEGACY_BACKEND_API_LESSONS: Lesson[] = [
   // =========================================================================
   // CHAPTER I: PORTA — HTTP, ROUTING & MIDDLEWARE (Modules 1-4)
   // =========================================================================
@@ -991,4 +992,14 @@ except Exception as e:
       "For mutating methods, check both tokens are strings with `len >= 16`, then return `hmac.compare_digest(cookie_token, header_token)`.",
     ],
   },
+];
+
+export const BACKEND_API_EXPANSION_LESSONS: Lesson[] = [
+  ...BACKEND_API_BEGINNER_LESSONS,
+  ...LEGACY_BACKEND_API_LESSONS.map((lesson) => ({
+    ...lesson,
+    is_free: false,
+    lesson_order: lesson.lesson_order + 8,
+    tree_row: (lesson.tree_row || lesson.lesson_order) + 8,
+  })),
 ];

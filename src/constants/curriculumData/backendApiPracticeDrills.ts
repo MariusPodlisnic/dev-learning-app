@@ -1,6 +1,7 @@
 import type { PracticeChallenge } from "../../types/lesson";
+import { BACKEND_API_BEGINNER_PRACTICE_DRILLS } from "./backendApiBeginnerModules";
 
-export const BACKEND_API_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+const LEGACY_BACKEND_API_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
   1: [
     {
       id: "exp-api-01-d1",
@@ -829,4 +830,16 @@ except Exception as e:
       xpReward: 40,
     },
   ],
+};
+
+const SHIFTED_LEGACY_BACKEND_API_DRILLS: Record<number, PracticeChallenge[]> = {};
+for (const [rawKey, drills] of Object.entries(
+  LEGACY_BACKEND_API_PRACTICE_DRILLS,
+)) {
+  SHIFTED_LEGACY_BACKEND_API_DRILLS[Number(rawKey) + 8] = drills;
+}
+
+export const BACKEND_API_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+  ...BACKEND_API_BEGINNER_PRACTICE_DRILLS,
+  ...SHIFTED_LEGACY_BACKEND_API_DRILLS,
 };

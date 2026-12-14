@@ -26,9 +26,9 @@ test("parseParameterAssignments splits top-level parameter assignments without b
   );
 });
 
-test("buildConceptTinkerSpec generates live scenarios, branch line traces, and X-Ray tokens for all 150 modules with zero spoilers", () => {
+test("buildConceptTinkerSpec generates live scenarios, branch line traces, and X-Ray tokens for all 200 modules with zero spoilers", () => {
   const allLessons = mergeCurriculumLessons([]);
-  assert.equal(allLessons.length, 150);
+  assert.equal(allLessons.length, 200);
 
   for (const lesson of allLessons) {
     const enrichment = getLessonEnrichment(lesson);

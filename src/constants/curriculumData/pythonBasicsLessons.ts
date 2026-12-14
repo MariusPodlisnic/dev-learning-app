@@ -1,4 +1,6 @@
-export const PYTHON_BASICS_EXPANSION_LESSONS = [
+import { PYTHON_BEGINNER_LESSONS } from "./pythonBeginnerModules";
+
+const LEGACY_PYTHON_BASICS_LESSONS = [
   {
     id: "exp-py-01",
     title: "Variables & Data Types: Player Profile Setup",
@@ -1819,4 +1821,25 @@ except Exception as e:
       "Add `WHERE u.is_pro = 1 ORDER BY p.cents DESC, u.handle ASC` and return `.fetchall()`.",
     ],
   },
+];
+
+const REPLACED_PYTHON_ORDERS = new Set([1, 3, 4, 5]);
+
+function remapLegacyPythonOrder(order: number): number {
+  if (order === 2) return 13;
+  return order + 8;
+}
+
+export const PYTHON_BASICS_EXPANSION_LESSONS = [
+  ...PYTHON_BEGINNER_LESSONS,
+  ...LEGACY_PYTHON_BASICS_LESSONS.filter(
+    (lesson) => !REPLACED_PYTHON_ORDERS.has(lesson.lesson_order),
+  ).map((lesson) => ({
+    ...lesson,
+    lesson_order: remapLegacyPythonOrder(lesson.lesson_order),
+    tree_row:
+      lesson.lesson_order === 2
+        ? 13
+        : (lesson.tree_row || lesson.lesson_order) + 8,
+  })),
 ];

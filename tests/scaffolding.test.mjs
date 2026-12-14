@@ -15,7 +15,7 @@ const {
 
 test("buildGuidedScaffoldPlan produces fill-in-the-blank skeleton without leaking solution", () => {
   const lessons = mergeCurriculumLessons([]);
-  const twoSumLesson = lessons.find((l) => l.track === "algorithms" && l.lesson_order === 1);
+  const twoSumLesson = lessons.find((l) => l.id === "exp-alg-01");
   assert.ok(twoSumLesson);
   const enrichment = getLessonEnrichment(twoSumLesson);
   assert.ok(enrichment?.solutionCode);
@@ -126,8 +126,9 @@ test("buildGuidedScaffoldPlan supports SQL track with -- TODO comments and defau
   assert.ok(step1.remainingBlanks < findUnfilledScaffoldLines(plan.scaffoldCode).length);
 });
 
-test("buildGuidedScaffoldPlan enforces the 1-4 smart blank budget across all 150 modules and derives drill variables", () => {
+test("buildGuidedScaffoldPlan enforces the 1-4 smart blank budget across all 200 modules and derives drill variables", () => {
   const lessons = mergeCurriculumLessons([]);
+  assert.equal(lessons.length, 200);
   for (const lesson of lessons) {
     const enrichment = getLessonEnrichment(lesson);
     const plan = buildGuidedScaffoldPlan(lesson, enrichment);
@@ -143,14 +144,20 @@ test("buildGuidedScaffoldPlan enforces the 1-4 smart blank budget across all 150
   const api2Plan = buildGuidedScaffoldPlan(api2, getLessonEnrichment(api2));
   assert.ok(api2Plan.blankCount >= 2 && api2Plan.blankCount <= 4);
 
-  // Practice drill constraints with `var = ...` derive clean variable blanks
+  // Beginner script-mode Python Lesson 1 produces a clean print(___) scaffold without `def`
   const py1 = lessons.find((l) => l.id === "exp-py-01");
-  assert.ok(py1?.practiceChallenges?.[0]);
+  assert.ok(py1);
+  const py1Plan = buildGuidedScaffoldPlan(py1, getLessonEnrichment(py1));
+  assert.ok(py1Plan.scaffoldCode.includes("print(___)"));
+  assert.equal(py1Plan.scaffoldCode.includes("def "), false);
+
+  // Function-mode practice drill constraints with `var = ...` derive clean variable blanks
+  const pyFn = lessons.find((l) => l.id === "exp-py-04");
+  assert.ok(pyFn?.practiceChallenges?.[0]);
   const drillPlan = buildGuidedScaffoldPlan(
-    py1,
-    getLessonEnrichment(py1),
-    py1.practiceChallenges[0],
+    pyFn,
+    getLessonEnrichment(pyFn),
+    pyFn.practiceChallenges[0],
   );
-  assert.ok(drillPlan.scaffoldCode.includes("remaining = ___"));
   assert.ok(drillPlan.scaffoldCode.includes("return ___"));
 });

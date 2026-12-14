@@ -1,6 +1,7 @@
+import { BEGINNER_RECAP_LESSONS } from "./beginnerRecapModules";
 import { buildSqlHarness } from "./sqlLessons";
 
-export const CHAPTER_RECAP_LESSONS = [
+const LEGACY_CHAPTER_RECAP_LESSONS = [
   // =========================================================================
   // TRACK 1: PYTHON BASICS — 6 CUMULATIVE CHAPTER RECAP CAPSTONES (FREE)
   // =========================================================================
@@ -2034,4 +2035,41 @@ except Exception as e:
       "Then parse `webhook_url` with `urlparse` + `ipaddress.ip_address` (`400`), and finally escape `bio_text` with `html.escape(..., quote=True)`.",
     ],
   },
+];
+
+const ROMAN_BY_CHAPTER: Record<number, string> = {
+  1: "I",
+  2: "II",
+  3: "III",
+  4: "IV",
+  5: "V",
+  6: "VI",
+  7: "VII",
+  8: "VIII",
+  9: "IX",
+  10: "X",
+};
+
+function updateChapterRomanLabel(text: string, nextChapter: number): string {
+  const roman = ROMAN_BY_CHAPTER[nextChapter] || String(nextChapter);
+  return text
+    .replace(/^Chapter\s+[IVX]+\b/, `Chapter ${roman}`)
+    .replace(/^🏆 CHAPTER\s+[IVX]+\s+RECAP$/, `🏆 CHAPTER ${roman} RECAP`);
+}
+
+export const CHAPTER_RECAP_LESSONS = [
+  ...BEGINNER_RECAP_LESSONS,
+  ...LEGACY_CHAPTER_RECAP_LESSONS.filter((r) => r.id !== "py-recap-ch1").map(
+    (r) => {
+      const nextChapter = (r.recap_chapter || 1) + 2;
+      return {
+        ...r,
+        recap_chapter: nextChapter,
+        lesson_order: r.lesson_order + 2,
+        tree_row: r.tree_row + 2,
+        title: updateChapterRomanLabel(r.title, nextChapter),
+        category: updateChapterRomanLabel(r.category, nextChapter),
+      };
+    },
+  ),
 ];

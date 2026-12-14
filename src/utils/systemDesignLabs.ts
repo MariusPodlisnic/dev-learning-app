@@ -69,23 +69,30 @@ function inferArchetype(lesson: {
     hay.includes("token bucket") ||
     hay.includes("sliding window") ||
     hay.includes("rate limit") ||
+    hay.includes("traffic limit") ||
+    hay.includes("single-server") ||
+    hay.includes("bottleneck") ||
     hay.includes("webhook") ||
     hay.includes("hmac") ||
-    order === 25
+    order === 8 ||
+    order === 9 ||
+    order === 33
   ) {
     return "rate_limiter";
   }
   if (
     hay.includes("cache") ||
+    hay.includes("caching") ||
     hay.includes("lru") ||
     hay.includes("ttl") ||
     hay.includes("pagination") ||
     hay.includes("idempotency") ||
-    order === 2 ||
-    order === 18 ||
-    order === 19 ||
-    order === 24 ||
-    order === 26
+    order === 5 ||
+    order === 10 ||
+    order === 26 ||
+    order === 27 ||
+    order === 32 ||
+    order === 34
   ) {
     return "cache_layer";
   }
@@ -94,14 +101,21 @@ function inferArchetype(lesson: {
     hay.includes("hash") ||
     hay.includes("ring") ||
     hay.includes("cdn") ||
+    hay.includes("dns") ||
+    hay.includes("open a url") ||
+    hay.includes("load balancer") ||
+    hay.includes("scaling") ||
     hay.includes("round-robin") ||
     hay.includes("base62") ||
     hay.includes("shortener") ||
-    order === 4 ||
-    order === 5 ||
+    order === 1 ||
+    order === 3 ||
+    order === 6 ||
     order === 12 ||
-    order === 23 ||
-    order === 27
+    order === 13 ||
+    order === 20 ||
+    order === 31 ||
+    order === 35
   ) {
     return "sharding_ring";
   }
@@ -114,11 +128,11 @@ function inferArchetype(lesson: {
     hay.includes("jitter") ||
     hay.includes("saga") ||
     hay.includes("rollback") ||
-    order === 6 ||
-    order === 9 ||
-    order === 11 ||
     order === 14 ||
-    order === 28
+    order === 17 ||
+    order === 19 ||
+    order === 22 ||
+    order === 36
   ) {
     return "resilience_circuit";
   }
@@ -128,10 +142,11 @@ function inferArchetype(lesson: {
     hay.includes("batch") ||
     hay.includes("autoscale") ||
     hay.includes("pub/sub") ||
-    order === 8 ||
-    order === 10 ||
+    order === 7 ||
     order === 16 ||
-    order === 17
+    order === 18 ||
+    order === 24 ||
+    order === 25
   ) {
     return "queue_pipeline";
   }
@@ -141,9 +156,9 @@ function inferArchetype(lesson: {
     hay.includes("consensus") ||
     hay.includes("flag") ||
     hay.includes("scoped api key") ||
-    order === 7 ||
     order === 15 ||
-    order === 18
+    order === 23 ||
+    order === 26
   ) {
     return "quorum_rollout";
   }

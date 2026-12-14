@@ -1,10 +1,11 @@
 import { PracticeChallenge } from "../../types/lesson";
+import { ALGORITHMS_BEGINNER_PRACTICE_DRILLS } from "./algorithmsBeginnerModules";
 
 /**
- * Progressive Practice Challenges for the Pro `algorithms` track (`lesson_order` 1..24).
+ * Progressive Practice Challenges for the Pro `algorithms` track (`lesson_order` 1..36).
  * Focuses strictly on Mission Brief, Input/Output examples, Constraints, and Clues.
  */
-export const ALGORITHMS_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+const LEGACY_ALGORITHMS_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
   // 01: Hash Map / Two Sum
   1: [
     {
@@ -1484,4 +1485,16 @@ __run_tests__()`,
       hints: ["For each `n` in `nums`: `prev2, prev1 = prev1, max(prev1, prev2 + n)`."],
     },
   ],
+};
+
+const SHIFTED_LEGACY_ALGORITHMS_DRILLS: Record<number, PracticeChallenge[]> = {};
+for (const [rawKey, drills] of Object.entries(
+  LEGACY_ALGORITHMS_PRACTICE_DRILLS,
+)) {
+  SHIFTED_LEGACY_ALGORITHMS_DRILLS[Number(rawKey) + 8] = drills;
+}
+
+export const ALGORITHMS_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+  ...ALGORITHMS_BEGINNER_PRACTICE_DRILLS,
+  ...SHIFTED_LEGACY_ALGORITHMS_DRILLS,
 };

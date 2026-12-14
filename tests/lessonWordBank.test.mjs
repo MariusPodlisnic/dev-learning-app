@@ -40,9 +40,9 @@ test("buildLessonWordBank extracts SQL tables, columns, and prompt SQL clauses f
   assert.ok(kinds.has("idiom"), "Expected SQL clause chip");
 });
 
-test("buildLessonWordBank generates non-empty chips cleanly for all 150 curriculum modules", () => {
+test("buildLessonWordBank generates non-empty chips cleanly for all 200 curriculum modules", () => {
   const lessons = mergeCurriculumLessons([]);
-  assert.equal(lessons.length, 150);
+  assert.equal(lessons.length, 200);
   for (const lesson of lessons) {
     const chips = buildLessonWordBank(lesson, lesson.track === "sql_databases");
     assert.ok(

@@ -1,6 +1,7 @@
+import { PYTHON_BEGINNER_ENRICHMENTS } from "./pythonBeginnerModules";
 import { EnrichedLessonData } from "./types";
 
-export const PYTHON_BASICS_ENRICHMENTS: EnrichedLessonData[] = [
+const LEGACY_PYTHON_BASICS_ENRICHMENTS: EnrichedLessonData[] = [
   {
     matchTrack: "python_basics",
     matchOrder: 1,
@@ -1473,4 +1474,23 @@ print(list_pro_purchases(_db))`,
         "`INNER JOIN` emits rows only when the join predicate (`p.user_id = u.id`) matches in both tables.",
     },
   },
+];
+
+const REPLACED_PYTHON_ENRICH_ORDERS = new Set([1, 3, 4, 5]);
+
+export const PYTHON_BASICS_ENRICHMENTS: EnrichedLessonData[] = [
+  ...PYTHON_BEGINNER_ENRICHMENTS,
+  ...LEGACY_PYTHON_BASICS_ENRICHMENTS.filter(
+    (item) =>
+      item.matchOrder === undefined ||
+      !REPLACED_PYTHON_ENRICH_ORDERS.has(item.matchOrder),
+  ).map((item) => ({
+    ...item,
+    matchOrder:
+      item.matchOrder === undefined
+        ? undefined
+        : item.matchOrder === 2
+          ? 13
+          : item.matchOrder + 8,
+  })),
 ];

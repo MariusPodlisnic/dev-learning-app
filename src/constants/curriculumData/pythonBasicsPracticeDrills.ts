@@ -1,14 +1,14 @@
 import { PracticeChallenge } from "../../types/lesson";
+import { PYTHON_BEGINNER_PRACTICE_DRILLS } from "./pythonBeginnerModules";
 
 /**
- * Maps each `python_basics` lesson_order (1..24) to its additional progressive
- * Practice Challenges (1 extra for 2-stage Easy concepts, 2 extra for 3-stage
- * Medium concepts, 3 extra for 4-stage Harder/Project concepts = 72 total challenges!).
+ * Maps each `python_basics` lesson_order (1..40) to its additional progressive
+ * Practice Challenges.
  *
  * Per curriculum design: Practice Challenges omit deep conceptual lectures and focus
  * strictly on a crisp Mission Brief, Input/Output examples, and Clues if needed.
  */
-export const PYTHON_BASICS_PRACTICE_DRILLS: Record<
+const LEGACY_PYTHON_BASICS_PRACTICE_DRILLS: Record<
   number,
   PracticeChallenge[]
 > = {
@@ -2268,4 +2268,24 @@ __run_tests__()`,
       ],
     },
   ],
+};
+
+const REPLACED_PYTHON_DRILL_ORDERS = new Set([1, 3, 4, 5]);
+
+const SHIFTED_LEGACY_PYTHON_DRILLS: Record<number, PracticeChallenge[]> = {};
+for (const [rawKey, drills] of Object.entries(
+  LEGACY_PYTHON_BASICS_PRACTICE_DRILLS,
+)) {
+  const order = Number(rawKey);
+  if (REPLACED_PYTHON_DRILL_ORDERS.has(order)) continue;
+  const nextOrder = order === 2 ? 13 : order + 8;
+  SHIFTED_LEGACY_PYTHON_DRILLS[nextOrder] = drills;
+}
+
+export const PYTHON_BASICS_PRACTICE_DRILLS: Record<
+  number,
+  PracticeChallenge[]
+> = {
+  ...PYTHON_BEGINNER_PRACTICE_DRILLS,
+  ...SHIFTED_LEGACY_PYTHON_DRILLS,
 };

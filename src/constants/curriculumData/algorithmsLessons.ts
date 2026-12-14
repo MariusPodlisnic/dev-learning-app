@@ -1,4 +1,6 @@
-export const ALGORITHMS_EXPANSION_LESSONS = [
+import { ALGORITHMS_BEGINNER_LESSONS } from "./algorithmsBeginnerModules";
+
+const LEGACY_ALGORITHMS_LESSONS = [
   {
     id: "exp-alg-01",
     title: "Two Sum",
@@ -1556,4 +1558,14 @@ except Exception as e:
       "Loop `for a in range(1, amount + 1): for c in coins: if c <= a: dp[a] = min(dp[a], dp[a - c] + 1)`.",
     ],
   },
+];
+
+export const ALGORITHMS_EXPANSION_LESSONS = [
+  ...ALGORITHMS_BEGINNER_LESSONS,
+  ...LEGACY_ALGORITHMS_LESSONS.map((lesson) => ({
+    ...lesson,
+    is_free: false,
+    lesson_order: lesson.lesson_order + 8,
+    tree_row: (lesson.tree_row || lesson.lesson_order) + 8,
+  })),
 ];

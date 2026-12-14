@@ -75,9 +75,9 @@ test("parseInlineSegments renders inline code, nested bold+code, and ignores mat
   ]);
 });
 
-test("all 150 core lessons parse cleanly without giant unstructured prose walls", () => {
+test("all 200 core lessons parse cleanly without giant unstructured prose walls", () => {
   const lessons = mergeCurriculumLessons([]);
-  assert.equal(lessons.length, 150);
+  assert.equal(lessons.length, 200);
 
   for (const lesson of lessons) {
     const enrich = LESSON_ENRICHMENTS.find(

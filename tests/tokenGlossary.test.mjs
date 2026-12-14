@@ -63,9 +63,9 @@ ORDER BY total DESC;`,
   assert.ok(sqlTokens.length <= 6);
 });
 
-test("every idiom chip produced by buildLessonWordBank across all 150 modules has a plain-English glossary card", () => {
+test("every idiom chip produced by buildLessonWordBank across all 200 modules has a plain-English glossary card", () => {
   const lessons = mergeCurriculumLessons([]);
-  assert.equal(lessons.length, 150);
+  assert.equal(lessons.length, 200);
 
   const missing = [];
   for (const lesson of lessons) {

@@ -23,11 +23,11 @@ const { isLessonLockedForUser, isProTrackPreviewLesson } = loadTsModule(
 const { buildAstralStarGraph } = loadTsModule("src/utils/astralChartGeometry.ts");
 const { buildConceptTinkerSpec } = loadTsModule("src/utils/conceptTinkerXray.ts");
 
-test("Track 04 sql_databases defines 16 core modules, 32 practice drills, 4 chapter boss recaps, and Free Pro Preview gating", () => {
+test("Track 04 sql_databases defines 24 core modules, 40 practice drills, 6 chapter boss recaps, and Free Pro Preview gating", () => {
   assert.ok(TrackThemes.sql_databases);
   assert.equal(TrackThemes.sql_databases.tag, "04");
   assert.equal(TrackThemes.sql_databases.isPro, true);
-  assert.equal(TRACK_CHAPTERS.sql_databases.length, 4);
+  assert.equal(TRACK_CHAPTERS.sql_databases.length, 6);
 
   const allLessons = mergeCurriculumLessons([]);
   const sqlLessons = allLessons.filter((l) => l.track === "sql_databases");
@@ -38,9 +38,9 @@ test("Track 04 sql_databases defines 16 core modules, 32 practice drills, 4 chap
     0,
   );
 
-  assert.equal(coreLessons.length, 16);
-  assert.equal(recapLessons.length, 4);
-  assert.equal(totalDrills, 32);
+  assert.equal(coreLessons.length, 24);
+  assert.equal(recapLessons.length, 6);
+  assert.equal(totalDrills, 40);
 
   // Module 01 is Free Pro Preview; Modules 02..16 and recaps require Pro
   const mod1 = coreLessons.find((l) => l.lesson_order === 1);
@@ -64,8 +64,8 @@ test("Track 04 sql_databases defines 16 core modules, 32 practice drills, 4 chap
     TRACK_CHAPTERS.sql_databases,
     "sql_databases",
   );
-  assert.equal(graph.nodes.length, 20);
-  assert.equal(graph.clusters.length, 4);
+  assert.equal(graph.nodes.length, 30);
+  assert.equal(graph.clusters.length, 6);
 
   // Track Diploma builds with DLA-SQL credential prefix
   const cert = buildTrackCertificate({
@@ -95,9 +95,9 @@ test("buildSqlPlaygroundScript and buildSqlVerificationScript execute pure SQL v
     encoding: "utf8",
   });
   assert.equal(runPlay.status, 0, runPlay.stderr);
-  assert.ok(runPlay.stdout.includes("| title"));
-  assert.ok(runPlay.stdout.includes("Boss Raid"));
-  assert.ok(runPlay.stdout.includes("(3 rows returned)"));
+  assert.ok(runPlay.stdout.includes("| name"));
+  assert.ok(runPlay.stdout.includes("Mochi"));
+  assert.ok(runPlay.stdout.includes("(2 rows returned)"));
 
   const verifyPy = buildSqlVerificationScript(
     enrich.solutionCode,
@@ -145,13 +145,11 @@ test("translateSqlError coaches common SQLite mistakes and SQL X-Ray identifies 
     ),
   );
 
-  // Verify SQL X-Ray tokens illuminate on Chapter IV window lesson
+  // Verify SQL X-Ray tokens illuminate on Chapter VI window lesson
   const allLessons = mergeCurriculumLessons([]);
-  const mod14 = allLessons.find(
-    (l) => l.track === "sql_databases" && l.lesson_order === 14,
-  );
-  assert.ok(mod14);
-  const spec = buildConceptTinkerSpec(mod14, getLessonEnrichment(mod14));
+  const modWindow = allLessons.find((l) => l.id === "exp-sql-14");
+  assert.ok(modWindow);
+  const spec = buildConceptTinkerSpec(modWindow, getLessonEnrichment(modWindow));
   const ids = new Set(spec.xrayTokens.map((t) => t.id));
   assert.ok(ids.has("sql_cte_with"));
   assert.ok(ids.has("sql_window_over"));

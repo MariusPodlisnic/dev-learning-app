@@ -15,12 +15,12 @@ const { isLessonLockedForUser, isProTrackPreviewLesson } = loadTsModule(
 const { buildAstralStarGraph } = loadTsModule("src/utils/astralChartGeometry.ts");
 const { getFlashcardCatalog } = loadTsModule("src/utils/flashcardDeck.ts");
 
-test("Track 05 backend_apis defines 16 core modules, 32 practice drills, 4 chapter boss recaps, and Free Pro Preview gating", () => {
+test("Track 05 backend_apis defines 24 core modules, 40 practice drills, 6 chapter boss recaps, and Free Pro Preview gating", () => {
   assert.ok(TrackThemes.backend_apis);
   assert.equal(TrackThemes.backend_apis.tag, "05");
   assert.equal(TrackThemes.backend_apis.icon, "API");
   assert.equal(TrackThemes.backend_apis.isPro, true);
-  assert.equal(TRACK_CHAPTERS.backend_apis.length, 4);
+  assert.equal(TRACK_CHAPTERS.backend_apis.length, 6);
 
   const allLessons = mergeCurriculumLessons([]);
   const apiLessons = allLessons.filter((l) => l.track === "backend_apis");
@@ -31,9 +31,9 @@ test("Track 05 backend_apis defines 16 core modules, 32 practice drills, 4 chapt
     0,
   );
 
-  assert.equal(coreLessons.length, 16);
-  assert.equal(recapLessons.length, 4);
-  assert.equal(totalDrills, 32);
+  assert.equal(coreLessons.length, 24);
+  assert.equal(recapLessons.length, 6);
+  assert.equal(totalDrills, 40);
 
   // Module 01 is Free Pro Preview; Modules 02..16 and recaps require Pro
   const mod1 = coreLessons.find((l) => l.lesson_order === 1);
@@ -55,14 +55,14 @@ test("Track 05 backend_apis defines 16 core modules, 32 practice drills, 4 chapt
     assert.ok(enrich.solutionCode, `Missing solutionCode on ${lesson.id}`);
   }
 
-  // Astral Star Chart graph renders all 20 nodes across 4 chapter clusters
+  // Astral Star Chart graph renders all 30 nodes across 6 chapter clusters
   const graph = buildAstralStarGraph(
     apiLessons,
     TRACK_CHAPTERS.backend_apis,
     "backend_apis",
   );
-  assert.equal(graph.nodes.length, 20);
-  assert.equal(graph.clusters.length, 4);
+  assert.equal(graph.nodes.length, 30);
+  assert.equal(graph.clusters.length, 6);
 
   // Track Diploma builds with DLA-API credential prefix
   const cert = buildTrackCertificate({

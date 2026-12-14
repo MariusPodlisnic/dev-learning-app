@@ -1,87 +1,10 @@
 import type { Lesson } from "../../types/lesson";
+import { buildSqlHarness } from "../../utils/sqlRunner";
+import { SQL_BEGINNER_LESSONS } from "./sqlBeginnerModules";
 
-/**
- * Helper that builds a deterministic, self-contained Python/sqlite3 test harness
- * reading `__devy_sql__` (injected by `sqlRunner.ts` / `contentAuditCore.mjs`).
- * Supports single queries as well as multi-statement scripts (e.g. CREATE INDEX + SELECT).
- */
-export function buildSqlHarness(
-  cases: {
-    label: string;
-    seedSql: string;
-    expected: unknown;
-    mode?: "rows" | "explain_uses_index";
-    explainQuery?: string;
-  }[],
-): string {
-  const casesJson = JSON.stringify(cases);
-  return `import json, sqlite3
-__cases__ = json.loads(${JSON.stringify(casesJson)})
-def __split_sql__(txt):
-    stmts, buf = [], []
-    in_s = in_d = in_c = False
-    i, n = 0, len(txt)
-    while i < n:
-        ch = txt[i]
-        nxt = txt[i + 1] if i + 1 < n else ""
-        if in_c:
-            if ch == "\\n":
-                in_c = False
-                buf.append(ch)
-            i += 1
-            continue
-        if not in_s and not in_d and ch == "-" and nxt == "-":
-            in_c = True
-            i += 2
-            continue
-        if ch == "'" and not in_d:
-            in_s = not in_s
-            buf.append(ch)
-        elif ch == '"' and not in_s:
-            in_d = not in_d
-            buf.append(ch)
-        elif ch == ";" and not in_s and not in_d:
-            st = "".join(buf).strip()
-            if st:
-                stmts.append(st)
-            buf = []
-        else:
-            buf.append(ch)
-        i += 1
-    tail = "".join(buf).strip()
-    if tail:
-        stmts.append(tail)
-    return stmts
+export { buildSqlHarness };
 
-results = []
-try:
-    stmts = __split_sql__(__devy_sql__)
-    for idx, c in enumerate(__cases__, 1):
-        con = sqlite3.connect(":memory:")
-        con.executescript(c["seedSql"])
-        if not stmts:
-            results.append({"id": idx, "input": c["label"], "expected": str(c["expected"]), "actual": "(no SQL query)", "passed": False})
-            continue
-        try:
-            last_cur = None
-            for st in stmts:
-                last_cur = con.execute(st)
-            if c.get("mode") == "explain_uses_index":
-                plan_rows = con.execute("EXPLAIN QUERY PLAN " + c["explainQuery"]).fetchall()
-                plan_text = " | ".join(str(r[-1]) for r in plan_rows)
-                has_idx = ("USING INDEX" in plan_text.upper() or "USING COVERING INDEX" in plan_text.upper())
-                results.append({"id": idx, "input": c["label"], "expected": str(c["expected"]), "actual": plan_text, "passed": has_idx})
-            else:
-                rows = [list(r) for r in last_cur.fetchall()] if (last_cur and last_cur.description) else []
-                results.append({"id": idx, "input": c["label"], "expected": str(c["expected"]), "actual": str(rows), "passed": rows == c["expected"]})
-        except Exception as err:
-            results.append({"id": idx, "input": c["label"], "expected": str(c["expected"]), "actual": f"SQLiteError: {err}", "passed": False})
-    print(json.dumps({"is_test_suite": True, "all_passed": all(r["passed"] for r in results), "results": results}))
-except Exception as e:
-    print(json.dumps({"is_test_suite": True, "error": str(e)}))`;
-}
-
-export const SQL_EXPANSION_LESSONS: Lesson[] = [
+const LEGACY_SQL_LESSONS: Lesson[] = [
   // =========================================================================
   // CHAPTER I: QUERY — FOUNDATIONS (Modules 1-4)
   // =========================================================================
@@ -1581,4 +1504,14 @@ INSERT INTO events VALUES (1, 42, 'purchase', '2026-05-01'), (2, 42, 'click', '2
       "Use `CREATE INDEX idx_events_user_type_created ON events (user_id, event_type, created_at);`.",
     ],
   },
+];
+
+export const SQL_EXPANSION_LESSONS: Lesson[] = [
+  ...SQL_BEGINNER_LESSONS,
+  ...LEGACY_SQL_LESSONS.map((lesson) => ({
+    ...lesson,
+    is_free: false,
+    lesson_order: lesson.lesson_order + 8,
+    tree_row: (lesson.tree_row || lesson.lesson_order) + 8,
+  })),
 ];

@@ -181,7 +181,7 @@ test("mergeCurriculumLessons deduplicates, patches, upgrades, attaches drills, a
   assert.ok(alg2);
   assert.equal(
     alg2.initial_code,
-    "class Solution:\n    def isPalindrome(self, s: str) -> bool:\n        pass",
+    "def find_highest(scores):\n    pass",
   );
 
   const custom99 = merged.find((l) => l.id === "db-custom-99");
@@ -191,7 +191,10 @@ test("mergeCurriculumLessons deduplicates, patches, upgrades, attaches drills, a
   const py1 = merged.find((l) => l.id === "db-py-1");
   assert.ok(py1);
   assert.equal(py1.slug, "python_basics:1");
-  assert.equal(py1.initial_code, "def create_hero_profile(name, bonus_hp):\n    pass");
+  assert.equal(
+    py1.initial_code,
+    "# Print two lines: Hello, Devy! and Ready to code!",
+  );
   assert.ok(py1.practiceChallenges?.length > 0);
 
   const pyRecap1 = merged.find((l) => l.id === "py-recap-ch1");
@@ -212,10 +215,15 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
   const seenIds = new Set();
   const pythonPayloads = [];
 
-  const wrapCode = (code, hiddenTests, isSql) =>
-    isSql
-      ? `__devy_sql__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`
-      : `${code}\n${hiddenTests}`;
+  const wrapCode = (code, hiddenTests, isSql) => {
+    if (isSql) {
+      return `__devy_sql__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`;
+    }
+    if (typeof hiddenTests === "string" && hiddenTests.includes("__devy_code__")) {
+      return `__devy_code__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`;
+    }
+    return `${code}\n${hiddenTests}`;
+  };
 
   for (const lesson of merged) {
     assert.ok(lesson.id, "Lesson must have id");
@@ -223,6 +231,10 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
     seenIds.add(lesson.id);
 
     const isSql = lesson.track === "sql_databases";
+    const isScript =
+      !isSql &&
+      typeof lesson.hidden_tests === "string" &&
+      lesson.hidden_tests.includes("__devy_code__");
     assert.ok(lesson.title?.trim(), `${lesson.id} missing title`);
     assert.ok(lesson.assignment?.trim(), `${lesson.id} missing assignment`);
     assert.ok(lesson.hidden_tests?.trim(), `${lesson.id} missing hidden_tests`);
@@ -233,7 +245,9 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
       assert.ok(
         isSql
           ? t === "" || t.startsWith("--")
-          : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
+          : isScript
+            ? t === "" || t.startsWith("#")
+            : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
         `${lesson.id} initial_code has extra line: ${line}`,
       );
     }
@@ -258,12 +272,18 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
         assert.ok(String(ex.output ?? "").trim(), `${drill.id} example missing output`);
       }
 
+      const isDrillScript =
+        !isSql &&
+        typeof drill.hidden_tests === "string" &&
+        drill.hidden_tests.includes("__devy_code__");
       for (const line of drill.initial_code.split("\n")) {
         const t = line.trim();
         assert.ok(
           isSql
             ? t === "" || t.startsWith("--")
-            : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
+            : isDrillScript
+              ? t === "" || t.startsWith("#")
+              : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
           `${drill.id} initial_code has extra line: ${line}`,
         );
       }
@@ -287,6 +307,10 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
       if (seenIds.has(drill.id)) continue;
       seenIds.add(drill.id);
       const isSql = drill.id.startsWith("exp-sql-");
+      const isDrillScript =
+        !isSql &&
+        typeof drill.hidden_tests === "string" &&
+        drill.hidden_tests.includes("__devy_code__");
       assert.ok(drill.hidden_tests?.trim(), `${drill.id} missing hidden_tests`);
       assert.ok(drill.initial_code?.trim(), `${drill.id} missing initial_code`);
       assert.ok(
@@ -302,7 +326,9 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
         assert.ok(
           isSql
             ? t === "" || t.startsWith("--")
-            : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
+            : isDrillScript
+              ? t === "" || t.startsWith("#")
+              : t === "" || t.startsWith("def ") || t.startsWith("class ") || t === "pass",
           `${drill.id} initial_code has extra line: ${line}`,
         );
       }
@@ -315,8 +341,8 @@ test("all local lessons, drills, and recaps have unique IDs, minimal starter stu
 
   assert.equal(
     pythonPayloads.length,
-    379,
-    `Expected all 379 local stages (150 lessons/recaps + 229 drills), got ${pythonPayloads.length}`,
+    465,
+    `Expected all 465 local stages (200 lessons/recaps + 265 drills), got ${pythonPayloads.length}`,
   );
 
   const outcomes = runPythonBatchedChecks(pythonPayloads);
@@ -350,11 +376,17 @@ test("enrichment solutionCode passes its matching lesson hidden_tests", () => {
     );
     if (!lesson) continue;
     const isSql = lesson.track === "sql_databases";
+    const isScript =
+      !isSql &&
+      typeof lesson.hidden_tests === "string" &&
+      lesson.hidden_tests.includes("__devy_code__");
     payloads.push({
       id: `${lesson.id}:solution`,
       code: isSql
         ? `__devy_sql__ = ${JSON.stringify(String(enrich.solutionCode || ""))}\n${lesson.hidden_tests}`
-        : `${enrich.solutionCode}\n${lesson.hidden_tests}`,
+        : isScript
+          ? `__devy_code__ = ${JSON.stringify(String(enrich.solutionCode || ""))}\n${lesson.hidden_tests}`
+          : `${enrich.solutionCode}\n${lesson.hidden_tests}`,
     });
   }
 
@@ -379,13 +411,13 @@ test("every chapter ramps monotonically in difficulty and has zero Learn/CheatSh
   const merged = mergeCurriculumLessons([]);
   const diffRank = { Easy: 1, Medium: 2, Hard: 3 };
 
-  // Beginner Python Ch. I teaches Variables -> Functions -> Conditionals -> Lists & Loops
+  // Beginner Python Ch. I teaches print() -> Strings & Numbers -> Variables -> Math & Concatenation
   const pyCore = merged.filter(
     (l) => l.track === "python_basics" && !l.is_recap && l.lesson_order <= 4,
   );
   assert.deepEqual(
     pyCore.map((l) => l.id),
-    ["exp-py-01", "exp-py-04", "exp-py-03", "exp-py-02"],
+    ["exp-py-01", "exp-py-33", "exp-py-34", "exp-py-35"],
   );
 
   // Within every chapter across all 3 tracks, non-recap lessons never drop in difficulty

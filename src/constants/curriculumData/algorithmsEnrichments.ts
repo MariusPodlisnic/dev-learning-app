@@ -1,6 +1,7 @@
+import { ALGORITHMS_BEGINNER_ENRICHMENTS } from "./algorithmsBeginnerModules";
 import { EnrichedLessonData } from "./types";
 
-export const ALGORITHMS_ENRICHMENTS: EnrichedLessonData[] = [
+const LEGACY_ALGORITHMS_ENRICHMENTS: EnrichedLessonData[] = [
   {
     matchTrack: "algorithms",
     matchOrder: 1,
@@ -1695,4 +1696,13 @@ for a in range(1, amount + 1):
         "Greedy commits to the biggest coin early and overlooks combinations of medium coins that minimize total count.",
     },
   },
+];
+
+export const ALGORITHMS_ENRICHMENTS: EnrichedLessonData[] = [
+  ...ALGORITHMS_BEGINNER_ENRICHMENTS,
+  ...LEGACY_ALGORITHMS_ENRICHMENTS.map((item) => ({
+    ...item,
+    matchOrder:
+      item.matchOrder === undefined ? undefined : item.matchOrder + 8,
+  })),
 ];

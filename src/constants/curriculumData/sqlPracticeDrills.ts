@@ -1,7 +1,8 @@
 import type { PracticeChallenge } from "../../types/lesson";
+import { SQL_BEGINNER_PRACTICE_DRILLS } from "./sqlBeginnerModules";
 import { buildSqlHarness } from "./sqlLessons";
 
-export const SQL_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+const LEGACY_SQL_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
   1: [
     {
       id: "exp-sql-01-d1",
@@ -948,4 +949,14 @@ INSERT INTO jobs VALUES (1, 'queued', '2026-05-01', '{}'), (2, 'done', '2026-05-
       xpReward: 45,
     },
   ],
+};
+
+const SHIFTED_LEGACY_SQL_DRILLS: Record<number, PracticeChallenge[]> = {};
+for (const [rawKey, drills] of Object.entries(LEGACY_SQL_PRACTICE_DRILLS)) {
+  SHIFTED_LEGACY_SQL_DRILLS[Number(rawKey) + 8] = drills;
+}
+
+export const SQL_PRACTICE_DRILLS: Record<number, PracticeChallenge[]> = {
+  ...SQL_BEGINNER_PRACTICE_DRILLS,
+  ...SHIFTED_LEGACY_SQL_DRILLS,
 };

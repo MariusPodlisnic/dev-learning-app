@@ -1,6 +1,7 @@
+import { SQL_BEGINNER_ENRICHMENTS } from "./sqlBeginnerModules";
 import type { EnrichedLessonData } from "./types";
 
-export const SQL_ENRICHMENTS: EnrichedLessonData[] = [
+const LEGACY_SQL_ENRICHMENTS: EnrichedLessonData[] = [
   {
     matchTrack: "sql_databases",
     matchOrder: 1,
@@ -793,4 +794,17 @@ FROM ranked
 WHERE rn = 1
 ORDER BY region ASC;`,
   },
+];
+
+export const SQL_ENRICHMENTS: EnrichedLessonData[] = [
+  ...SQL_BEGINNER_ENRICHMENTS,
+  ...LEGACY_SQL_ENRICHMENTS.map((item) => ({
+    ...item,
+    matchOrder:
+      item.matchOrder === undefined
+        ? undefined
+        : item.matchOrder >= 100
+          ? item.matchOrder + 2
+          : item.matchOrder + 8,
+  })),
 ];

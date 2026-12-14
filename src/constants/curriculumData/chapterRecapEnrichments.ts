@@ -1,6 +1,7 @@
+import { BEGINNER_RECAP_ENRICHMENTS } from "./beginnerRecapModules";
 import { EnrichedLessonData } from "./types";
 
-export const CHAPTER_RECAP_ENRICHMENTS: EnrichedLessonData[] = [
+const LEGACY_CHAPTER_RECAP_ENRICHMENTS: EnrichedLessonData[] = [
   // =========================================================================
   // PYTHON BASICS RECAPS (101 - 106)
   // =========================================================================
@@ -1224,4 +1225,15 @@ print(transfer_wallet_funds(_db, "aria", "nova", 150))`,
         "Reading the post-update balance reflects the true database state even in edge cases like self-transfers.",
     },
   },
+];
+
+export const CHAPTER_RECAP_ENRICHMENTS: EnrichedLessonData[] = [
+  ...BEGINNER_RECAP_ENRICHMENTS,
+  ...LEGACY_CHAPTER_RECAP_ENRICHMENTS.filter(
+    (item) => !(item.matchTrack === "python_basics" && item.matchOrder === 101),
+  ).map((item) => ({
+    ...item,
+    matchOrder:
+      item.matchOrder === undefined ? undefined : item.matchOrder + 2,
+  })),
 ];

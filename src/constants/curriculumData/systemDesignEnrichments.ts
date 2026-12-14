@@ -1,6 +1,7 @@
+import { SYSTEM_DESIGN_BEGINNER_ENRICHMENTS } from "./systemDesignBeginnerModules";
 import { EnrichedLessonData } from "./types";
 
-export const SYSTEM_DESIGN_ENRICHMENTS: EnrichedLessonData[] = [
+const LEGACY_SYSTEM_DESIGN_ENRICHMENTS: EnrichedLessonData[] = [
   {
     matchTrack: "system_design",
     matchOrder: 1,
@@ -1582,4 +1583,13 @@ print(run_checkout_saga([("inventory", True), ("payment", True), ("shipping", Fa
         "Only committed steps (`inventory`, `payment`) are compensated, in reverse LIFO order (`payment` then `inventory`).",
     },
   },
+];
+
+export const SYSTEM_DESIGN_ENRICHMENTS: EnrichedLessonData[] = [
+  ...SYSTEM_DESIGN_BEGINNER_ENRICHMENTS,
+  ...LEGACY_SYSTEM_DESIGN_ENRICHMENTS.map((item) => ({
+    ...item,
+    matchOrder:
+      item.matchOrder === undefined ? undefined : item.matchOrder + 8,
+  })),
 ];

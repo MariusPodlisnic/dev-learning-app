@@ -676,8 +676,7 @@ test("LessonProblemPanel renders organized Full Guide (without Toolbox clutter) 
   assert.ok(fullGuideText.includes("EXAMPLE"));
   assert.ok(fullGuideText.includes("X-RAY"));
   assert.ok(fullGuideText.includes("IN:"));
-  assert.ok(fullGuideText.includes("pet_name"));
-  assert.ok(fullGuideText.includes("bonus_energy"));
+  assert.ok(fullGuideText.includes("Welcome to Coffee Bot!"));
   assert.ok(fullGuideText.includes("RETURNS:"));
 
   const missionText = visibleText(

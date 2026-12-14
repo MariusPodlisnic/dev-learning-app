@@ -1,6 +1,7 @@
+import { BACKEND_API_BEGINNER_ENRICHMENTS } from "./backendApiBeginnerModules";
 import type { EnrichedLessonData } from "./types";
 
-export const BACKEND_API_ENRICHMENTS: EnrichedLessonData[] = [
+const LEGACY_BACKEND_API_ENRICHMENTS: EnrichedLessonData[] = [
   {
     matchTrack: "backend_apis",
     matchOrder: 1,
@@ -1040,4 +1041,17 @@ def process_secure_mutation(method, csrf_cookie, csrf_header, base_dir, avatar_p
         "safe_bio": html.escape(bio_text or "", quote=True),
     }`,
   },
+];
+
+export const BACKEND_API_ENRICHMENTS: EnrichedLessonData[] = [
+  ...BACKEND_API_BEGINNER_ENRICHMENTS,
+  ...LEGACY_BACKEND_API_ENRICHMENTS.map((item) => ({
+    ...item,
+    matchOrder:
+      item.matchOrder === undefined
+        ? undefined
+        : item.matchOrder >= 100
+          ? item.matchOrder + 2
+          : item.matchOrder + 8,
+  })),
 ];

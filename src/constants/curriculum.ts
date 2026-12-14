@@ -411,10 +411,15 @@ export function mergeCurriculumLessons<
         : ch,
     );
 
-    if (row.track === "algorithms" && row.lesson_order === 1) {
+    if (
+      row.track === "algorithms" &&
+      (row.slug === "exp-alg-01" ||
+        row.title?.toLowerCase() === "two sum")
+    ) {
       merged.push({
         ...row,
         ...TWO_SUM_SANITIZED_PATCH,
+        lesson_order: 9,
         slug: row.slug || "exp-alg-01",
         ...(dbPracticeChallenges ? { practiceChallenges: dbPracticeChallenges } : {}),
       } as T);

@@ -1100,11 +1100,37 @@ export default function LessonProblemPanel({
 
             {activeTrack === "python_basics" &&
               (selectedLesson.lesson_order ?? 99) <= 4 &&
-              /\bpass\b/.test(userCode) &&
+              !userCode
+                .split("\n")
+                .some((ln) => ln.trim() !== "" && !ln.trim().startsWith("#")) &&
               !/\b___\b/.test(userCode) && (
                 <View style={styles.beginnerTipCard}>
                   <Text style={styles.beginnerTipHeader}>
                     💡 NEW TO PYTHON? 3 QUICK RULES FOR THE EDITOR
+                  </Text>
+                  <FormattedText
+                    text="1. Write your Python lines right below the `#` comment—no `def` or indentation needed yet!"
+                    style={styles.beginnerTipLine}
+                  />
+                  <FormattedText
+                    text="2. Press **▶ RUN** to see your `print()` output live, or **✓ VERIFY** to check every test."
+                    style={styles.beginnerTipLine}
+                  />
+                  <FormattedText
+                    text="3. Want a gentle template? Tap **LOAD SKELETON** below for fill-in-the-blank (`___`) training wheels!"
+                    style={styles.beginnerTipLine}
+                  />
+                </View>
+              )}
+
+            {activeTrack === "python_basics" &&
+              (selectedLesson.lesson_order ?? 99) >= 13 &&
+              (selectedLesson.lesson_order ?? 99) <= 16 &&
+              /\bpass\b/.test(userCode) &&
+              !/\b___\b/.test(userCode) && (
+                <View style={styles.beginnerTipCard}>
+                  <Text style={styles.beginnerTipHeader}>
+                    💡 NEW TO FUNCTIONS? 3 QUICK RULES FOR def
                   </Text>
                   <FormattedText
                     text="1. **Delete `pass`** inside `def ...:` and keep your code **indented by 4 spaces**."

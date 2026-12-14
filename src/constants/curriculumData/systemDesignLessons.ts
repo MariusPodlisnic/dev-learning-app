@@ -1,4 +1,6 @@
-export const SYSTEM_DESIGN_EXPANSION_LESSONS = [
+import { SYSTEM_DESIGN_BEGINNER_LESSONS } from "./systemDesignBeginnerModules";
+
+const LEGACY_SYSTEM_DESIGN_LESSONS = [
   {
     id: "exp-sys-01",
     title: "Token Bucket Rate Limiter",
@@ -1549,4 +1551,14 @@ __run_tests__()`,
       'If `not succeeded`, immediately `return {"ok": False, "failed_at": service_name, "rolled_back": completed[::-1]}`.',
     ],
   },
+];
+
+export const SYSTEM_DESIGN_EXPANSION_LESSONS = [
+  ...SYSTEM_DESIGN_BEGINNER_LESSONS,
+  ...LEGACY_SYSTEM_DESIGN_LESSONS.map((lesson) => ({
+    ...lesson,
+    is_free: false,
+    lesson_order: lesson.lesson_order + 8,
+    tree_row: (lesson.tree_row || lesson.lesson_order) + 8,
+  })),
 ];
