@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import test from "node:test";
 import { loadTsModule } from "./helpers/loadTs.mjs";
+
+const require = createRequire(import.meta.url);
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+
+const { ThemeProvider } = loadTsModule("src/constants/themeContext.tsx");
+const { default: ArcadeScrollRail } = loadTsModule(
+  "src/components/ArcadeScrollRail.tsx",
+);
 
 const {
   DEFAULT_EDGE_THRESHOLD,
@@ -153,4 +163,42 @@ test("dragDeltaToScrollOffset converts vertical thumb drag into clamped scroll o
     }),
     0,
   );
+});
+
+test("ArcadeScrollRail hides when content fits inside viewport", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      ThemeProvider,
+      null,
+      React.createElement(ArcadeScrollRail, {
+        viewportHeight: 500,
+        contentHeight: 420,
+        scrollOffset: 0,
+        accentColor: "#FFDE59",
+        onRequestScrollTo: () => {},
+        testID: "arcade-scroll-rail",
+      }),
+    ),
+  );
+  assert.equal(html, "");
+});
+
+test("ArcadeScrollRail renders recessed track and track-colored neon thumb when content overflows", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      ThemeProvider,
+      null,
+      React.createElement(ArcadeScrollRail, {
+        viewportHeight: 420,
+        contentHeight: 1680,
+        scrollOffset: 420,
+        accentColor: "#FFDE59",
+        onRequestScrollTo: () => {},
+        testID: "arcade-scroll-rail",
+      }),
+    ),
+  );
+  assert.match(html, /data-testid="arcade-scroll-rail"/);
+  assert.match(html, /data-testid="arcade-scroll-rail-thumb"/);
+  assert.match(html, /rgb\(255, 222, 89\)|#FFDE59/i);
 });
