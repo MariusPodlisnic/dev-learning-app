@@ -8,6 +8,12 @@ import {
   type PythonTraceResult,
 } from "./pythonTrace";
 import {
+  buildPythonScriptPlaygroundScript,
+  buildPythonScriptVerificationScript,
+  extractSampleScriptInputs,
+  isPythonScriptHarness,
+} from "./pythonScriptRunner";
+import {
   buildSqlPlaygroundScript,
   buildSqlVerificationScript,
   extractSqlPreviewSeed,
@@ -298,13 +304,19 @@ export function loadPyodideScript(
 export async function executePlaygroundPython(
   pyodideInstance: any,
   code: string,
+  selectedLesson?: Pick<Lesson, "hidden_tests"> | null,
 ): Promise<string> {
   const status = getPythonRuntimeStatus(Boolean(pyodideInstance));
   if (!status.available) {
     return status.unavailableMessage;
   }
   try {
-    const execRes = await runPythonScript(pyodideInstance, code);
+    const sampleInputs = extractSampleScriptInputs(selectedLesson?.hidden_tests);
+    const scriptToRun =
+      sampleInputs.length > 0
+        ? buildPythonScriptPlaygroundScript(code, sampleInputs)
+        : code;
+    const execRes = await runPythonScript(pyodideInstance, scriptToRun);
     if (!execRes) {
       return status.unavailableMessage;
     }
@@ -370,7 +382,9 @@ export async function executeLessonVerification(
     const executionCode = selectedLesson?.hidden_tests
       ? isSqlLesson(selectedLesson)
         ? buildSqlVerificationScript(code, selectedLesson.hidden_tests)
-        : `${code}\n${selectedLesson.hidden_tests}`
+        : isPythonScriptHarness(selectedLesson.hidden_tests)
+          ? buildPythonScriptVerificationScript(code, selectedLesson.hidden_tests)
+          : `${code}\n${selectedLesson.hidden_tests}`
       : isSqlLesson(selectedLesson)
         ? buildSqlPlaygroundScript(code, extractSqlPreviewSeed(selectedLesson))
         : code;
@@ -668,7 +682,7 @@ export async function executePythonTrace(
     maxSteps?: number;
   },
 ): Promise<PythonTraceResult> {
-  const { driverCode: resolvedDriver } = extractSampleTraceDriver(
+  const { driverCode: resolvedDriver, sampleInputs } = extractSampleTraceDriver(
     userCode,
     options?.lesson,
     options?.enrichment,
@@ -692,6 +706,7 @@ export async function executePythonTrace(
       userCode,
       resolvedDriver,
       options?.maxSteps ?? 120,
+      sampleInputs ?? [],
     );
     const execRes = await runPythonScript(pyodideInstance, traceScript);
     if (!execRes) {

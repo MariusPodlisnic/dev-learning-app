@@ -141,13 +141,25 @@ export function useLessonExecution({
       const trimmedSnippet =
         typeof customSnippet === "string" ? customSnippet.trim() : "";
       const codeToExecute = trimmedSnippet ? `${code}\n${trimmedSnippet}` : code;
+      const activePractice =
+        activeChallengeIdx > 0 && selectedLesson?.practiceChallenges
+          ? selectedLesson.practiceChallenges[activeChallengeIdx - 1]
+          : undefined;
+      const playgroundLesson =
+        selectedLesson && activePractice
+          ? { ...selectedLesson, hidden_tests: activePractice.hidden_tests }
+          : selectedLesson;
       const consoleOut = isSqlLesson(selectedLesson)
         ? await executePlaygroundSql(
             pyodideRef.current,
             codeToExecute,
             selectedLesson,
           )
-        : await executePlaygroundPython(pyodideRef.current, codeToExecute);
+        : await executePlaygroundPython(
+            pyodideRef.current,
+            codeToExecute,
+            playgroundLesson,
+          );
       setOutput(consoleOut);
     } finally {
       setIsExecuting(false);

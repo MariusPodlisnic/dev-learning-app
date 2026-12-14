@@ -100,7 +100,13 @@ print(json.dumps(out))
   return JSON.parse(proc.stdout);
 }
 
-function validateMinimalStarterStub(id, initialCode, errors, isSql = false) {
+function validateMinimalStarterStub(
+  id,
+  initialCode,
+  errors,
+  isSql = false,
+  isScript = false,
+) {
   if (!initialCode?.trim()) {
     errors.push(`${id}: missing initial_code`);
     return;
@@ -110,6 +116,12 @@ function validateMinimalStarterStub(id, initialCode, errors, isSql = false) {
     if (isSql) {
       if (t !== "" && !t.startsWith("--")) {
         errors.push(`${id}: SQL initial_code has extra non-comment line: ${line}`);
+      }
+      continue;
+    }
+    if (isScript) {
+      if (t !== "" && !t.startsWith("#")) {
+        errors.push(`${id}: Python script initial_code has extra non-comment line: ${line}`);
       }
       continue;
     }
@@ -125,9 +137,13 @@ function validateMinimalStarterStub(id, initialCode, errors, isSql = false) {
 }
 
 function wrapLessonExecution(code, hiddenTests, isSql) {
-  return isSql
-    ? `__devy_sql__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`
-    : `${code}\n${hiddenTests}`;
+  if (isSql) {
+    return `__devy_sql__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`;
+  }
+  if (typeof hiddenTests === "string" && hiddenTests.includes("__devy_code__")) {
+    return `__devy_code__ = ${JSON.stringify(String(code || ""))}\n${hiddenTests}`;
+  }
+  return `${code}\n${hiddenTests}`;
 }
 
 export function auditCurriculumAndSolutions() {
@@ -166,11 +182,21 @@ export function auditCurriculumAndSolutions() {
     seenIds.add(lesson.id);
 
     const isSql = lesson.track === "sql_databases";
+    const isScript =
+      !isSql &&
+      typeof lesson.hidden_tests === "string" &&
+      lesson.hidden_tests.includes("__devy_code__");
     if (!lesson.title?.trim()) errors.push(`${lesson.id}: missing title`);
     if (!lesson.assignment?.trim()) errors.push(`${lesson.id}: missing assignment`);
     if (!lesson.hidden_tests?.trim()) errors.push(`${lesson.id}: missing hidden_tests`);
 
-    validateMinimalStarterStub(lesson.id, lesson.initial_code, errors, isSql);
+    validateMinimalStarterStub(
+      lesson.id,
+      lesson.initial_code,
+      errors,
+      isSql,
+      isScript,
+    );
     if (lesson.initial_code?.trim() && lesson.hidden_tests?.trim()) {
       starterPayloads.push({
         id: lesson.id,
@@ -188,10 +214,20 @@ export function auditCurriculumAndSolutions() {
         errors.push(`Duplicate drill id: ${drill.id}`);
       }
       seenIds.add(drill.id);
+      const isDrillScript =
+        !isSql &&
+        typeof drill.hidden_tests === "string" &&
+        drill.hidden_tests.includes("__devy_code__");
       if (!drill.hidden_tests?.trim()) {
         errors.push(`${drill.id}: missing hidden_tests`);
       }
-      validateMinimalStarterStub(drill.id, drill.initial_code, errors, isSql);
+      validateMinimalStarterStub(
+        drill.id,
+        drill.initial_code,
+        errors,
+        isSql,
+        isDrillScript,
+      );
       if (drill.initial_code?.trim() && drill.hidden_tests?.trim()) {
         starterPayloads.push({
           id: drill.id,
@@ -214,10 +250,20 @@ export function auditCurriculumAndSolutions() {
       if (seenIds.has(drill.id)) continue;
       seenIds.add(drill.id);
       const isSql = drill.id.startsWith("exp-sql-");
+      const isDrillScript =
+        !isSql &&
+        typeof drill.hidden_tests === "string" &&
+        drill.hidden_tests.includes("__devy_code__");
       if (!drill.hidden_tests?.trim()) {
         errors.push(`${drill.id}: missing hidden_tests`);
       }
-      validateMinimalStarterStub(drill.id, drill.initial_code, errors, isSql);
+      validateMinimalStarterStub(
+        drill.id,
+        drill.initial_code,
+        errors,
+        isSql,
+        isDrillScript,
+      );
       if (drill.initial_code?.trim() && drill.hidden_tests?.trim()) {
         starterPayloads.push({
           id: drill.id,

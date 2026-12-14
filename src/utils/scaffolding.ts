@@ -336,6 +336,12 @@ function maskBodyLineForScaffold(
     return linesOut;
   }
 
+  // Simple print(...) call -> keep print() wrapper so beginners see the call shape
+  if (/^print\(.+\)$/.test(trimmed)) {
+    linesOut.push(`${indent}print(___)`);
+    return linesOut;
+  }
+
   // Method call like `seen.append(...)` or `res.sort()` -> mask into TODO statement placeholder
   linesOut.push(`${indent}___`);
   return linesOut;

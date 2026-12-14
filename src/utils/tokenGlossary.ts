@@ -368,6 +368,66 @@ export const TOKEN_GLOSSARY: readonly TokenGlossaryEntry[] = [
     aliases: ["None", "True", "False"],
     codePattern: /\bNone\b/,
   },
+  {
+    id: "print_fn",
+    label: "print()",
+    category: "PYTHON",
+    plainEnglish:
+      "Displays text or variable values in the console, automatically moving to a new line after each call.",
+    example: 'print("Hello, Devy!")',
+    watchOut:
+      "Always wrap literal text in quotes (`print(\"Hi\")`), and remember `print()` displays output while `return` hands back a value from a function.",
+    aliases: ["print()", "print"],
+    codePattern: /\bprint\s*\(/,
+  },
+  {
+    id: "input_fn",
+    label: "input()",
+    category: "PYTHON",
+    plainEnglish:
+      "Reads one line of text entered by the user and always returns it as a string (`str`).",
+    example: 'name = input()\nage = int(input())',
+    watchOut:
+      "`input()` always gives you text (`\"20\"`) — wrap it in `int(input())` before doing math!",
+    aliases: ["input()", "input"],
+    codePattern: /\binput\s*\(/,
+  },
+  {
+    id: "int_cast",
+    label: "int()",
+    category: "PYTHON",
+    plainEnglish:
+      "Converts a numeric string (like `\"42\"`) or decimal into a whole integer you can add, subtract, or multiply.",
+    example: 'age = int("20") + 1  # 21',
+    watchOut:
+      "Passing non-numeric text like `int(\"abc\")` raises `ValueError` unless guarded with `try / except`.",
+    aliases: ["int()", "int"],
+    codePattern: /\bint\s*\(/,
+  },
+  {
+    id: "str_cast",
+    label: "str()",
+    category: "PYTHON",
+    plainEnglish:
+      "Converts a number or boolean into text so you can glue it onto another string with `+`.",
+    example: '"Score: " + str(100)  # "Score: 100"',
+    watchOut:
+      "Joining a string and an integer directly (`\"Score: \" + 100`) raises `TypeError` without `str()`.",
+    aliases: ["str()", "str"],
+    codePattern: /\bstr\s*\(/,
+  },
+  {
+    id: "while_loop",
+    label: "while :",
+    category: "CONTROL FLOW",
+    plainEnglish:
+      "Repeats an indented block for as long as its condition remains `True`.",
+    example: "while count > 0:\n    print(count)\n    count -= 1",
+    watchOut:
+      "Always update the loop variable inside the body so the condition eventually becomes `False`!",
+    aliases: ["while :", "while"],
+    codePattern: /\bwhile\s+.+:/,
+  },
 
   // ── SQL CLAUSES & FUNCTIONS (most specialized first so 6-token cheat sheets prioritize tricky clauses) ──
   {
