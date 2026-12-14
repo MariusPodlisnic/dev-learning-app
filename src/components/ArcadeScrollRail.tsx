@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
-  PanResponder,
+  GestureResponderEvent,
   Platform,
   StyleSheet,
   View,
@@ -41,9 +41,9 @@ export default function ArcadeScrollRail({
   const styles = useThemedStyles(getStyles);
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const emphasisAnim = useRef(new Animated.Value(0)).current;
+  const [emphasisAnim] = useState(() => new Animated.Value(0));
   const dragCleanupRef = useRef<(() => void) | null>(null);
-  const nativeDragStartOffsetRef = useRef(0);
+  const nativeDragStartRef = useRef({ pageY: 0, scrollOffset: 0 });
 
   const trackHeight = Math.max(0, viewportHeight - topInset - bottomInset);
   const metrics = useMemo(
@@ -63,12 +63,15 @@ export default function ArcadeScrollRail({
     trackHeight,
     onRequestScrollTo,
   });
-  latestRef.current = {
-    metrics,
-    scrollOffset,
-    trackHeight,
-    onRequestScrollTo,
-  };
+
+  useEffect(() => {
+    latestRef.current = {
+      metrics,
+      scrollOffset,
+      trackHeight,
+      onRequestScrollTo,
+    };
+  }, [metrics, scrollOffset, trackHeight, onRequestScrollTo]);
 
   useEffect(() => {
     Animated.spring(emphasisAnim, {
@@ -86,60 +89,6 @@ export default function ArcadeScrollRail({
     };
   }, []);
 
-  const panResponder = useMemo(() => {
-    if (Platform.OS === "web") {
-      return null;
-    }
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => latestRef.current.metrics.canScroll,
-      onMoveShouldSetPanResponder: () => latestRef.current.metrics.canScroll,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (evt) => {
-        const { metrics: current, scrollOffset: currentOffset, trackHeight: currentTrack, onRequestScrollTo: scrollTo } =
-          latestRef.current;
-        if (!current.canScroll) return;
-
-        const locationY = evt.nativeEvent.locationY;
-        const hitThumb =
-          locationY >= current.thumbOffset &&
-          locationY <= current.thumbOffset + current.thumbHeight;
-
-        if (hitThumb) {
-          nativeDragStartOffsetRef.current = currentOffset;
-        } else {
-          const jumped = railPointToScrollOffset({
-            pointY: locationY,
-            trackHeight: currentTrack,
-            thumbHeight: current.thumbHeight,
-            maxScrollOffset: current.maxScrollOffset,
-          });
-          nativeDragStartOffsetRef.current = jumped;
-          scrollTo(jumped);
-        }
-        setDragging(true);
-      },
-      onPanResponderMove: (_evt, gestureState) => {
-        const { metrics: current, onRequestScrollTo: scrollTo } =
-          latestRef.current;
-        if (!current.canScroll) return;
-
-        const nextOffset = dragDeltaToScrollOffset({
-          startScrollOffset: nativeDragStartOffsetRef.current,
-          deltaY: gestureState.dy,
-          maxScrollOffset: current.maxScrollOffset,
-          maxThumbOffset: current.maxThumbOffset,
-        });
-        scrollTo(nextOffset);
-      },
-      onPanResponderRelease: () => {
-        setDragging(false);
-      },
-      onPanResponderTerminate: () => {
-        setDragging(false);
-      },
-    });
-  }, []);
-
   if (!metrics.canScroll) {
     return null;
   }
@@ -150,6 +99,61 @@ export default function ArcadeScrollRail({
   });
 
   const isEngaged = hovered || dragging;
+
+  const nativeResponderProps =
+    Platform.OS !== "web"
+      ? {
+          onStartShouldSetResponder: () => latestRef.current.metrics.canScroll,
+          onMoveShouldSetResponder: () => latestRef.current.metrics.canScroll,
+          onResponderTerminationRequest: () => false,
+          onResponderGrant: (evt: GestureResponderEvent) => {
+            const {
+              metrics: current,
+              scrollOffset: currentOffset,
+              trackHeight: currentTrack,
+              onRequestScrollTo: scrollTo,
+            } = latestRef.current;
+            if (!current.canScroll) return;
+
+            const locationY = evt.nativeEvent.locationY;
+            const hitThumb =
+              locationY >= current.thumbOffset &&
+              locationY <= current.thumbOffset + current.thumbHeight;
+
+            let startScrollOffset = currentOffset;
+            if (!hitThumb) {
+              startScrollOffset = railPointToScrollOffset({
+                pointY: locationY,
+                trackHeight: currentTrack,
+                thumbHeight: current.thumbHeight,
+                maxScrollOffset: current.maxScrollOffset,
+              });
+              scrollTo(startScrollOffset);
+            }
+
+            nativeDragStartRef.current = {
+              pageY: evt.nativeEvent.pageY,
+              scrollOffset: startScrollOffset,
+            };
+            setDragging(true);
+          },
+          onResponderMove: (evt: GestureResponderEvent) => {
+            const { metrics: current, onRequestScrollTo: scrollTo } =
+              latestRef.current;
+            if (!current.canScroll) return;
+
+            const nextOffset = dragDeltaToScrollOffset({
+              startScrollOffset: nativeDragStartRef.current.scrollOffset,
+              deltaY: evt.nativeEvent.pageY - nativeDragStartRef.current.pageY,
+              maxScrollOffset: current.maxScrollOffset,
+              maxThumbOffset: current.maxThumbOffset,
+            });
+            scrollTo(nextOffset);
+          },
+          onResponderRelease: () => setDragging(false),
+          onResponderTerminate: () => setDragging(false),
+        }
+      : {};
 
   const webMouseHandlers =
     Platform.OS === "web"
@@ -251,7 +255,7 @@ export default function ArcadeScrollRail({
             userSelect: "none",
           } as any),
       ]}
-      {...(panResponder ? panResponder.panHandlers : {})}
+      {...nativeResponderProps}
       {...webMouseHandlers}
     >
       <View

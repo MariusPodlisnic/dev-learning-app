@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -10,6 +13,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import ArcadeScrollRail from "./ArcadeScrollRail";
 import { Text } from "./StudioIcon";
 import {
   HardShadow,
@@ -20,6 +24,7 @@ import {
   TrackThemes,
 } from "../constants/theme";
 import { useTheme, useThemedStyles } from "../constants/themeContext";
+import { computeScrollRailMetrics } from "../utils/scrollRail";
 import {
   isLessonLockedForUser,
   isProTrackPreviewLesson,
@@ -428,36 +433,110 @@ export default function StudioSidebar({
   const currentTrackTheme =
     TrackThemes[activeTrack] || TrackThemes.python_basics;
 
-  function renderCurriculumList() {
-    return (
-      <>
-        <SidebarInteractiveBox
-          liftY={-2.5}
-          hoverScale={1.02}
-          marginBottom={16}
-          onPress={() => {
-            onCloseMobileDrawer();
-            onBackToMap();
-          }}
-          style={(hovered) => [
-            styles.backToMapBtn,
-            hovered && styles.backToMapBtnHovered,
-          ]}
-        >
-          {() => <Text style={styles.backToMapText}>← BACK TO SKILL MAP</Text>}
-        </SidebarInteractiveBox>
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView> | null>(
+    null,
+  );
+  const [scrollOffset, setScrollOffset] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
 
-        <Text style={styles.sectionTitle}>SWITCH TRACK</Text>
-        {(
-          [
-            "python_basics",
-            "algorithms",
-            "system_design",
-            "sql_databases",
-            "backend_apis",
-          ] as const
-        ).map(
-          (tKey) => {
+  const railInset = 10;
+  const maxScrollOffset =
+    viewportHeight > 0 && contentHeight > 0
+      ? Math.max(0, contentHeight - viewportHeight)
+      : 0;
+  const clampedScrollOffset =
+    viewportHeight > 0 && contentHeight > 0
+      ? Math.min(Math.max(0, scrollOffset), maxScrollOffset)
+      : scrollOffset;
+
+  const railMetrics = useMemo(
+    () =>
+      computeScrollRailMetrics({
+        viewportHeight,
+        contentHeight,
+        scrollOffset: clampedScrollOffset,
+        trackHeight: Math.max(0, viewportHeight - railInset * 2),
+      }),
+    [viewportHeight, contentHeight, clampedScrollOffset],
+  );
+
+  useEffect(() => {
+    if (viewportHeight <= 0 || contentHeight <= 0) return;
+    if (scrollOffset > maxScrollOffset) {
+      scrollViewRef.current?.scrollTo({ y: maxScrollOffset, animated: false });
+    }
+  }, [contentHeight, viewportHeight, scrollOffset, maxScrollOffset]);
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      setScrollOffset(event.nativeEvent.contentOffset.y);
+    },
+    [],
+  );
+
+  const handleViewportLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextHeight = event.nativeEvent.layout.height;
+    setViewportHeight((prev) =>
+      Math.abs(prev - nextHeight) > 0.5 ? nextHeight : prev,
+    );
+  }, []);
+
+  const handleContentSizeChange = useCallback((_w: number, nextHeight: number) => {
+    setContentHeight((prev) =>
+      Math.abs(prev - nextHeight) > 0.5 ? nextHeight : prev,
+    );
+  }, []);
+
+  const handleRequestScrollTo = useCallback((offsetY: number) => {
+    setScrollOffset(offsetY);
+    scrollViewRef.current?.scrollTo({ y: offsetY, animated: false });
+  }, []);
+
+  function renderCurriculumList() {
+    const webScrollProps =
+      Platform.OS === "web"
+        ? ({ dataSet: { arcadeScrollHidden: "true" } } as any)
+        : {};
+
+    return (
+      <View style={styles.sidebarScrollShell} onLayout={handleViewportLayout}>
+        <ScrollView
+          ref={scrollViewRef}
+          style={styles.sidebarScrollView}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={handleScroll}
+          onContentSizeChange={handleContentSizeChange}
+          contentContainerStyle={styles.sidebarScrollContent}
+          {...webScrollProps}
+        >
+          <SidebarInteractiveBox
+            liftY={-2.5}
+            hoverScale={1.02}
+            marginBottom={16}
+            onPress={() => {
+              onCloseMobileDrawer();
+              onBackToMap();
+            }}
+            style={(hovered) => [
+              styles.backToMapBtn,
+              hovered && styles.backToMapBtnHovered,
+            ]}
+          >
+            {() => <Text style={styles.backToMapText}>← BACK TO SKILL MAP</Text>}
+          </SidebarInteractiveBox>
+
+          <Text style={styles.sectionTitle}>SWITCH TRACK</Text>
+          {(
+            [
+              "python_basics",
+              "algorithms",
+              "system_design",
+              "sql_databases",
+              "backend_apis",
+            ] as const
+          ).map((tKey) => {
             const meta = TrackThemes[tKey];
             const isSelected = activeTrack === tKey;
             const isTrackLocked = meta.isPro && !isPremium;
@@ -471,161 +550,201 @@ export default function StudioSidebar({
                 styles={styles}
               />
             );
-          },
-        )}
+          })}
 
-        <View style={styles.progressCard}>
-          <View style={styles.progressHeader}>
-            <Text style={styles.progressTitle}>
-              {completedCount} of {currentLessons.length} Solved
-            </Text>
-            <Text style={styles.progressPercent}>{progressPercent}%</Text>
+          <View style={styles.progressCard}>
+            <View style={styles.progressHeader}>
+              <Text style={styles.progressTitle}>
+                {completedCount} of {currentLessons.length} Solved
+              </Text>
+              <Text style={styles.progressPercent}>{progressPercent}%</Text>
+            </View>
+            <View style={styles.progressBarTrack}>
+              <View
+                style={[
+                  styles.progressBarFill,
+                  {
+                    width: `${Math.max(progressPercent, 4)}%`,
+                    backgroundColor: StudioColors.mint,
+                  },
+                ]}
+              />
+            </View>
           </View>
-          <View style={styles.progressBarTrack}>
-            <View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: `${Math.max(progressPercent, 4)}%`,
-                  backgroundColor: StudioColors.mint,
-                },
-              ]}
-            />
-          </View>
-        </View>
 
-        <Text style={[styles.sectionTitle, { marginTop: 18 }]}>
-          CHAPTERS & MODULES
-        </Text>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.modulesScrollContent}
-        >
-          {loading ? (
-            <ActivityIndicator
-              color={colors.textPrimary}
-              style={{ marginTop: 12 }}
-            />
-          ) : (
-            (() => {
-              let regularSeq = 0;
-              return currentLessons.map((lesson, idx) => {
-                const chapter = getChapterForTrackLesson(activeTrack, lesson);
-                const prevChapter =
-                  idx > 0
-                    ? getChapterForTrackLesson(
-                        activeTrack,
-                        currentLessons[idx - 1],
+          <Text style={[styles.sectionTitle, { marginTop: 18 }]}>
+            CHAPTERS & MODULES
+          </Text>
+
+          <View style={styles.modulesList}>
+            {loading ? (
+              <ActivityIndicator
+                color={colors.textPrimary}
+                style={{ marginTop: 12 }}
+              />
+            ) : (
+              (() => {
+                let regularSeq = 0;
+                return currentLessons.map((lesson, idx) => {
+                  const chapter = getChapterForTrackLesson(activeTrack, lesson);
+                  const prevChapter =
+                    idx > 0
+                      ? getChapterForTrackLesson(
+                          activeTrack,
+                          currentLessons[idx - 1],
+                        )
+                      : null;
+                  const isFirstOfChapter =
+                    !prevChapter || prevChapter.id !== chapter.id;
+
+                  const chapterLessons = isFirstOfChapter
+                    ? currentLessons.filter((item) =>
+                        isLessonInChapter(item, chapter),
                       )
-                    : null;
-                const isFirstOfChapter =
-                  !prevChapter || prevChapter.id !== chapter.id;
+                    : [];
+                  const chapterDoneCount = chapterLessons.filter((item) =>
+                    Boolean(completedLessons[item.id]),
+                  ).length;
+                  const isChapterCleared =
+                    chapterLessons.length > 0 &&
+                    chapterDoneCount === chapterLessons.length;
 
-                const chapterLessons = isFirstOfChapter
-                  ? currentLessons.filter((item) =>
-                      isLessonInChapter(item, chapter),
-                    )
-                  : [];
-                const chapterDoneCount = chapterLessons.filter((item) =>
-                  Boolean(completedLessons[item.id]),
-                ).length;
-                const isChapterCleared =
-                  chapterLessons.length > 0 &&
-                  chapterDoneCount === chapterLessons.length;
+                  if (!lesson.is_recap) {
+                    regularSeq += 1;
+                  }
 
-                if (!lesson.is_recap) {
-                  regularSeq += 1;
-                }
+                  const isCompleted = Boolean(completedLessons[lesson.id]);
+                  const isLocked = isLessonLockedForUser(lesson, isPremium);
+                  const isFreeProPreview =
+                    isProTrackPreviewLesson(lesson) && !isPremium;
+                  const isActive = selectedLesson?.id === lesson.id;
 
-                const isCompleted = Boolean(completedLessons[lesson.id]);
-                const isLocked = isLessonLockedForUser(lesson, isPremium);
-                const isFreeProPreview =
-                  isProTrackPreviewLesson(lesson) && !isPremium;
-                const isActive = selectedLesson?.id === lesson.id;
-
-                return (
-                  <React.Fragment key={lesson.id}>
-                    {isFirstOfChapter && (
-                      <View
-                        style={[
-                          styles.sidebarChapterBanner,
-                          idx > 0 && { marginTop: 10 },
-                          isChapterCleared && styles.sidebarChapterBannerCleared,
-                        ]}
-                      >
+                  return (
+                    <React.Fragment key={lesson.id}>
+                      {isFirstOfChapter && (
                         <View
                           style={[
-                            styles.sidebarChapterAccentBar,
-                            {
-                              backgroundColor: isChapterCleared
-                                ? StudioColors.mint
-                                : currentTrackTheme.stickerBg,
-                            },
+                            styles.sidebarChapterBanner,
+                            idx > 0 && { marginTop: 10 },
+                            isChapterCleared &&
+                              styles.sidebarChapterBannerCleared,
                           ]}
-                        />
-                        <View style={styles.sidebarChapterBody}>
-                          <View style={styles.sidebarChapterTopRow}>
-                            <View style={styles.sidebarChapterRomanPill}>
-                              <Text style={styles.sidebarChapterRomanText}>
-                                CH {chapter.roman}
-                              </Text>
-                            </View>
-                            <View
-                              style={[
-                                styles.sidebarChapterProgressPill,
-                                isChapterCleared &&
-                                  styles.sidebarChapterProgressPillCleared,
-                              ]}
-                            >
-                              <Text
+                        >
+                          <View
+                            style={[
+                              styles.sidebarChapterAccentBar,
+                              {
+                                backgroundColor: isChapterCleared
+                                  ? StudioColors.mint
+                                  : currentTrackTheme.stickerBg,
+                              },
+                            ]}
+                          />
+                          <View style={styles.sidebarChapterBody}>
+                            <View style={styles.sidebarChapterTopRow}>
+                              <View style={styles.sidebarChapterRomanPill}>
+                                <Text style={styles.sidebarChapterRomanText}>
+                                  CH {chapter.roman}
+                                </Text>
+                              </View>
+                              <View
                                 style={[
-                                  styles.sidebarChapterProgressText,
-                                  isChapterCleared && {
-                                    color: StudioColors.ink,
-                                  },
+                                  styles.sidebarChapterProgressPill,
+                                  isChapterCleared &&
+                                    styles.sidebarChapterProgressPillCleared,
                                 ]}
                               >
-                                {isChapterCleared
-                                  ? `★ ${chapterDoneCount}/${chapterLessons.length} ✓`
-                                  : `${chapterDoneCount}/${chapterLessons.length}`}
-                              </Text>
+                                <Text
+                                  style={[
+                                    styles.sidebarChapterProgressText,
+                                    isChapterCleared && {
+                                      color: StudioColors.ink,
+                                    },
+                                  ]}
+                                >
+                                  {isChapterCleared
+                                    ? `★ ${chapterDoneCount}/${chapterLessons.length} ✓`
+                                    : `${chapterDoneCount}/${chapterLessons.length}`}
+                                </Text>
+                              </View>
                             </View>
+                            <Text
+                              style={styles.sidebarChapterTitle}
+                              numberOfLines={1}
+                            >
+                              {chapter.title}
+                            </Text>
+                            <Text
+                              style={styles.sidebarChapterSub}
+                              numberOfLines={1}
+                            >
+                              {chapter.subtitle}
+                            </Text>
                           </View>
-                          <Text
-                            style={styles.sidebarChapterTitle}
-                            numberOfLines={1}
-                          >
-                            {chapter.title}
-                          </Text>
-                          <Text
-                            style={styles.sidebarChapterSub}
-                            numberOfLines={1}
-                          >
-                            {chapter.subtitle}
-                          </Text>
                         </View>
-                      </View>
-                    )}
+                      )}
 
-                    <SidebarModuleItem
-                      lesson={lesson}
-                      index={regularSeq - 1}
-                      chapter={chapter}
-                      isCompleted={isCompleted}
-                      isLocked={isLocked}
-                      isFreeProPreview={isFreeProPreview}
-                      isActive={isActive}
-                      accentBg={currentTrackTheme.stickerBg}
-                      onPress={() => onSelectLesson(lesson)}
-                      styles={styles}
-                    />
-                  </React.Fragment>
-                );
-              });
-            })()
-          )}
+                      <SidebarModuleItem
+                        lesson={lesson}
+                        index={regularSeq - 1}
+                        chapter={chapter}
+                        isCompleted={isCompleted}
+                        isLocked={isLocked}
+                        isFreeProPreview={isFreeProPreview}
+                        isActive={isActive}
+                        accentBg={currentTrackTheme.stickerBg}
+                        onPress={() => onSelectLesson(lesson)}
+                        styles={styles}
+                      />
+                    </React.Fragment>
+                  );
+                });
+              })()
+            )}
+          </View>
         </ScrollView>
-      </>
+
+        {railMetrics.showTopFade && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.scrollEdgeFade,
+              styles.scrollEdgeFadeTop,
+              Platform.OS === "web"
+                ? ({
+                    backgroundImage: `linear-gradient(to bottom, ${colors.surface}, transparent)`,
+                  } as any)
+                : { backgroundColor: colors.surface, opacity: 0.72 },
+            ]}
+          />
+        )}
+
+        {railMetrics.showBottomFade && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.scrollEdgeFade,
+              styles.scrollEdgeFadeBottom,
+              Platform.OS === "web"
+                ? ({
+                    backgroundImage: `linear-gradient(to top, ${colors.surface}, transparent)`,
+                  } as any)
+                : { backgroundColor: colors.surface, opacity: 0.72 },
+            ]}
+          />
+        )}
+
+        <ArcadeScrollRail
+          viewportHeight={viewportHeight}
+          contentHeight={contentHeight}
+          scrollOffset={clampedScrollOffset}
+          accentColor={currentTrackTheme.stickerBg}
+          onRequestScrollTo={handleRequestScrollTo}
+          topInset={railInset}
+          bottomInset={railInset}
+          testID="studio-sidebar-scroll-rail"
+        />
+      </View>
     );
   }
 
@@ -666,7 +785,34 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       borderRightWidth: 2,
       borderRightColor: StudioColors.border,
       backgroundColor: StudioColors.surface,
-      padding: 14,
+      overflow: "hidden",
+    },
+    sidebarScrollShell: {
+      flex: 1,
+      position: "relative",
+      overflow: "hidden",
+    },
+    sidebarScrollView: {
+      flex: 1,
+    },
+    sidebarScrollContent: {
+      paddingTop: 14,
+      paddingBottom: 22,
+      paddingLeft: 14,
+      paddingRight: 26,
+    },
+    scrollEdgeFade: {
+      position: "absolute",
+      left: 0,
+      right: 22,
+      height: 22,
+      zIndex: 20,
+    },
+    scrollEdgeFadeTop: {
+      top: 0,
+    },
+    scrollEdgeFadeBottom: {
+      bottom: 0,
     },
     drawerOverlay: {
       position: "absolute",
@@ -683,7 +829,7 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       backgroundColor: StudioColors.surface,
       borderRightWidth: 2,
       borderRightColor: StudioColors.border,
-      padding: 14,
+      overflow: "hidden",
       zIndex: 252,
     },
     drawerBackdrop: {
@@ -695,7 +841,8 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      marginBottom: 14,
+      paddingHorizontal: 14,
+      paddingTop: 14,
       paddingBottom: 10,
       borderBottomWidth: 2,
       borderBottomColor: StudioColors.border,
@@ -875,10 +1022,8 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       borderRightWidth: 1.5,
       borderRightColor: StudioColors.ink,
     },
-    modulesScrollContent: {
-      paddingTop: 5,
-      paddingBottom: 16,
-      paddingHorizontal: 5,
+    modulesList: {
+      paddingTop: 2,
     },
     lessonCard: {
       paddingVertical: 9,

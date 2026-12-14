@@ -11,6 +11,9 @@ const { ThemeProvider } = loadTsModule("src/constants/themeContext.tsx");
 const { default: ArcadeScrollRail } = loadTsModule(
   "src/components/ArcadeScrollRail.tsx",
 );
+const { default: StudioSidebar } = loadTsModule(
+  "src/components/StudioSidebar.tsx",
+);
 
 const {
   DEFAULT_EDGE_THRESHOLD,
@@ -201,4 +204,98 @@ test("ArcadeScrollRail renders recessed track and track-colored neon thumb when 
   assert.match(html, /data-testid="arcade-scroll-rail"/);
   assert.match(html, /data-testid="arcade-scroll-rail-thumb"/);
   assert.match(html, /rgb\(255, 222, 89\)|#FFDE59/i);
+});
+
+const SAMPLE_LESSONS = [
+  {
+    id: "py-1",
+    track: "python_basics",
+    order_index: 1,
+    title: "Variables & Print",
+    difficulty: "Easy",
+    description: "",
+    starter_code: "",
+    solution_code: "",
+    test_code: "",
+    xp_reward: 25,
+  },
+  {
+    id: "py-2",
+    track: "python_basics",
+    order_index: 2,
+    title: "Decisions with if & else",
+    difficulty: "Easy",
+    description: "",
+    starter_code: "",
+    solution_code: "",
+    test_code: "",
+    xp_reward: 25,
+  },
+];
+
+function createSidebarProps(overrides = {}) {
+  return {
+    isCompactStudio: false,
+    sidebarCollapsed: false,
+    mobileDrawerOpen: false,
+    onCloseMobileDrawer: () => {},
+    onBackToMap: () => {},
+    activeTrack: "python_basics",
+    isPremium: true,
+    onSwitchTrack: () => {},
+    completedCount: 1,
+    currentLessons: SAMPLE_LESSONS,
+    progressPercent: 50,
+    loading: false,
+    completedLessons: { "py-1": true },
+    selectedLesson: SAMPLE_LESSONS[1],
+    onSelectLesson: () => {},
+    ...overrides,
+  };
+}
+
+test("StudioSidebar desktop mode wraps full menu in one unified scroll container", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      ThemeProvider,
+      null,
+      React.createElement(StudioSidebar, createSidebarProps()),
+    ),
+  );
+  const scrollAttrIdx = html.indexOf('data-arcade-scroll-hidden="true"');
+  const backIdx = html.indexOf("BACK TO SKILL MAP");
+  const switchIdx = html.indexOf("SWITCH TRACK");
+  const chaptersIdx = html.indexOf("CHAPTERS &amp; MODULES");
+
+  assert.ok(scrollAttrIdx >= 0, "expected unified scroll container attribute");
+  assert.ok(backIdx > scrollAttrIdx, "BACK TO SKILL MAP should live inside unified scroll container");
+  assert.ok(switchIdx > scrollAttrIdx, "SWITCH TRACK should live inside unified scroll container");
+  assert.ok(chaptersIdx > scrollAttrIdx, "CHAPTERS & MODULES should live inside unified scroll container");
+});
+
+test("StudioSidebar mobile drawer keeps header pinned above unified scroll container", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      ThemeProvider,
+      null,
+      React.createElement(
+        StudioSidebar,
+        createSidebarProps({
+          isCompactStudio: true,
+          mobileDrawerOpen: true,
+        }),
+      ),
+    ),
+  );
+  const drawerHeaderIdx = html.indexOf("Curriculum Modules");
+  const closeBtnIdx = html.indexOf("✕");
+  const scrollAttrIdx = html.indexOf('data-arcade-scroll-hidden="true"');
+  const backIdx = html.indexOf("BACK TO SKILL MAP");
+  const chaptersIdx = html.indexOf("CHAPTERS &amp; MODULES");
+
+  assert.ok(drawerHeaderIdx >= 0, "expected drawer header");
+  assert.ok(closeBtnIdx > drawerHeaderIdx, "expected drawer close button");
+  assert.ok(scrollAttrIdx > closeBtnIdx, "drawer header should stay pinned above unified scroll container");
+  assert.ok(backIdx > scrollAttrIdx, "BACK TO SKILL MAP should scroll inside mobile drawer");
+  assert.ok(chaptersIdx > scrollAttrIdx, "CHAPTERS & MODULES should scroll inside mobile drawer");
 });
