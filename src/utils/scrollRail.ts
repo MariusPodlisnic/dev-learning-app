@@ -125,3 +125,42 @@ export function dragDeltaToScrollOffset(params: {
   const scrollDelta = (deltaY / maxThumbOffset) * maxScrollOffset;
   return clamp(start + scrollDelta, 0, maxScrollOffset);
 }
+
+export interface ScrollClampResult {
+  nextMaxScrollOffset: number;
+  clampedScrollOffset: number;
+  shouldSyncNativeScroll: boolean;
+}
+
+export function reconcileScrollClamp(params: {
+  scrollOffset: number;
+  prevMaxScrollOffset: number;
+  nextViewportHeight: number;
+  nextContentHeight: number;
+}): ScrollClampResult {
+  const viewportHeight = safePositive(params.nextViewportHeight);
+  const contentHeight = safePositive(params.nextContentHeight);
+  const prevMax = safePositive(params.prevMaxScrollOffset);
+  const currentOffset = Number.isFinite(params.scrollOffset)
+    ? params.scrollOffset
+    : 0;
+
+  if (viewportHeight <= 0 || contentHeight <= 0) {
+    return {
+      nextMaxScrollOffset: 0,
+      clampedScrollOffset: 0,
+      shouldSyncNativeScroll: false,
+    };
+  }
+
+  const nextMaxScrollOffset = Math.max(0, contentHeight - viewportHeight);
+  const clampedScrollOffset = clamp(currentOffset, 0, nextMaxScrollOffset);
+  const maxShrank = nextMaxScrollOffset < prevMax;
+  const shouldSyncNativeScroll = maxShrank && currentOffset > nextMaxScrollOffset;
+
+  return {
+    nextMaxScrollOffset,
+    clampedScrollOffset,
+    shouldSyncNativeScroll,
+  };
+}

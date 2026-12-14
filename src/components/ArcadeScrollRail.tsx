@@ -265,36 +265,43 @@ export default function ArcadeScrollRail({
           isEngaged && { borderColor: colors.border },
         ]}
       />
-      <Animated.View
-        testID={`${testID}-thumb`}
+      <View
+        testID={`${testID}-thumb-slot`}
         pointerEvents="none"
-        {...(Platform.OS === "web"
-          ? ({ dataSet: { accent: accentColor } } as any)
-          : {})}
         style={[
-          styles.railThumb,
+          styles.railThumbSlot,
           {
             height: metrics.thumbHeight,
-            backgroundColor: accentColor,
-            transform: [
-              { translateY: metrics.thumbOffset },
-              { scaleX: thumbScaleX },
-            ],
+            transform: [{ translateY: metrics.thumbOffset }],
           },
-          Platform.OS === "web" &&
-            isEngaged &&
-            ({
-              boxShadow: `2px 2px 0px var(--dl-ink-shadow, #000000), 0 0 10px ${accentColor}80`,
-              cursor: dragging ? "grabbing" : "grab",
-            } as any),
         ]}
       >
-        <View style={styles.thumbGripStack}>
-          <View style={styles.thumbGripBar} />
-          <View style={styles.thumbGripBar} />
-          <View style={styles.thumbGripBar} />
-        </View>
-      </Animated.View>
+        <Animated.View
+          testID={`${testID}-thumb`}
+          pointerEvents="none"
+          {...(Platform.OS === "web"
+            ? ({ dataSet: { accent: accentColor } } as any)
+            : {})}
+          style={[
+            styles.railThumb,
+            {
+              backgroundColor: accentColor,
+              transform: [{ scaleX: thumbScaleX }],
+            },
+            Platform.OS === "web" &&
+              isEngaged &&
+              ({
+                boxShadow: `2px 2px 0px var(--dl-ink-shadow, #000000), 0 0 10px ${accentColor}80`,
+              } as any),
+          ]}
+        >
+          <View style={styles.thumbGripStack}>
+            <View style={styles.thumbGripBar} />
+            <View style={styles.thumbGripBar} />
+            <View style={styles.thumbGripBar} />
+          </View>
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -318,10 +325,16 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       borderWidth: 1.5,
       borderColor: StudioColors.borderSubtle,
     },
-    railThumb: {
+    railThumbSlot: {
       position: "absolute",
       top: 0,
+      left: 0,
+      right: 0,
+      alignItems: "center",
+    },
+    railThumb: {
       width: 10,
+      height: "100%",
       borderRadius: 5,
       borderWidth: 1.5,
       borderColor: StudioColors.ink,
