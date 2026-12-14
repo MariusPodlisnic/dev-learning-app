@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -10,6 +13,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import ArcadeScrollRail from "./ArcadeScrollRail";
 import { Text } from "./StudioIcon";
 import {
   HardShadow,
@@ -20,6 +24,10 @@ import {
   TrackThemes,
 } from "../constants/theme";
 import { useTheme, useThemedStyles } from "../constants/themeContext";
+import {
+  computeScrollRailMetrics,
+  reconcileScrollClamp,
+} from "../utils/scrollRail";
 import {
   isLessonLockedForUser,
   isProTrackPreviewLesson,
@@ -406,10 +414,23 @@ function SidebarModuleItem({
   );
 }
 
-export default function StudioSidebar({
-  isCompactStudio,
-  sidebarCollapsed,
-  mobileDrawerOpen,
+interface SidebarCurriculumScrollPaneProps {
+  onCloseMobileDrawer: () => void;
+  onBackToMap: () => void;
+  activeTrack: string;
+  isPremium: boolean;
+  onSwitchTrack: (trackKey: string) => void;
+  completedCount: number;
+  currentLessons: Lesson[];
+  progressPercent: number;
+  loading: boolean;
+  completedLessons: Record<string, boolean>;
+  selectedLesson: Lesson | null;
+  onSelectLesson: (lesson: Lesson) => void;
+  styles: ReturnType<typeof getStyles>;
+}
+
+export function SidebarCurriculumScrollPane({
   onCloseMobileDrawer,
   onBackToMap,
   activeTrack,
@@ -422,15 +443,123 @@ export default function StudioSidebar({
   completedLessons,
   selectedLesson,
   onSelectLesson,
-}: StudioSidebarProps) {
+  styles,
+}: SidebarCurriculumScrollPaneProps) {
   const { colors } = useTheme();
-  const styles = useThemedStyles(getStyles);
   const currentTrackTheme =
     TrackThemes[activeTrack] || TrackThemes.python_basics;
 
-  function renderCurriculumList() {
-    return (
-      <>
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView> | null>(
+    null,
+  );
+  const [scrollOffset, setScrollOffset] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+
+  const scrollOffsetRef = useRef(0);
+  const viewportHeightRef = useRef(0);
+  const contentHeightRef = useRef(0);
+  const maxScrollOffsetRef = useRef(0);
+
+  const railInset = 10;
+  const maxScrollOffset =
+    viewportHeight > 0 && contentHeight > 0
+      ? Math.max(0, contentHeight - viewportHeight)
+      : 0;
+  const clampedScrollOffset =
+    viewportHeight > 0 && contentHeight > 0
+      ? Math.min(Math.max(0, scrollOffset), maxScrollOffset)
+      : 0;
+
+  const railMetrics = useMemo(
+    () =>
+      computeScrollRailMetrics({
+        viewportHeight,
+        contentHeight,
+        scrollOffset: clampedScrollOffset,
+        trackHeight: Math.max(0, viewportHeight - railInset * 2),
+      }),
+    [viewportHeight, contentHeight, clampedScrollOffset],
+  );
+
+  const syncBounds = useCallback((nextViewport: number, nextContent: number) => {
+    const result = reconcileScrollClamp({
+      scrollOffset: scrollOffsetRef.current,
+      prevMaxScrollOffset: maxScrollOffsetRef.current,
+      nextViewportHeight: nextViewport,
+      nextContentHeight: nextContent,
+    });
+    maxScrollOffsetRef.current = result.nextMaxScrollOffset;
+    if (result.shouldSyncNativeScroll) {
+      scrollOffsetRef.current = result.clampedScrollOffset;
+      setScrollOffset(result.clampedScrollOffset);
+      scrollViewRef.current?.scrollTo({
+        y: result.clampedScrollOffset,
+        animated: false,
+      });
+    } else if (
+      nextViewport > 0 &&
+      nextContent > 0 &&
+      scrollOffsetRef.current > result.nextMaxScrollOffset
+    ) {
+      scrollOffsetRef.current = result.clampedScrollOffset;
+      setScrollOffset(result.clampedScrollOffset);
+    }
+  }, []);
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const nextY = event.nativeEvent.contentOffset.y;
+      scrollOffsetRef.current = nextY;
+      setScrollOffset(nextY);
+    },
+    [],
+  );
+
+  const handleViewportLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextHeight = event.nativeEvent.layout.height;
+      if (Math.abs(viewportHeightRef.current - nextHeight) <= 0.5) return;
+      viewportHeightRef.current = nextHeight;
+      setViewportHeight(nextHeight);
+      syncBounds(nextHeight, contentHeightRef.current);
+    },
+    [syncBounds],
+  );
+
+  const handleContentSizeChange = useCallback(
+    (_w: number, nextHeight: number) => {
+      if (Math.abs(contentHeightRef.current - nextHeight) <= 0.5) return;
+      contentHeightRef.current = nextHeight;
+      setContentHeight(nextHeight);
+      syncBounds(viewportHeightRef.current, nextHeight);
+    },
+    [syncBounds],
+  );
+
+  const handleRequestScrollTo = useCallback((offsetY: number) => {
+    scrollOffsetRef.current = offsetY;
+    setScrollOffset(offsetY);
+    scrollViewRef.current?.scrollTo({ y: offsetY, animated: false });
+  }, []);
+
+  const webScrollProps =
+    Platform.OS === "web"
+      ? ({ dataSet: { arcadeScrollHidden: "true" } } as any)
+      : {};
+
+  return (
+    <View style={styles.sidebarScrollShell} onLayout={handleViewportLayout}>
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.sidebarScrollView}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={handleScroll}
+        onContentSizeChange={handleContentSizeChange}
+        contentContainerStyle={styles.sidebarScrollContent}
+        {...webScrollProps}
+      >
         <SidebarInteractiveBox
           liftY={-2.5}
           hoverScale={1.02}
@@ -456,23 +585,21 @@ export default function StudioSidebar({
             "sql_databases",
             "backend_apis",
           ] as const
-        ).map(
-          (tKey) => {
-            const meta = TrackThemes[tKey];
-            const isSelected = activeTrack === tKey;
-            const isTrackLocked = meta.isPro && !isPremium;
-            return (
-              <SidebarTrackButton
-                key={tKey}
-                trackKey={tKey}
-                isSelected={isSelected}
-                isTrackLocked={isTrackLocked}
-                onPress={() => onSwitchTrack(tKey)}
-                styles={styles}
-              />
-            );
-          },
-        )}
+        ).map((tKey) => {
+          const meta = TrackThemes[tKey];
+          const isSelected = activeTrack === tKey;
+          const isTrackLocked = meta.isPro && !isPremium;
+          return (
+            <SidebarTrackButton
+              key={tKey}
+              trackKey={tKey}
+              isSelected={isSelected}
+              isTrackLocked={isTrackLocked}
+              onPress={() => onSwitchTrack(tKey)}
+              styles={styles}
+            />
+          );
+        })}
 
         <View style={styles.progressCard}>
           <View style={styles.progressHeader}>
@@ -497,10 +624,8 @@ export default function StudioSidebar({
         <Text style={[styles.sectionTitle, { marginTop: 18 }]}>
           CHAPTERS & MODULES
         </Text>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.modulesScrollContent}
-        >
+
+        <View style={styles.modulesList}>
           {loading ? (
             <ActivityIndicator
               color={colors.textPrimary}
@@ -550,7 +675,8 @@ export default function StudioSidebar({
                         style={[
                           styles.sidebarChapterBanner,
                           idx > 0 && { marginTop: 10 },
-                          isChapterCleared && styles.sidebarChapterBannerCleared,
+                          isChapterCleared &&
+                            styles.sidebarChapterBannerCleared,
                         ]}
                       >
                         <View
@@ -624,15 +750,94 @@ export default function StudioSidebar({
               });
             })()
           )}
-        </ScrollView>
-      </>
-    );
-  }
+        </View>
+      </ScrollView>
+
+      {railMetrics.showTopFade && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.scrollEdgeFade,
+            styles.scrollEdgeFadeTop,
+            Platform.OS === "web"
+              ? ({
+                  backgroundImage: `linear-gradient(to bottom, ${colors.surface}, transparent)`,
+                } as any)
+              : { backgroundColor: colors.surface, opacity: 0.72 },
+          ]}
+        />
+      )}
+
+      {railMetrics.showBottomFade && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.scrollEdgeFade,
+            styles.scrollEdgeFadeBottom,
+            Platform.OS === "web"
+              ? ({
+                  backgroundImage: `linear-gradient(to top, ${colors.surface}, transparent)`,
+                } as any)
+              : { backgroundColor: colors.surface, opacity: 0.72 },
+          ]}
+        />
+      )}
+
+      <ArcadeScrollRail
+        viewportHeight={viewportHeight}
+        contentHeight={contentHeight}
+        scrollOffset={clampedScrollOffset}
+        accentColor={currentTrackTheme.stickerBg}
+        onRequestScrollTo={handleRequestScrollTo}
+        topInset={railInset}
+        bottomInset={railInset}
+        testID="studio-sidebar-scroll-rail"
+      />
+    </View>
+  );
+}
+
+export default function StudioSidebar({
+  isCompactStudio,
+  sidebarCollapsed,
+  mobileDrawerOpen,
+  onCloseMobileDrawer,
+  onBackToMap,
+  activeTrack,
+  isPremium,
+  onSwitchTrack,
+  completedCount,
+  currentLessons,
+  progressPercent,
+  loading,
+  completedLessons,
+  selectedLesson,
+  onSelectLesson,
+}: StudioSidebarProps) {
+  const styles = useThemedStyles(getStyles);
+
+  const paneProps: SidebarCurriculumScrollPaneProps = {
+    onCloseMobileDrawer,
+    onBackToMap,
+    activeTrack,
+    isPremium,
+    onSwitchTrack,
+    completedCount,
+    currentLessons,
+    progressPercent,
+    loading,
+    completedLessons,
+    selectedLesson,
+    onSelectLesson,
+    styles,
+  };
 
   return (
     <>
       {!isCompactStudio && !sidebarCollapsed && (
-        <View style={styles.sidebar}>{renderCurriculumList()}</View>
+        <View style={styles.sidebar}>
+          <SidebarCurriculumScrollPane {...paneProps} />
+        </View>
       )}
 
       {isCompactStudio && mobileDrawerOpen && (
@@ -647,7 +852,7 @@ export default function StudioSidebar({
                 <Text style={styles.drawerCloseText}>✕</Text>
               </Pressable>
             </View>
-            {renderCurriculumList()}
+            <SidebarCurriculumScrollPane {...paneProps} />
           </View>
           <Pressable
             style={styles.drawerBackdrop}
@@ -666,7 +871,34 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       borderRightWidth: 2,
       borderRightColor: StudioColors.border,
       backgroundColor: StudioColors.surface,
-      padding: 14,
+      overflow: "hidden",
+    },
+    sidebarScrollShell: {
+      flex: 1,
+      position: "relative",
+      overflow: "hidden",
+    },
+    sidebarScrollView: {
+      flex: 1,
+    },
+    sidebarScrollContent: {
+      paddingTop: 14,
+      paddingBottom: 22,
+      paddingLeft: 14,
+      paddingRight: 26,
+    },
+    scrollEdgeFade: {
+      position: "absolute",
+      left: 0,
+      right: 22,
+      height: 22,
+      zIndex: 20,
+    },
+    scrollEdgeFadeTop: {
+      top: 0,
+    },
+    scrollEdgeFadeBottom: {
+      bottom: 0,
     },
     drawerOverlay: {
       position: "absolute",
@@ -683,7 +915,7 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       backgroundColor: StudioColors.surface,
       borderRightWidth: 2,
       borderRightColor: StudioColors.border,
-      padding: 14,
+      overflow: "hidden",
       zIndex: 252,
     },
     drawerBackdrop: {
@@ -695,7 +927,8 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      marginBottom: 14,
+      paddingHorizontal: 14,
+      paddingTop: 14,
       paddingBottom: 10,
       borderBottomWidth: 2,
       borderBottomColor: StudioColors.border,
@@ -875,10 +1108,8 @@ const getStyles = (StudioColors: StudioThemeColors) =>
       borderRightWidth: 1.5,
       borderRightColor: StudioColors.ink,
     },
-    modulesScrollContent: {
-      paddingTop: 5,
-      paddingBottom: 16,
-      paddingHorizontal: 5,
+    modulesList: {
+      paddingTop: 2,
     },
     lessonCard: {
       paddingVertical: 9,

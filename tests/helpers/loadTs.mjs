@@ -35,10 +35,35 @@ export function clearModuleCache() {
   moduleCache.clear();
 }
 
+function toDataAttrKey(key) {
+  return `data-${String(key).replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+}
+
 function createHostComponent(tagName) {
-  return function MockHost({ children, style, accessibilityLabel, accessibilityRole, accessibilityState, ...rest }) {
+  return function MockHost({
+    children,
+    style,
+    testID,
+    dataSet,
+    accessibilityLabel,
+    accessibilityRole,
+    accessibilityState,
+    ...rest
+  }) {
     const resolvedStyle = typeof style === "function" ? style({ pressed: false }) : style;
+    const dataAttrs = {};
+    if (testID) {
+      dataAttrs["data-testid"] = testID;
+    }
+    if (dataSet && typeof dataSet === "object") {
+      for (const [k, v] of Object.entries(dataSet)) {
+        if (v !== undefined && v !== null) {
+          dataAttrs[toDataAttrKey(k)] = String(v);
+        }
+      }
+    }
     const flatProps = {
+      ...dataAttrs,
       ...(accessibilityLabel ? { "aria-label": accessibilityLabel } : {}),
       ...(accessibilityRole ? { role: accessibilityRole } : {}),
       ...(accessibilityState?.selected !== undefined
