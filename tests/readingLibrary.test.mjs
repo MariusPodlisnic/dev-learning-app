@@ -3,6 +3,14 @@ import test from "node:test";
 import { loadTsModule } from "./helpers/loadTs.mjs";
 
 const {
+  getArticlesForSubject,
+  getReadingSubjectProgress,
+  READING_ARTICLES,
+  READING_SUBJECTS,
+  searchReadingArticles,
+} = loadTsModule("src/constants/readingLibrary/index.ts");
+
+const {
   getReadingLibraryState,
   hydrateReadingLibraryState,
   mergeReadingLibraryState,
@@ -67,4 +75,53 @@ test("mergeReadingLibraryState unions xpAwardedIds monotonically and uses latest
   const hydrated = hydrateReadingLibraryState(tied);
   assert.equal(hydrated.readIds["url-journey"], true);
   assert.equal(hydrated.readIds["btree-indexes"], true);
+});
+
+test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed interactive articles", () => {
+  assert.equal(READING_SUBJECTS.length, 6);
+  assert.equal(READING_ARTICLES.length, 22);
+  const subjectIds = new Set(READING_SUBJECTS.map((s) => s.id));
+  const articleIds = new Set();
+  for (const article of READING_ARTICLES) {
+    assert.ok(subjectIds.has(article.subjectId));
+    assert.equal(
+      articleIds.has(article.id),
+      false,
+      `Duplicate article id: ${article.id}`,
+    );
+    articleIds.add(article.id);
+    assert.ok(article.readMinutes >= 2 && article.readMinutes <= 8);
+    assert.ok(article.tldr.length >= 25);
+    assert.ok(article.sections.length >= 2 && article.sections.length <= 4);
+    assert.ok(article.whyItMatters.length >= 20);
+    assert.ok(article.commonMyth.length >= 20);
+    assert.ok(article.keywords.length >= 3);
+    const d = article.diagram;
+    if (d.kind === "pipeline_steps") assert.ok(d.steps.length >= 3);
+    else if (d.kind === "toggle_compare") assert.ok(d.modes.length >= 2);
+    else if (d.kind === "layered_stack") assert.ok(d.layers.length >= 3);
+    else if (d.kind === "matrix_grid") assert.ok(d.options.length >= 3);
+    else assert.fail(`Unknown diagram kind: ${d.kind}`);
+  }
+
+  assert.equal(getArticlesForSubject("internet").length, 4);
+  assert.equal(getArticlesForSubject("computers").length, 4);
+  assert.equal(getArticlesForSubject("databases").length, 4);
+  assert.equal(getArticlesForSubject("architecture").length, 4);
+  assert.equal(getArticlesForSubject("security").length, 3);
+  assert.equal(getArticlesForSubject("ai_modern").length, 3);
+
+  const prog = getReadingSubjectProgress("internet", {
+    [getArticlesForSubject("internet")[0].id]: true,
+  });
+  assert.equal(prog.readCount, 1);
+  assert.equal(prog.totalCount, 4);
+  assert.equal(prog.ratio, 0.25);
+
+  assert.deepEqual(searchReadingArticles("   "), []);
+  assert.ok(
+    searchReadingArticles("B-Tree").some((a) => a.subjectId === "databases"),
+  );
+  assert.ok(searchReadingArticles("JWT").some((a) => a.subjectId === "security"));
+  assert.ok(searchReadingArticles("LLM").some((a) => a.subjectId === "ai_modern"));
 });
