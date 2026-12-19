@@ -33,6 +33,11 @@ import {
 } from "../utils/miniBuilds";
 import { loadPyodideScript } from "../utils/pyodideRunner";
 import {
+  getReadingLibraryState,
+  hydrateReadingLibraryState,
+  subscribeReadingLibrary,
+} from "../utils/readingLibraryState";
+import {
   readSavedSnippets,
   replaceScratchpadSnippetsFromCloud,
   STORAGE_SCRATCHPAD_DRAFT_KEY,
@@ -139,6 +144,7 @@ export function useStudioSync({
       scratchpadSnippets: readSavedSnippets(),
       arcadeRecords: getArcadeRecordsState(),
       completedMiniBuilds: readCompletedMiniBuilds(),
+      readingLibrary: getReadingLibraryState(),
     };
   }
   const latestGuestStateRef = useRef<CloudProgressState>({
@@ -228,6 +234,9 @@ export function useStudioSync({
           ...readCompletedMiniBuilds(),
           ...snapshot.completedMiniBuilds,
         });
+      }
+      if (snapshot.readingLibrary) {
+        hydrateReadingLibraryState(snapshot.readingLibrary);
       }
     } finally {
       suppressCozyPushRef.current = false;
@@ -665,10 +674,12 @@ export function useStudioSync({
     const unsubHeatmap = subscribeActivityHeatmap(triggerCozyPush);
     const unsubSnippets = subscribeScratchpadSnippets(triggerCozyPush);
     const unsubRecords = subscribeArcadeRecords(triggerCozyPush);
+    const unsubLibrary = subscribeReadingLibrary(triggerCozyPush);
     return () => {
       unsubHeatmap();
       unsubSnippets();
       unsubRecords();
+      unsubLibrary();
     };
   }, [session?.user?.id]);
 
