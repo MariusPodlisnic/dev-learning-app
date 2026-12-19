@@ -467,21 +467,33 @@ test("Showcase route (/explore) renders Lo-Fi Arcade Orbit showcase cleanly and 
 
   try {
     const { page, pageErrors } = session;
-    // Cosmic word-merge intro runs on entry before revealing Showcase options
+    // Cosmic word-merge intro runs on entry without a Skip Intro button or loading bar before revealing Showcase options
     await page.getByTestId("showcase-cosmic-intro").waitFor({ timeout: 5000 });
-    await page.getByLabel("Skip cosmic intro animation").waitFor({ timeout: 5000 });
+    assert.equal(
+      await page.getByLabel("Skip cosmic intro animation").count(),
+      0,
+    );
     await page.waitForSelector("text=Begin Your Adventure", { timeout: 15000 });
-    await page.waitForSelector("text=Live Python 3.11 Studio", { timeout: 5000 });
+    await page.waitForSelector("text=Python 3.11 Studio", { timeout: 5000 });
+    await page.waitForSelector("text=Visual Algorithm Lab", { timeout: 5000 });
     await page.waitForSelector("text=FREE TRACK", { timeout: 5000 });
     await page.waitForSelector("text=DEVY PRO", { timeout: 5000 });
 
-    // Replay intro trigger restarts the cosmic opening cleanly and can be skipped
+    // Replay intro trigger restarts the cosmic opening cleanly without a Skip Intro button
     await page.getByLabel("Replay cosmic hologram intro").click();
-    await page.getByLabel("Skip cosmic intro animation").waitFor({ timeout: 5000 });
-    await page.getByLabel("Skip cosmic intro animation").click();
-    await page.waitForSelector("text=Begin Your Adventure", { timeout: 5000 });
+    await page.getByTestId("showcase-cosmic-intro").waitFor({ timeout: 5000 });
+    assert.equal(
+      await page.getByLabel("Skip cosmic intro animation").count(),
+      0,
+    );
+    await page.waitForSelector("text=Begin Your Adventure", { timeout: 15000 });
 
     const bodyText = await page.locator("body").innerText();
+    assert.equal(bodyText.includes("LO-FI CODING STUDIO"), false);
+    assert.equal(bodyText.includes("Cozy retro vibes meet serious engineering"), false);
+    assert.equal(bodyText.includes("Six studio modes designed for deep flow"), false);
+    assert.equal(bodyText.includes("Master Python from your very first variable"), false);
+    assert.equal(bodyText.includes("Unlock the complete interview and backend architecture"), false);
     assert.equal(bodyText.includes("01 // KEY FEATURES"), false);
     assert.equal(bodyText.includes("02 // FREE & PRO TRACKS"), false);
 
