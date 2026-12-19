@@ -2194,3 +2194,52 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   );
   assert.ok(compactMissionText.includes("EASY MODE ACTIVE · 1 BLANK"));
 });
+
+test("ReadingDiagramCard renders all 4 interactive diagram primitives cleanly across dark and light modes", () => {
+  const { default: ReadingDiagramCard } = loadTsModule(
+    "src/components/ReadingDiagramCard.tsx",
+  );
+  const { READING_ARTICLES } = loadTsModule(
+    "src/constants/readingLibrary/index.ts",
+  );
+
+  const sampleKinds = [
+    "pipeline_steps",
+    "toggle_compare",
+    "layered_stack",
+    "matrix_grid",
+  ];
+  for (const kind of sampleKinds) {
+    const article = READING_ARTICLES.find((a) => a.diagram.kind === kind);
+    assert.ok(article, `Expected sample article for diagram kind ${kind}`);
+    for (const mode of ["dark", "light"]) {
+      const text = visibleText(
+        renderThemed(
+          React.createElement(ReadingDiagramCard, {
+            diagram: article.diagram,
+            accent: "#38BDF8",
+            articleId: article.id,
+          }),
+          mode,
+        ),
+      );
+      assert.ok(
+        text.includes(article.diagram.title),
+        `Expected diagram title for ${kind} in ${mode}`,
+      );
+      if (kind === "pipeline_steps") {
+        assert.ok(text.includes("STEP 1 /"));
+        assert.ok(text.includes(article.diagram.steps[0].label));
+      } else if (kind === "toggle_compare") {
+        assert.ok(text.includes(article.diagram.modes[0].label));
+        assert.ok(text.includes(article.diagram.modes[0].metric));
+      } else if (kind === "layered_stack") {
+        assert.ok(text.includes(article.diagram.layers[0].label));
+        assert.ok(text.includes(article.diagram.layers[0].metric));
+      } else if (kind === "matrix_grid") {
+        assert.ok(text.includes(article.diagram.options[0].title));
+        assert.ok(text.includes("BEST FOR"));
+      }
+    }
+  }
+});
