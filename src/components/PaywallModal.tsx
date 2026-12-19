@@ -35,6 +35,8 @@ interface PaywallModalProps {
   totalModules?: number;
   algoModulesCount?: number;
   sysDesignModulesCount?: number;
+  sqlModulesCount?: number;
+  apiModulesCount?: number;
   xpPoints?: number;
   completedCount?: number;
   streakCount?: number;
@@ -86,9 +88,11 @@ export default function PaywallModal({
   onClose,
   onUpgrade,
   loading,
-  totalModules = 64,
-  algoModulesCount = 20,
-  sysDesignModulesCount = 20,
+  totalModules = 200,
+  algoModulesCount = 45,
+  sysDesignModulesCount = 45,
+  sqlModulesCount = 30,
+  apiModulesCount = 30,
   hasSession = false,
   triggerContext,
   freePreviewLessonTitle,
@@ -98,27 +102,28 @@ export default function PaywallModal({
   const styles = useThemedStyles(createStyles);
   const [selectedPlan, setSelectedPlan] = useState<PaywallPlanId>("annual");
   const activePlan = PLANS.find((p) => p.id === selectedPlan) || PLANS[1];
+  const backendSqlTotal = sqlModulesCount + apiModulesCount;
 
   const proFeatures = [
     {
       icon: "01",
-      title: `Algorithms & Data Structures (${algoModulesCount} Labs)`,
-      desc: "Step-by-step memory visualizations, sliding windows & Big-O verification",
+      title: `Algorithms & DS (${algoModulesCount} Modules)`,
+      desc: "Two Pointers, Trees, Graphs, Heaps, DP & 8 Visual Algo Lab engines",
     },
     {
       icon: "02",
-      title: `System Design Sandboxes (${sysDesignModulesCount} Labs)`,
-      desc: "Load balancers, LRU caching, rate limiters & distributed sharding",
+      title: `System Design (${sysDesignModulesCount} Modules)`,
+      desc: "Load balancers, Redis caching, rate limiters, sharding & queues",
     },
     {
       icon: "03",
-      title: `SQL Workbench + Backend APIs & Security (104 Stages)`,
-      desc: "Live SQLite JOINs/CTEs/Window Functions + REST routing, JWT auth, RBAC, CORS, XSS, SSRF & CSRF",
+      title: `SQLite & Backend APIs (${backendSqlTotal} Modules)`,
+      desc: "Live SQLite JOINs/CTEs/Windows + HTTP inspector, JWT auth & OWASP",
     },
     {
       icon: "04",
-      title: `Mock Interviews & Verified Solutions (${totalModules} Modules)`,
-      desc: "25-min timed SWE Interview Loops, 1-click solutions & Pro Bug Hunt arenas",
+      title: `Pro Arcade, Solutions & Diplomas`,
+      desc: "25 Bug Hunts, Refactor Golf, 25-min Mock Interviews & verified diplomas",
     },
   ];
 
@@ -173,8 +178,8 @@ export default function PaywallModal({
 
         <Text style={styles.title}>Full Engineering Edition</Text>
         <Text style={styles.subtitle}>
-          Accelerate your interview prep and system architecture skills with
-          unrestricted access to all {totalModules} interactive modules.
+          Unlock all {totalModules} interactive modules across 5 tracks, live
+          SQLite &amp; HTTP workbenches, and Pro Arcade arenas.
         </Text>
 
         <View style={styles.featuresList}>
