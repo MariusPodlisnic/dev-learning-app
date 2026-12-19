@@ -361,6 +361,7 @@ export default function HomeScreen() {
     source: "header",
   });
   const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
+  const [libraryHomeResetTick, setLibraryHomeResetTick] = useState<number>(0);
   const [studioZenMode, setStudioZenMode] = useState<boolean>(false);
   const [drillClearBanner, setDrillClearBanner] =
     useState<DrillClearBannerState | null>(null);
@@ -1247,10 +1248,17 @@ export default function HomeScreen() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  function handleChangeViewMode(mode: ViewMode) {
+    if (mode === "library") {
+      setLibraryHomeResetTick((prev) => prev + 1);
+    }
+    setViewMode(mode);
+  }
+
   function handleExecuteCommandAction(action: CommandAction) {
     switch (action.type) {
       case "view_mode":
-        setViewMode(action.mode);
+        handleChangeViewMode(action.mode);
         return;
       case "route":
         router.push(action.href);
@@ -1462,7 +1470,7 @@ export default function HomeScreen() {
       {!(viewMode === "studio" && studioZenMode) && (
         <AppHeader
           viewMode={viewMode}
-          onChangeViewMode={setViewMode}
+          onChangeViewMode={handleChangeViewMode}
           isCompactHeader={isCompactHeader}
           pyodideReady={pyodideReady}
           themeMode={themeMode}
@@ -1526,7 +1534,7 @@ export default function HomeScreen() {
           resumeLesson={hasSavedDraft && selectedLesson ? selectedLesson : null}
           onSelectTrack={handleSwitchTrack}
           onSelectLesson={handleSelectLesson}
-          onNavigateMode={(mode) => setViewMode(mode)}
+          onNavigateMode={handleChangeViewMode}
         />
       ) : viewMode === "roadmap" ? (
         <RoadmapTree
@@ -1788,6 +1796,7 @@ export default function HomeScreen() {
               />
             ) : viewMode === "library" ? (
               <ReadingLibraryScreen
+                key={`library-${libraryHomeResetTick}`}
                 onAwardReadXp={(earned) => handleAwardFlashcardXp(earned)}
               />
             ) : viewMode === "league" ? (
@@ -1802,7 +1811,7 @@ export default function HomeScreen() {
                     "Sign in to opt into the live Weekly League leaderboard.",
                   )
                 }
-                onNavigateMode={(mode) => setViewMode(mode)}
+                onNavigateMode={handleChangeViewMode}
               />
             ) : (
               <AchievementsHall
@@ -1813,7 +1822,7 @@ export default function HomeScreen() {
                 completedChallenges={completedChallenges}
                 peekedSolutions={peekedSolutions}
                 solvedIncidents={solvedIncidents}
-                onNavigateMode={(mode) => setViewMode(mode)}
+                onNavigateMode={handleChangeViewMode}
               />
             )}
           </Suspense>
@@ -2194,7 +2203,7 @@ export default function HomeScreen() {
         <MobileThumbNav
           viewMode={viewMode}
           isPremium={effectiveIsPremium}
-          onChangeViewMode={setViewMode}
+          onChangeViewMode={handleChangeViewMode}
         />
       )}
 

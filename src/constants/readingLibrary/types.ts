@@ -82,6 +82,7 @@ export interface ReadingArticleSection {
 export interface ReadingArticle {
   id: string;
   subjectId: ReadingSubjectId;
+  icon: StudioIconName;
   title: string;
   readMinutes: number;
   tldr: string;

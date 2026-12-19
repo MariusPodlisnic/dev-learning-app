@@ -18,6 +18,10 @@ import {
   type LevelAvatarIconName,
 } from "./icons/levelAvatarSvgs";
 import {
+  LIBRARY_ICON_INNER_SVG,
+  type LibraryIconName,
+} from "./icons/librarySvgs";
+import {
   NAVIGATION_ICON_INNER_SVG,
   type NavigationIconName,
 } from "./icons/navigationSvgs";
@@ -95,7 +99,8 @@ export type StudioIconName =
   | CoreStudioIconName
   | NavigationIconName
   | CrtChannelIconName
-  | LevelAvatarIconName;
+  | LevelAvatarIconName
+  | LibraryIconName;
 
 const CORE_ICON_INNER_SVG: Record<CoreStudioIconName, string> = {
   crown: `
@@ -565,6 +570,7 @@ const STUDIO_ICON_INNER_SVG: Record<StudioIconName, string> = {
   ...NAVIGATION_ICON_INNER_SVG,
   ...CRT_CHANNEL_INNER_SVG,
   ...LEVEL_AVATAR_INNER_SVG,
+  ...LIBRARY_ICON_INNER_SVG,
 };
 
 export const EMOJI_TO_STUDIO_ICON: Record<string, StudioIconName> = {

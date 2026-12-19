@@ -463,12 +463,13 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     await page.getByLabel("Run command: Python Playground (playground.py)").click();
     await page.waitForSelector("text=PLAYGROUND.PY · FREE PYTHON 3.11 SCRATCHPAD", { timeout: 5000 });
 
-    // Tech Reading Library opens from Header, renders 6 subjects, opens 2-pane reader + interactive diagram, and marks article as read
+    // Tech Reading Library opens from Header, renders 6 subjects, opens 2-pane reader + custom article icon + interactive diagram, marks article as read, and clicking LIBRARY again resets back to the main hub
     await page.getByLabel("Open Tech Reading Library").first().click();
     await page.getByTestId("reading-library-screen").waitFor({ timeout: 10000 });
     await page.waitForSelector("text=Tech Reading Library", { timeout: 5000 });
     await page.getByTestId("library-subject-internet").click();
     await page.waitForSelector("text=What Happens When You Type a URL", { timeout: 5000 });
+    await page.getByTestId("article-hero-icon-lib_url_journey").waitFor({ timeout: 5000 });
     await page.getByTestId("reading-diagram-pipeline_steps").waitFor({ timeout: 5000 });
     await page.getByTestId("library-mark-read-btn").click();
     await page.waitForSelector("text=✓ Marked as Read", { timeout: 5000 });
@@ -479,6 +480,9 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
       libraryOverflowX <= 1,
       `Expected no horizontal overflow in Reading Library, got ${libraryOverflowX}`,
     );
+    await page.getByLabel("Open Tech Reading Library").first().click();
+    await page.getByTestId("library-subject-internet").waitFor({ timeout: 5000 });
+    await page.waitForSelector("text=Tech Reading Library", { timeout: 5000 });
 
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join("; ")}`);
   } finally {
@@ -682,15 +686,18 @@ test("Mobile viewport (390x844): PWA manifest, compact header, Quick Jump, Pixel
     await page.waitForSelector("text=CART-07 · CODE REFACTOR & BIG-O GOLF", { timeout: 10000 });
     await assertZeroMobileOverflow(page, "Code Refactor Golf");
 
-    // Mobile bottom thumb nav -> Tech Reading Library fits cleanly at 390px
+    // Mobile bottom thumb nav -> Tech Reading Library fits cleanly at 390px and tapping Read again resets to the main Library hub
     await page.getByLabel("Tech Reading Library", { exact: true }).first().click();
     await page.getByTestId("reading-library-screen").waitFor({ timeout: 10000 });
     await assertZeroMobileOverflow(page, "Tech Reading Library (Hub)");
     await page.getByTestId("library-subject-internet").click();
     await page.waitForSelector("text=What Happens When You Type a URL", { timeout: 5000 });
     await page.getByText("What Happens When You Type a URL").first().click();
+    await page.getByTestId("article-hero-icon-lib_url_journey").waitFor({ timeout: 5000 });
     await page.getByTestId("reading-diagram-pipeline_steps").waitFor({ timeout: 5000 });
     await assertZeroMobileOverflow(page, "Tech Reading Library (Article Reader)");
+    await page.getByLabel("Tech Reading Library", { exact: true }).first().click();
+    await page.getByTestId("library-subject-internet").waitFor({ timeout: 5000 });
 
     // Mobile bottom thumb nav -> Code Studio fits cleanly at 390px
     await page.getByLabel("Code Studio", { exact: true }).click();

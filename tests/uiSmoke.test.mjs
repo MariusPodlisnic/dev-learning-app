@@ -2271,14 +2271,17 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   assert.ok(hubText.includes("Security & Auth Essentials"));
   assert.ok(hubText.includes("AI & Modern Tech"));
 
-  const readerText = visibleText(
-    renderThemed(
-      React.createElement(ReadingLibraryScreen, {
-        onAwardReadXp: () => {},
-        initialSubjectId: "internet",
-        initialArticleId: "url-journey",
-      }),
-    ),
+  const readerHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "internet",
+      initialArticleId: "url-journey",
+    }),
+  );
+  const readerText = visibleText(readerHtml);
+  assert.ok(
+    readerHtml.includes("article-hero-icon-lib_url_journey"),
+    "Expected custom article hero icon box in reader header",
   );
   assert.ok(readerText.includes("What Happens When You Type a URL"));
   assert.ok(readerText.includes("TL;DR"));
@@ -2288,6 +2291,34 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   assert.ok(readerText.includes("Mark as Read (+15 XP)"));
   assert.equal(readerText.includes("LAUNCH IN CODE STUDIO"), false);
   assert.equal(readerText.includes("Practice in Studio"), false);
+
+  // Verify every subject and reading page renders its own unique custom SVG icon via StudioIcon
+  const { READING_ARTICLES, READING_SUBJECTS } = loadTsModule(
+    "src/constants/readingLibrary/index.ts",
+  );
+  const { StudioIcon } = loadTsModule("src/components/StudioIcon.tsx");
+  const renderedIconSvgs = new Set();
+  for (const subject of READING_SUBJECTS) {
+    const iconHtml = renderThemed(
+      React.createElement(StudioIcon, { name: subject.icon, size: 24 }),
+    );
+    const svgMatch = iconHtml.match(/<svg[\s\S]*?<\/svg>/);
+    assert.ok(svgMatch, `Expected SVG output for subject icon ${subject.icon}`);
+    renderedIconSvgs.add(svgMatch[0]);
+  }
+  for (const article of READING_ARTICLES) {
+    const iconHtml = renderThemed(
+      React.createElement(StudioIcon, { name: article.icon, size: 24 }),
+    );
+    const svgMatch = iconHtml.match(/<svg[\s\S]*?<\/svg>/);
+    assert.ok(svgMatch, `Expected SVG output for reading icon ${article.icon}`);
+    renderedIconSvgs.add(svgMatch[0]);
+  }
+  assert.equal(
+    renderedIconSvgs.size,
+    READING_SUBJECTS.length + READING_ARTICLES.length,
+    "Expected all 6 subjects and 22 reading articles to render 28 unique custom SVG icons",
+  );
 
   // Important #4: inline backticks in prose and diagrams must render as styled code without literal backticks
   const btreeHtml = renderThemed(
