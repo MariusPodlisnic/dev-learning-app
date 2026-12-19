@@ -179,9 +179,9 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     assert.equal(resetHubTitle.trim(), "Devy");
 
     // Selecting a track section and clicking it again teleports directly to the Skill Map Roadmap on that track's next lesson
-    await page.getByLabel("Select System Design").click();
+    await page.getByLabel("Select System Architecture").click();
     await page.waitForSelector("text=EXPLORE SYSTEMS", { timeout: 5000 });
-    await page.getByLabel("Select System Design").click();
+    await page.getByLabel("Select System Architecture").click();
     await page.getByTestId("roadmap-astral-chart").waitFor({ timeout: 5000 });
     await page.getByText("HOME").first().click();
     await page.getByTestId("home-radial-compass").waitFor({ timeout: 5000 });

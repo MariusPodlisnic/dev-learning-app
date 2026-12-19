@@ -1933,6 +1933,8 @@ test("PaywallModal displays Polar trust copy and checkout error feedback cleanly
   assert.ok(paywallText.includes("$3.99"));
   assert.ok(paywallText.includes("$24 billed yearly"));
   assert.ok(paywallText.includes("$39"));
+  assert.ok(paywallText.includes("200 interactive modules across 5 tracks"));
+  assert.ok(paywallText.includes("SQLite & Backend APIs (60 Modules)"));
   assert.ok(paywallText.includes("Checkout service temporarily unavailable."));
 });
 
