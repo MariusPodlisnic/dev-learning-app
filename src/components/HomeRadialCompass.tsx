@@ -1078,18 +1078,12 @@ export default function HomeRadialCompass({
 
   const handleDockSlicePress = useCallback(
     (idx: number) => {
-      const nowMs = Date.now();
-      const dblIdx = resolveCompassSliceDoubleClickIdx(
-        lastSliceTapRef.current,
-        idx,
-        nowMs,
-      );
-      if (dblIdx >= 0) {
+      if (lockedIdxRef.current === idx) {
         lastSliceTapRef.current = null;
-        openSliceRoadmap(dblIdx);
+        openSliceRoadmap(idx);
         return;
       }
-      lastSliceTapRef.current = { idx, timestampMs: nowMs };
+      lastSliceTapRef.current = { idx, timestampMs: Date.now() };
       focusAndSpotlightSlice(idx);
     },
     [focusAndSpotlightSlice, openSliceRoadmap],
@@ -1256,8 +1250,13 @@ export default function HomeRadialCompass({
           lastSliceTapRef.current = null;
           openSliceRoadmap(dblIdx);
         } else if (hit >= 0) {
-          lastSliceTapRef.current = { idx: hit, timestampMs: nowMs, x, y };
-          focusAndSpotlightSlice(hit);
+          if (lockedIdxRef.current === hit) {
+            lastSliceTapRef.current = null;
+            openSliceRoadmap(hit);
+          } else {
+            lastSliceTapRef.current = { idx: hit, timestampMs: nowMs, x, y };
+            focusAndSpotlightSlice(hit);
+          }
         } else if (lockedIdxRef.current >= 0 && inHub) {
           clearSliceLock();
         }
