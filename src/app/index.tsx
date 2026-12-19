@@ -159,6 +159,9 @@ const SyntaxBlitzArena = React.lazy(
 const WeeklyLeaguePanel = React.lazy(
   () => import("../components/WeeklyLeaguePanel"),
 );
+const ReadingLibraryScreen = React.lazy(
+  () => import("../components/ReadingLibraryScreen"),
+);
 
 function ArenaLoadingFallback({
   label,
@@ -1362,9 +1365,11 @@ export default function HomeScreen() {
                         ? "Python 3.11 Playground | Devy"
                         : viewMode === "algolab"
                           ? "Visual Algorithm Lab | Devy"
-                          : viewMode === "league"
-                            ? "Weekly League Leaderboard | Devy"
-                            : "Devy | Python 3.11, Algorithms, Systems, SQL & APIs";
+                          : viewMode === "library"
+                            ? "Tech Reading Library | Devy"
+                            : viewMode === "league"
+                              ? "Weekly League Leaderboard | Devy"
+                              : "Devy | Python 3.11, Algorithms, Systems, SQL & APIs";
 
   const seoDescription =
     viewMode === "studio" && selectedLesson
@@ -1377,9 +1382,11 @@ export default function HomeScreen() {
             ? "Race the 60-second clock to predict outputs and spot syntax bugs in Devy."
             : viewMode === "algolab"
               ? "Step through 8 visual algorithm engines and live side-by-side Big-O races in the Devy Visual Algorithm Lab."
-              : viewMode === "league"
-                ? "Track your weekly XP rank against cozy ghost rivals and climb the Devy Weekly League ladder."
-                : "Interactive Python 3.11 Studio, Visual Algorithm Lab, live SQLite & Backend API workbenches, and 8 coding mini-games across 5 skill tracks.";
+              : viewMode === "library"
+                ? "Explore 6 core tech subjects and 22 illustrated visual articles with interactive diagrams — 100% free in the Devy Reading Library."
+                : viewMode === "league"
+                  ? "Track your weekly XP rank against cozy ghost rivals and climb the Devy Weekly League ladder."
+                  : "Interactive Python 3.11 Studio, Visual Algorithm Lab, live SQLite & Backend API workbenches, and 8 coding mini-games across 5 skill tracks.";
 
   const activeBackdropAccent =
     viewMode === "arcade"
@@ -1388,7 +1395,7 @@ export default function HomeScreen() {
         ? StudioColors.coral
         : viewMode === "blitz" || viewMode === "league"
           ? StudioColors.lime
-          : viewMode === "flashcards"
+          : viewMode === "flashcards" || viewMode === "library"
             ? StudioColors.mint
             : viewMode === "detective"
               ? "#38BDF8"
@@ -1575,6 +1582,7 @@ export default function HomeScreen() {
         viewMode === "refactor" ||
         viewMode === "interview" ||
         viewMode === "algolab" ||
+        viewMode === "library" ||
         viewMode === "achievements" ||
         viewMode === "league" ? (
         <View style={{ flex: 1 }}>
@@ -1612,7 +1620,9 @@ export default function HomeScreen() {
                                       ? "Preparing Interview Packet..."
                                       : viewMode === "algolab"
                                     ? "Loading Algorithm Lab..."
-                                    : viewMode === "league"
+                                    : viewMode === "library"
+                                      ? "Opening Tech Reading Library..."
+                                      : viewMode === "league"
                                       ? "Loading Weekly League..."
                                       : "Loading Trophy Hall..."
                   }
@@ -1775,6 +1785,10 @@ export default function HomeScreen() {
                   })
                 }
                 onBackToMap={() => setViewMode("roadmap")}
+              />
+            ) : viewMode === "library" ? (
+              <ReadingLibraryScreen
+                onAwardReadXp={(earned) => handleAwardFlashcardXp(earned)}
               />
             ) : viewMode === "league" ? (
               <WeeklyLeaguePanel

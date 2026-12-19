@@ -2196,3 +2196,150 @@ test("StudioCodeEditor renders Guided Easy Mode toggle + Fill 1 Blank button, an
   );
   assert.ok(compactMissionText.includes("EASY MODE ACTIVE · 1 BLANK"));
 });
+
+test("ReadingDiagramCard renders all 4 interactive diagram primitives cleanly across dark and light modes", () => {
+  const { default: ReadingDiagramCard } = loadTsModule(
+    "src/components/ReadingDiagramCard.tsx",
+  );
+  const { READING_ARTICLES } = loadTsModule(
+    "src/constants/readingLibrary/index.ts",
+  );
+
+  const sampleKinds = [
+    "pipeline_steps",
+    "toggle_compare",
+    "layered_stack",
+    "matrix_grid",
+  ];
+  for (const kind of sampleKinds) {
+    const article = READING_ARTICLES.find((a) => a.diagram.kind === kind);
+    assert.ok(article, `Expected sample article for diagram kind ${kind}`);
+    for (const mode of ["dark", "light"]) {
+      const text = visibleText(
+        renderThemed(
+          React.createElement(ReadingDiagramCard, {
+            diagram: article.diagram,
+            accent: "#38BDF8",
+            articleId: article.id,
+          }),
+          mode,
+        ),
+      );
+      assert.ok(
+        text.includes(article.diagram.title),
+        `Expected diagram title for ${kind} in ${mode}`,
+      );
+      if (kind === "pipeline_steps") {
+        assert.ok(text.includes("STEP 1 /"));
+        assert.ok(text.includes(article.diagram.steps[0].label));
+      } else if (kind === "toggle_compare") {
+        assert.ok(text.includes(article.diagram.modes[0].label));
+        assert.ok(text.includes(article.diagram.modes[0].metric));
+      } else if (kind === "layered_stack") {
+        assert.ok(text.includes(article.diagram.layers[0].label));
+        assert.ok(text.includes(article.diagram.layers[0].metric));
+      } else if (kind === "matrix_grid") {
+        assert.ok(text.includes(article.diagram.options[0].title));
+        assert.ok(text.includes("BEST FOR"));
+      }
+    }
+  }
+});
+
+test("ReadingLibraryScreen renders 6-subject hub and full standalone article reader without practice links", () => {
+  const { default: ReadingLibraryScreen } = loadTsModule(
+    "src/components/ReadingLibraryScreen.tsx",
+  );
+  const { resetReadingLibraryState } = loadTsModule(
+    "src/utils/readingLibraryState.ts",
+  );
+  resetReadingLibraryState();
+
+  const hubHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+    }),
+  );
+  const hubText = visibleText(hubHtml);
+  assert.ok(hubHtml.includes("reading-library-screen"));
+  assert.ok(hubText.includes("Tech Reading Library"));
+  assert.ok(hubText.includes("0 / 22 READ"));
+  assert.ok(hubText.includes("How the Internet Actually Works"));
+  assert.ok(hubText.includes("Under the Hood of Computers"));
+  assert.ok(hubText.includes("Databases & Storage Engines"));
+  assert.ok(hubText.includes("Software Engineering & Architecture"));
+  assert.ok(hubText.includes("Security & Auth Essentials"));
+  assert.ok(hubText.includes("AI & Modern Tech"));
+
+  const readerText = visibleText(
+    renderThemed(
+      React.createElement(ReadingLibraryScreen, {
+        onAwardReadXp: () => {},
+        initialSubjectId: "internet",
+        initialArticleId: "url-journey",
+      }),
+    ),
+  );
+  assert.ok(readerText.includes("What Happens When You Type a URL"));
+  assert.ok(readerText.includes("TL;DR"));
+  assert.ok(readerText.includes("INTERACTIVE DIAGRAM"));
+  assert.ok(readerText.includes("WHY IT MATTERS"));
+  assert.ok(readerText.includes("COMMON MYTH"));
+  assert.ok(readerText.includes("Mark as Read (+15 XP)"));
+  assert.equal(readerText.includes("LAUNCH IN CODE STUDIO"), false);
+  assert.equal(readerText.includes("Practice in Studio"), false);
+
+  // Important #4: inline backticks in prose and diagrams must render as styled code without literal backticks
+  const btreeHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "databases",
+      initialArticleId: "btree-indexes",
+    }),
+    "light",
+  );
+  const btreeText = visibleText(btreeHtml);
+  assert.equal(
+    btreeText.includes("`"),
+    false,
+    "Expected no raw markdown backticks in btree-indexes article reader",
+  );
+  assert.ok(btreeText.includes("EXPLAIN ANALYZE"));
+
+  const eventLoopHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "computers",
+      initialArticleId: "threads-event-loop",
+    }),
+    "light",
+  );
+  const eventLoopText = visibleText(eventLoopHtml);
+  assert.equal(
+    eventLoopText.includes("`"),
+    false,
+    "Expected no raw markdown backticks in threads-event-loop diagram or prose",
+  );
+  assert.ok(eventLoopText.includes("await fetch(...)"));
+
+  // Important #3: light-mode read check badge uses high-contrast emerald, not #6EE7B7 mint
+  const { toggleReadingArticleRead } = loadTsModule(
+    "src/utils/readingLibraryState.ts",
+  );
+  toggleReadingArticleRead("url-journey", 9000);
+  const lightHubHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "internet",
+      initialArticleId: null,
+    }),
+    "light",
+  );
+  assert.equal(
+    lightHubHtml.includes("color:rgb(110, 231, 183)") ||
+      lightHubHtml.includes("color:#6EE7B7"),
+    false,
+    "Expected no low-contrast #6EE7B7 text in light mode ReadingLibraryScreen",
+  );
+  resetReadingLibraryState();
+});

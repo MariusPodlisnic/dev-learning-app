@@ -14,6 +14,7 @@ export type NavigationIconName =
   | "nav_detective"
   | "nav_minibuilds"
   | "nav_algolab"
+  | "nav_library"
   | "nav_showcase"
   | "nav_achievements"
   | "nav_leaderboard"
@@ -156,6 +157,14 @@ export const NAVIGATION_ICON_INNER_SVG: Record<NavigationIconName, string> = {
     <rect x="7.5" y="16" width="4" height="8" rx="1" fill="#38BDF8" stroke="#111111" stroke-width="1.5"/>
     <rect x="14" y="10" width="4" height="14" rx="1" fill="#FFDE59" stroke="#111111" stroke-width="1.5"/>
     <rect x="20.5" y="13" width="4" height="11" rx="1" fill="#B8FF3B" stroke="#111111" stroke-width="1.5"/>
+  `,
+  nav_library: `
+    <path d="M4.5 8.5 Q10.5 6 16 9 Q21.5 6 27.5 8.5 L27.5 24.5 Q21.5 22 16 25 Q10.5 22 4.5 24.5 Z" fill="#111111" transform="translate(1.4,1.5)"/>
+    <path d="M4.5 8.5 Q10.5 6 16 9 L16 25 Q10.5 22 4.5 24.5 Z" fill="#6EE7B7" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M27.5 8.5 Q21.5 6 16 9 L16 25 Q21.5 22 27.5 24.5 Z" fill="#F4F0E6" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="19" y1="13" x2="24.5" y2="12" stroke="#111111" stroke-width="1.7" stroke-linecap="round"/>
+    <line x1="19" y1="17" x2="24.5" y2="16" stroke="#111111" stroke-width="1.7" stroke-linecap="round"/>
+    <line x1="7.5" y1="12" x2="13" y2="13" stroke="#111111" stroke-width="1.7" stroke-linecap="round"/>
   `,
   nav_showcase: `
     <rect x="5" y="4" width="22" height="24" rx="4" fill="#111111" transform="translate(1.6,1.6)"/>

@@ -124,6 +124,17 @@ export function buildCommandPaletteItems(
       action: { type: "view_mode", mode: "algolab" },
     },
     {
+      id: "nav-library",
+      group: "NAVIGATION",
+      title: "Tech Reading Library",
+      subtitle: "6 subjects & 22 illustrated articles with interactive diagrams",
+      keywords: ["read", "library", "articles", "concepts", "diagrams", "internet", "llm", "git", "security"],
+      icon: "nav_library",
+      badge: "FREE",
+      featured: true,
+      action: { type: "view_mode", mode: "library" },
+    },
+    {
       id: "nav-codex",
       group: "NAVIGATION",
       title: "Constellation Field Guide & Syntax Codex",

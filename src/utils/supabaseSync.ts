@@ -9,6 +9,10 @@ import {
   mergeArcadeRecords,
 } from "./arcadeRecords";
 import {
+  mergeReadingLibraryState,
+  type ReadingLibraryProgressState,
+} from "./readingLibraryState";
+import {
   mergeScratchpadSnippets,
   type SavedScratchpadSnippet,
 } from "./scratchpadSnippets";
@@ -36,6 +40,7 @@ export interface CloudProgressState {
   scratchpadSnippets?: SavedScratchpadSnippet[];
   arcadeRecords?: ArcadeRecordsState;
   completedMiniBuilds?: Record<string, boolean>;
+  readingLibrary?: ReadingLibraryProgressState;
   updatedAt: string;
 }
 
@@ -434,6 +439,10 @@ export function mergeCloudAndLocalState(
     c.scratchpadSnippets,
     localState.scratchpadSnippets,
   );
+  const mergedReadingLibrary = mergeReadingLibraryState(
+    localState.readingLibrary,
+    c.readingLibrary,
+  );
 
   const merged: CloudProgressState = {
     completedLessons: mergedCompletedLessons,
@@ -463,6 +472,7 @@ export function mergeCloudAndLocalState(
     scratchpadSnippets: mergedScratchpadSnippets,
     arcadeRecords: mergedArcadeRecords,
     completedMiniBuilds: mergedCompletedMiniBuilds,
+    readingLibrary: mergedReadingLibrary,
     updatedAt: new Date().toISOString(),
   };
 
@@ -475,6 +485,7 @@ export function mergeCloudAndLocalState(
   const cloudMiniBuilds = c.completedMiniBuilds || {};
   const cloudSnippetIds = new Set((c.scratchpadSnippets || []).map((s) => s.id));
   const cloudArcade = c.arcadeRecords;
+  const cloudReading = c.readingLibrary;
 
   const hasNewCozyLocalData =
     Object.entries(localState.activityHeatmap || {}).some(
@@ -484,6 +495,15 @@ export function mergeCloudAndLocalState(
       (k) => localState.completedMiniBuilds?.[k] && !cloudMiniBuilds[k],
     ) ||
     (localState.scratchpadSnippets || []).some((s) => !cloudSnippetIds.has(s.id)) ||
+    Boolean(
+      localState.readingLibrary &&
+        (localState.readingLibrary.updatedAt > (cloudReading?.updatedAt || 0) ||
+          Object.keys(localState.readingLibrary.xpAwardedIds || {}).some(
+            (k) =>
+              localState.readingLibrary?.xpAwardedIds?.[k] &&
+              !cloudReading?.xpAwardedIds?.[k],
+          )),
+    ) ||
     Boolean(
       localState.arcadeRecords &&
         (!cloudArcade ||

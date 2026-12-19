@@ -231,3 +231,36 @@ test("mergeCloudAndLocalState monotonically syncs Pixel Garden, Playground snipp
   assert.equal(merged.completedMiniBuilds?.password_meter, true);
   assert.equal(merged.completedMiniBuilds?.url_shortener, true);
 });
+
+test("mergeCloudAndLocalState merges readingLibrary progress monotonically for xpAwardedIds and by updatedAt for readIds", () => {
+  const cloud = {
+    readingLibrary: {
+      readIds: { "url-journey": true, "btree-indexes": true },
+      xpAwardedIds: { "url-journey": true, "btree-indexes": true },
+      updatedAt: 3000,
+    },
+    updatedAt: "2026-12-19T10:00:00.000Z",
+  };
+  const local = makeBaseState({
+    readingLibrary: {
+      readIds: { "btree-indexes": true },
+      xpAwardedIds: { "url-journey": true, "btree-indexes": true, "llm-internals": true },
+      updatedAt: 5000,
+    },
+    updatedAt: "2026-12-19T11:00:00.000Z",
+  });
+
+  const { merged, needsCloudBackfill } = mergeCloudAndLocalState(
+    cloud,
+    local,
+    {},
+    [],
+  );
+
+  assert.equal(needsCloudBackfill, true);
+  assert.equal(merged.readingLibrary?.readIds["url-journey"], undefined);
+  assert.equal(merged.readingLibrary?.readIds["btree-indexes"], true);
+  assert.equal(merged.readingLibrary?.xpAwardedIds["url-journey"], true);
+  assert.equal(merged.readingLibrary?.xpAwardedIds["llm-internals"], true);
+  assert.equal(merged.readingLibrary?.updatedAt, 5000);
+});

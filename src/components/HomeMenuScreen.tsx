@@ -159,6 +159,7 @@ export default function HomeMenuScreen({
         onLaunchSlice={handleLaunchSlice}
         onOpenSliceRoadmap={handleOpenSliceRoadmap}
         onOpenSkillMap={() => onNavigateMode("roadmap")}
+        onOpenLibrary={() => onNavigateMode("library")}
       />
     </View>
   );

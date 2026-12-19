@@ -78,6 +78,7 @@ export type ViewMode =
   | "refactor"
   | "interview"
   | "algolab"
+  | "library"
   | "achievements"
   | "league";
 

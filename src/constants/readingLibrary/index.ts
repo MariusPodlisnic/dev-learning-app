@@ -1,0 +1,131 @@
+import { DATABASES_AND_ARCHITECTURE_ARTICLES } from "./databasesAndArchitecture";
+import { INTERNET_AND_COMPUTERS_ARTICLES } from "./internetAndComputers";
+import { SECURITY_AND_AI_ARTICLES } from "./securityAndAi";
+import type {
+  ReadingArticle,
+  ReadingSubject,
+  ReadingSubjectId,
+} from "./types";
+
+export * from "./types";
+
+export const READING_SUBJECTS: readonly ReadingSubject[] = [
+  {
+    id: "internet",
+    title: "How the Internet Actually Works",
+    shortTitle: "Internet",
+    tagline: "DNS, TLS handshakes, APIs, and how packets cross the globe in milliseconds.",
+    accent: "#38BDF8",
+    badge: "NETWORKING",
+    icon: "cloud",
+  },
+  {
+    id: "computers",
+    title: "Under the Hood of Computers",
+    shortTitle: "Computers",
+    tagline: "Stack vs heap memory, CPU caches, event loops, floats, and UTF-8 bytes.",
+    accent: "#B8FF3B",
+    badge: "SYSTEMS CORE",
+    icon: "bolt",
+  },
+  {
+    id: "databases",
+    title: "Databases & Storage Engines",
+    shortTitle: "Databases",
+    tagline: "B-Tree indexes, SQL vs NoSQL, ACID transactions, and caching strategies.",
+    accent: "#FFDE59",
+    badge: "DATA & STORAGE",
+    icon: "floppy",
+  },
+  {
+    id: "architecture",
+    title: "Software Engineering & Architecture",
+    shortTitle: "Architecture",
+    tagline: "Git internals, monoliths vs microservices, composition, and CI/CD containers.",
+    accent: "#C4B5FD",
+    badge: "ENGINEERING",
+    icon: "arch",
+  },
+  {
+    id: "security",
+    title: "Security & Auth Essentials",
+    shortTitle: "Security",
+    tagline: "Sessions vs JWTs vs OAuth, salted hashing, and visual OWASP defenses.",
+    accent: "#FF90E8",
+    badge: "AUTH & SAFETY",
+    icon: "shield",
+  },
+  {
+    id: "ai_modern",
+    title: "AI & Modern Tech",
+    shortTitle: "AI & Tech",
+    tagline: "Tokens & attention in LLMs, vector RAG pipelines, and adaptive video streaming.",
+    accent: "#6EE7B7",
+    badge: "MODERN TECH",
+    icon: "sparkles",
+  },
+] as const;
+
+export const READING_ARTICLES: readonly ReadingArticle[] = [
+  ...INTERNET_AND_COMPUTERS_ARTICLES,
+  ...DATABASES_AND_ARCHITECTURE_ARTICLES,
+  ...SECURITY_AND_AI_ARTICLES,
+];
+
+const SUBJECT_BY_ID: Record<ReadingSubjectId, ReadingSubject> =
+  READING_SUBJECTS.reduce(
+    (acc, subject) => {
+      acc[subject.id] = subject;
+      return acc;
+    },
+    {} as Record<ReadingSubjectId, ReadingSubject>,
+  );
+
+export function getReadingSubjectById(
+  subjectId: ReadingSubjectId,
+): ReadingSubject {
+  return SUBJECT_BY_ID[subjectId];
+}
+
+export function getArticlesForSubject(
+  subjectId: ReadingSubjectId,
+): ReadingArticle[] {
+  return READING_ARTICLES.filter((article) => article.subjectId === subjectId);
+}
+
+export function getReadingSubjectProgress(
+  subjectId: ReadingSubjectId,
+  readIds: Record<string, boolean>,
+): { readCount: number; totalCount: number; ratio: number } {
+  const articles = getArticlesForSubject(subjectId);
+  const totalCount = articles.length;
+  const readCount = articles.reduce(
+    (sum, article) => sum + (readIds[article.id] ? 1 : 0),
+    0,
+  );
+  return {
+    readCount,
+    totalCount,
+    ratio: totalCount > 0 ? readCount / totalCount : 0,
+  };
+}
+
+export function searchReadingArticles(query: string): ReadingArticle[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return [];
+
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  return READING_ARTICLES.filter((article) => {
+    const subject = SUBJECT_BY_ID[article.subjectId];
+    const haystack = [
+      article.title,
+      article.tldr,
+      subject?.title || "",
+      subject?.badge || "",
+      ...article.keywords,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return tokens.every((tok) => haystack.includes(tok));
+  });
+}
