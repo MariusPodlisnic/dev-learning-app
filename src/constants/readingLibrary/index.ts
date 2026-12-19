@@ -14,7 +14,8 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     id: "internet",
     title: "How the Internet Actually Works",
     shortTitle: "Internet",
-    tagline: "DNS, TLS handshakes, APIs, and how packets cross the globe in milliseconds.",
+    tagline:
+      "What really happens when you open a website, how apps talk to servers, and why pages load fast worldwide.",
     accent: "#38BDF8",
     badge: "NETWORKING",
     icon: "cloud",
@@ -23,7 +24,8 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     id: "computers",
     title: "Under the Hood of Computers",
     shortTitle: "Computers",
-    tagline: "Stack vs heap memory, CPU caches, event loops, floats, and UTF-8 bytes.",
+    tagline:
+      "How computers remember your variables, run code fast, juggle many tasks at once, and store text as 0s and 1s.",
     accent: "#B8FF3B",
     badge: "SYSTEMS CORE",
     icon: "bolt",
@@ -32,7 +34,8 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     id: "databases",
     title: "Databases & Storage Engines",
     shortTitle: "Databases",
-    tagline: "B-Tree indexes, SQL vs NoSQL, ACID transactions, and caching strategies.",
+    tagline:
+      "How apps save millions of records, find one user in milliseconds, keep money transfers safe, and speed up repeat reads.",
     accent: "#FFDE59",
     badge: "DATA & STORAGE",
     icon: "floppy",
@@ -41,7 +44,8 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     id: "architecture",
     title: "Software Engineering & Architecture",
     shortTitle: "Architecture",
-    tagline: "Git internals, monoliths vs microservices, composition, and CI/CD containers.",
+    tagline:
+      "How Git saves snapshots of your work, how big apps stay organized, and how teams ship updates without breaking things.",
     accent: "#C4B5FD",
     badge: "ENGINEERING",
     icon: "arch",
@@ -50,7 +54,8 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     id: "security",
     title: "Security & Auth Essentials",
     shortTitle: "Security",
-    tagline: "Sessions vs JWTs vs OAuth, salted hashing, and visual OWASP defenses.",
+    tagline:
+      "How websites remember who is logged in, how passwords stay protected even after leaks, and how apps stop common attacks.",
     accent: "#FF90E8",
     badge: "AUTH & SAFETY",
     icon: "shield",
@@ -59,7 +64,8 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     id: "ai_modern",
     title: "AI & Modern Tech",
     shortTitle: "AI & Tech",
-    tagline: "Tokens & attention in LLMs, vector RAG pipelines, and adaptive video streaming.",
+    tagline:
+      "How AI chatbots turn text into answers, how AI searches your own notes, and how video apps stream smoothly on weak Wi-Fi.",
     accent: "#6EE7B7",
     badge: "MODERN TECH",
     icon: "sparkles",

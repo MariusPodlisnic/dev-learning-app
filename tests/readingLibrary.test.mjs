@@ -82,6 +82,7 @@ test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed
   assert.equal(READING_ARTICLES.length, 22);
   const subjectIds = new Set(READING_SUBJECTS.map((s) => s.id));
   const articleIds = new Set();
+  const articleIcons = new Set();
   for (const article of READING_ARTICLES) {
     assert.ok(subjectIds.has(article.subjectId));
     assert.equal(
@@ -90,6 +91,16 @@ test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed
       `Duplicate article id: ${article.id}`,
     );
     articleIds.add(article.id);
+    assert.ok(
+      typeof article.icon === "string" && article.icon.startsWith("lib_"),
+      `Expected custom lib_* icon for ${article.id}, got ${article.icon}`,
+    );
+    assert.equal(
+      articleIcons.has(article.icon),
+      false,
+      `Duplicate article icon: ${article.icon}`,
+    );
+    articleIcons.add(article.icon);
     assert.ok(article.readMinutes >= 2 && article.readMinutes <= 8);
     assert.ok(article.tldr.length >= 25);
     assert.ok(article.sections.length >= 2 && article.sections.length <= 4);

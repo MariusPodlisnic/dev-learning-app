@@ -287,9 +287,19 @@ export default function ReadingLibraryScreen({
                           {isRead ? " · ✓ READ" : ""}
                         </Text>
                       </View>
-                      <Text style={styles.searchResultTitle}>
-                        {article.title}
-                      </Text>
+                      <View style={styles.articleCardTitleRow}>
+                        <View
+                          style={[
+                            styles.articleCardIconBox,
+                            { backgroundColor: subj.accent },
+                          ]}
+                        >
+                          <StudioIcon name={article.icon} size={18} />
+                        </View>
+                        <Text style={[styles.searchResultTitle, styles.articleCardTitleFlex]}>
+                          {article.title}
+                        </Text>
+                      </View>
                       <Text style={styles.searchResultTldr} numberOfLines={2}>
                         {article.tldr}
                       </Text>
@@ -454,7 +464,19 @@ export default function ReadingLibraryScreen({
                       <Text style={styles.readCheckText}>✓ READ</Text>
                     ) : null}
                   </View>
-                  <Text style={styles.searchResultTitle}>{article.title}</Text>
+                  <View style={styles.articleCardTitleRow}>
+                    <View
+                      style={[
+                        styles.articleCardIconBox,
+                        { backgroundColor: selectedSubject.accent },
+                      ]}
+                    >
+                      <StudioIcon name={article.icon} size={19} />
+                    </View>
+                    <Text style={[styles.searchResultTitle, styles.articleCardTitleFlex]}>
+                      {article.title}
+                    </Text>
+                  </View>
                   <Text style={styles.searchResultTldr} numberOfLines={2}>
                     {article.tldr}
                   </Text>
@@ -560,15 +582,32 @@ export default function ReadingLibraryScreen({
                         </Text>
                       ) : null}
                     </View>
-                    <Text
-                      style={[
-                        styles.railArticleTitle,
-                        isSelected && styles.railArticleTitleActive,
-                      ]}
-                      numberOfLines={2}
-                    >
-                      {article.title}
-                    </Text>
+                    <View style={styles.railArticleBodyRow}>
+                      <View
+                        style={[
+                          styles.railArticleIconBox,
+                          {
+                            backgroundColor: isSelected
+                              ? selectedSubject.accent
+                              : isDark
+                                ? "rgba(255,255,255,0.14)"
+                                : "rgba(17,17,17,0.08)",
+                          },
+                        ]}
+                      >
+                        <StudioIcon name={article.icon} size={15} />
+                      </View>
+                      <Text
+                        style={[
+                          styles.railArticleTitle,
+                          styles.railArticleTitleFlex,
+                          isSelected && styles.railArticleTitleActive,
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {article.title}
+                      </Text>
+                    </View>
                   </Pressable>
                 );
               })}
@@ -600,30 +639,47 @@ export default function ReadingLibraryScreen({
                 </Pressable>
               ) : null}
 
-              <View style={styles.articleMetaRow}>
+              <View style={styles.articleHeroHeader}>
                 <View
+                  testID={`article-hero-icon-${activeArticle.icon}`}
                   style={[
-                    styles.subjectBadgePill,
+                    styles.articleHeroIconBox,
+                    isPhone && styles.articleHeroIconBoxPhone,
                     { backgroundColor: selectedSubject.accent },
                   ]}
                 >
-                  <Text style={styles.subjectBadgeText}>
-                    {selectedSubject.title.toUpperCase()}
+                  <StudioIcon
+                    name={activeArticle.icon}
+                    size={isPhone ? 24 : 28}
+                  />
+                </View>
+                <View style={styles.articleHeroCopy}>
+                  <View style={styles.articleMetaRow}>
+                    <View
+                      style={[
+                        styles.subjectBadgePill,
+                        { backgroundColor: selectedSubject.accent },
+                      ]}
+                    >
+                      <Text style={styles.subjectBadgeText}>
+                        {selectedSubject.title.toUpperCase()}
+                      </Text>
+                    </View>
+                    <Text style={styles.readTimeMeta}>
+                      {activeArticle.readMinutes} MIN READ
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.articleTitle,
+                      isPhone && styles.articleTitlePhone,
+                    ]}
+                  >
+                    {activeArticle.title}
                   </Text>
                 </View>
-                <Text style={styles.readTimeMeta}>
-                  {activeArticle.readMinutes} MIN READ
-                </Text>
               </View>
-
-              <Text
-                style={[
-                  styles.articleTitle,
-                  isPhone && styles.articleTitlePhone,
-                ]}
-              >
-                {activeArticle.title}
-              </Text>
 
               {/* TL;DR Callout */}
               <View
@@ -1055,6 +1111,24 @@ const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
       lineHeight: 22,
       fontWeight: "800",
     },
+    articleCardTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    articleCardIconBox: {
+      width: 34,
+      height: 34,
+      borderRadius: 9,
+      borderWidth: 1.5,
+      borderColor: StudioColors.ink,
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
+    articleCardTitleFlex: {
+      flex: 1,
+    },
     searchResultTldr: {
       color: colors.textSecondary,
       fontSize: 13.5,
@@ -1221,11 +1295,29 @@ const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
       fontSize: 12,
       fontWeight: "900",
     },
+    railArticleBodyRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    railArticleIconBox: {
+      width: 26,
+      height: 26,
+      borderRadius: 7,
+      borderWidth: 1.5,
+      borderColor: StudioColors.ink,
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
     railArticleTitle: {
       color: colors.textSecondary,
       fontSize: 13,
       lineHeight: 17,
       fontWeight: "700",
+    },
+    railArticleTitleFlex: {
+      flex: 1,
     },
     railArticleTitleActive: {
       color: colors.textPrimary,
@@ -1249,6 +1341,32 @@ const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
       width: "100%",
       maxWidth: 760,
       gap: 20,
+    },
+    articleHeroHeader: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 14,
+    },
+    articleHeroIconBox: {
+      width: 52,
+      height: 52,
+      borderRadius: 14,
+      borderWidth: 2,
+      borderColor: StudioColors.ink,
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+      ...HardShadowSm,
+    },
+    articleHeroIconBoxPhone: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+    },
+    articleHeroCopy: {
+      flex: 1,
+      minWidth: 0,
+      gap: 8,
     },
     articleMetaRow: {
       flexDirection: "row",
