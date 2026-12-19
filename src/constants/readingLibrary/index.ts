@@ -18,7 +18,7 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
       "What really happens when you open a website, how apps talk to servers, and why pages load fast worldwide.",
     accent: "#38BDF8",
     badge: "NETWORKING",
-    icon: "cloud",
+    icon: "lib_subj_internet",
   },
   {
     id: "computers",
@@ -28,7 +28,7 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
       "How computers remember your variables, run code fast, juggle many tasks at once, and store text as 0s and 1s.",
     accent: "#B8FF3B",
     badge: "SYSTEMS CORE",
-    icon: "bolt",
+    icon: "lib_subj_computers",
   },
   {
     id: "databases",
@@ -38,7 +38,7 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
       "How apps save millions of records, find one user in milliseconds, keep money transfers safe, and speed up repeat reads.",
     accent: "#FFDE59",
     badge: "DATA & STORAGE",
-    icon: "floppy",
+    icon: "lib_subj_databases",
   },
   {
     id: "architecture",
@@ -48,7 +48,7 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
       "How Git saves snapshots of your work, how big apps stay organized, and how teams ship updates without breaking things.",
     accent: "#C4B5FD",
     badge: "ENGINEERING",
-    icon: "arch",
+    icon: "lib_subj_architecture",
   },
   {
     id: "security",
@@ -58,7 +58,7 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
       "How websites remember who is logged in, how passwords stay protected even after leaks, and how apps stop common attacks.",
     accent: "#FF90E8",
     badge: "AUTH & SAFETY",
-    icon: "shield",
+    icon: "lib_subj_security",
   },
   {
     id: "ai_modern",
@@ -68,7 +68,7 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
       "How AI chatbots turn text into answers, how AI searches your own notes, and how video apps stream smoothly on weak Wi-Fi.",
     accent: "#6EE7B7",
     badge: "MODERN TECH",
-    icon: "sparkles",
+    icon: "lib_subj_ai_modern",
   },
 ] as const;
 

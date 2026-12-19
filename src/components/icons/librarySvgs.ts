@@ -1,4 +1,10 @@
 export type LibraryIconName =
+  | "lib_subj_internet"
+  | "lib_subj_computers"
+  | "lib_subj_databases"
+  | "lib_subj_architecture"
+  | "lib_subj_security"
+  | "lib_subj_ai_modern"
   | "lib_url_journey"
   | "lib_api_protocols"
   | "lib_https_tls"
@@ -23,6 +29,83 @@ export type LibraryIconName =
   | "lib_video_stream";
 
 export const LIBRARY_ICON_INNER_SVG: Record<LibraryIconName, string> = {
+  // ── SUBJECT ICONS (6) ──
+  // Subject 1: How the Internet Actually Works — Satellite dish + signal waves
+  lib_subj_internet: `
+    <path d="M8 22 A10 10 0 0 1 20 8" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M18.5 7.5 A8 8 0 0 1 26.5 15.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M19.2 11.2 A4.2 4.2 0 0 1 23.2 15.2" fill="none" stroke="#FFDE59" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M6.5 14.5 C6.5 21 11 25.5 17.5 25.5 L12 20 Z" fill="#111111" transform="translate(1.3,1.3)"/>
+    <path d="M6.5 14.5 C6.5 21 11 25.5 17.5 25.5 L17.5 14.5 Z" fill="#FFFFFF" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="12.5" y1="19.5" x2="18.5" y2="13.5" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="19" cy="13" r="2.6" fill="#FFDE59" stroke="#111111" stroke-width="1.7"/>
+    <path d="M9 26.5 H19" stroke="#111111" stroke-width="2.3" stroke-linecap="round"/>
+  `,
+  // Subject 2: Under the Hood of Computers — Circuit motherboard with dual traces
+  lib_subj_computers: `
+    <rect x="4.5" y="5" width="23" height="22" rx="4" fill="#111111" transform="translate(1.4,1.4)"/>
+    <rect x="4.5" y="5" width="23" height="22" rx="4" fill="#181B24" stroke="#111111" stroke-width="2"/>
+    <path d="M9 11 H14 V16 H22" fill="none" stroke="#B8FF3B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9 21 H17 V16" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="7.5" y="8.5" width="4.5" height="4.5" rx="1.2" fill="#FFDE59" stroke="#111111" stroke-width="1.4"/>
+    <rect x="19.5" y="13.5" width="5" height="5" rx="1.2" fill="#B8FF3B" stroke="#111111" stroke-width="1.4"/>
+    <circle cx="9.5" cy="21" r="2.2" fill="#38BDF8" stroke="#111111" stroke-width="1.3"/>
+    <circle cx="22.5" cy="21.5" r="2" fill="#FF90E8"/>
+  `,
+  // Subject 3: Databases & Storage Engines — 3-tier stacked vault cylinders
+  lib_subj_databases: `
+    <rect x="5.5" y="6" width="21" height="6" rx="2.5" fill="#111111" transform="translate(1.3,1.3)"/>
+    <rect x="5.5" y="13.5" width="21" height="6" rx="2.5" fill="#111111" transform="translate(1.3,1.3)"/>
+    <rect x="5.5" y="21" width="21" height="6" rx="2.5" fill="#111111" transform="translate(1.3,1.3)"/>
+    <rect x="5.5" y="6" width="21" height="6" rx="2.5" fill="#FFFFFF" stroke="#111111" stroke-width="1.9"/>
+    <rect x="5.5" y="13.5" width="21" height="6" rx="2.5" fill="#38BDF8" stroke="#111111" stroke-width="1.9"/>
+    <rect x="5.5" y="21" width="21" height="6" rx="2.5" fill="#6EE7B7" stroke="#111111" stroke-width="1.9"/>
+    <circle cx="9.5" cy="9" r="1.4" fill="#111111"/>
+    <circle cx="9.5" cy="16.5" r="1.4" fill="#111111"/>
+    <circle cx="9.5" cy="24" r="1.4" fill="#111111"/>
+    <line x1="14" y1="9" x2="23" y2="9" stroke="#111111" stroke-width="1.7" stroke-linecap="round"/>
+    <line x1="14" y1="16.5" x2="23" y2="16.5" stroke="#111111" stroke-width="1.7" stroke-linecap="round"/>
+    <line x1="14" y1="24" x2="23" y2="24" stroke="#111111" stroke-width="1.7" stroke-linecap="round"/>
+  `,
+  // Subject 4: Software Engineering & Architecture — Blueprint drafting square + nodes
+  lib_subj_architecture: `
+    <rect x="4.5" y="5" width="23" height="22" rx="4" fill="#111111" transform="translate(1.4,1.4)"/>
+    <rect x="4.5" y="5" width="23" height="22" rx="4" fill="#181B24" stroke="#111111" stroke-width="2"/>
+    <line x1="10.5" y1="10.5" x2="21.5" y2="10.5" stroke="#C4B5FD" stroke-width="1.8"/>
+    <line x1="10.5" y1="10.5" x2="10.5" y2="21.5" stroke="#C4B5FD" stroke-width="1.8"/>
+    <line x1="21.5" y1="10.5" x2="21.5" y2="21.5" stroke="#38BDF8" stroke-width="1.8"/>
+    <line x1="10.5" y1="21.5" x2="21.5" y2="21.5" stroke="#38BDF8" stroke-width="1.8"/>
+    <line x1="10.5" y1="21.5" x2="21.5" y2="10.5" stroke="#FFDE59" stroke-width="1.7" stroke-dasharray="2.2 2"/>
+    <circle cx="10.5" cy="10.5" r="2.8" fill="#FFDE59" stroke="#111111" stroke-width="1.5"/>
+    <circle cx="21.5" cy="10.5" r="2.8" fill="#6EE7B7" stroke="#111111" stroke-width="1.5"/>
+    <circle cx="10.5" cy="21.5" r="2.8" fill="#38BDF8" stroke="#111111" stroke-width="1.5"/>
+    <circle cx="21.5" cy="21.5" r="2.8" fill="#FF90E8" stroke="#111111" stroke-width="1.5"/>
+  `,
+  // Subject 5: Security & Auth Essentials — Vault emblem with golden keyhole
+  lib_subj_security: `
+    <circle cx="16" cy="16" r="11.5" fill="#111111" transform="translate(1.4,1.4)"/>
+    <circle cx="16" cy="16" r="11.5" fill="#181B24" stroke="#111111" stroke-width="2.1"/>
+    <circle cx="16" cy="16" r="7.5" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"/>
+    <circle cx="16" cy="14.5" r="2.6" fill="#FFDE59" stroke="#111111" stroke-width="1.6"/>
+    <path d="M14.7 16.5 L14 20.8 H18 L17.3 16.5 Z" fill="#111111"/>
+    <circle cx="16" cy="6.6" r="1.3" fill="#FF90E8"/>
+    <circle cx="25.4" cy="16" r="1.3" fill="#FF90E8"/>
+    <circle cx="16" cy="25.4" r="1.3" fill="#FF90E8"/>
+    <circle cx="6.6" cy="16" r="1.3" fill="#FF90E8"/>
+  `,
+  // Subject 6: AI & Modern Tech — 3-node neural constellation + prism core
+  lib_subj_ai_modern: `
+    <line x1="16" y1="7.5" x2="8.5" y2="21.5" stroke="#111111" stroke-width="2.2"/>
+    <line x1="16" y1="7.5" x2="23.5" y2="21.5" stroke="#111111" stroke-width="2.2"/>
+    <line x1="8.5" y1="21.5" x2="23.5" y2="21.5" stroke="#111111" stroke-width="2.2"/>
+    <circle cx="16" cy="7.5" r="3.6" fill="#FFDE59" stroke="#111111" stroke-width="1.9"/>
+    <circle cx="8.5" cy="21.5" r="3.6" fill="#38BDF8" stroke="#111111" stroke-width="1.9"/>
+    <circle cx="23.5" cy="21.5" r="3.6" fill="#C4B5FD" stroke="#111111" stroke-width="1.9"/>
+    <polygon points="16,12.5 19.8,17.2 16,21.5 12.2,17.2" fill="#FFFFFF" stroke="#111111" stroke-width="1.7" stroke-linejoin="round"/>
+    <circle cx="16" cy="17" r="1.5" fill="#111111"/>
+  `,
+
+  // ── ARTICLE ICONS (22) ──
   // 1. URL Journey: Globe + browser address bar arrow
   lib_url_journey: `
     <circle cx="16" cy="16" r="11.5" fill="#111111" transform="translate(1.5,1.5)"/>

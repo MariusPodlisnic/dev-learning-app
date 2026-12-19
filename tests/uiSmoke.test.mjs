@@ -2292,10 +2292,20 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   assert.equal(readerText.includes("LAUNCH IN CODE STUDIO"), false);
   assert.equal(readerText.includes("Practice in Studio"), false);
 
-  // Verify every reading page renders its own unique custom SVG icon via StudioIcon
-  const { READING_ARTICLES } = loadTsModule("src/constants/readingLibrary/index.ts");
+  // Verify every subject and reading page renders its own unique custom SVG icon via StudioIcon
+  const { READING_ARTICLES, READING_SUBJECTS } = loadTsModule(
+    "src/constants/readingLibrary/index.ts",
+  );
   const { StudioIcon } = loadTsModule("src/components/StudioIcon.tsx");
   const renderedIconSvgs = new Set();
+  for (const subject of READING_SUBJECTS) {
+    const iconHtml = renderThemed(
+      React.createElement(StudioIcon, { name: subject.icon, size: 24 }),
+    );
+    const svgMatch = iconHtml.match(/<svg[\s\S]*?<\/svg>/);
+    assert.ok(svgMatch, `Expected SVG output for subject icon ${subject.icon}`);
+    renderedIconSvgs.add(svgMatch[0]);
+  }
   for (const article of READING_ARTICLES) {
     const iconHtml = renderThemed(
       React.createElement(StudioIcon, { name: article.icon, size: 24 }),
@@ -2306,8 +2316,8 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   }
   assert.equal(
     renderedIconSvgs.size,
-    READING_ARTICLES.length,
-    "Expected every reading article to render a unique custom SVG icon",
+    READING_SUBJECTS.length + READING_ARTICLES.length,
+    "Expected all 6 subjects and 22 reading articles to render 28 unique custom SVG icons",
   );
 
   // Important #4: inline backticks in prose and diagrams must render as styled code without literal backticks

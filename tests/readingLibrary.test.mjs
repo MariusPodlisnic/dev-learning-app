@@ -81,6 +81,19 @@ test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed
   assert.equal(READING_SUBJECTS.length, 6);
   assert.equal(READING_ARTICLES.length, 22);
   const subjectIds = new Set(READING_SUBJECTS.map((s) => s.id));
+  const subjectIcons = new Set();
+  for (const subject of READING_SUBJECTS) {
+    assert.ok(
+      typeof subject.icon === "string" && subject.icon.startsWith("lib_subj_"),
+      `Expected custom lib_subj_* icon for subject ${subject.id}, got ${subject.icon}`,
+    );
+    assert.equal(
+      subjectIcons.has(subject.icon),
+      false,
+      `Duplicate subject icon: ${subject.icon}`,
+    );
+    subjectIcons.add(subject.icon);
+  }
   const articleIds = new Set();
   const articleIcons = new Set();
   for (const article of READING_ARTICLES) {

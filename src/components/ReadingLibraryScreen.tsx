@@ -343,7 +343,7 @@ export default function ReadingLibraryScreen({
                             { backgroundColor: subject.accent },
                           ]}
                         >
-                          <StudioIcon name={subject.icon} size={18} />
+                          <StudioIcon name={subject.icon} size={24} />
                         </View>
                         <View style={styles.subjectTagChip}>
                           <Text style={styles.subjectTagText}>
@@ -429,7 +429,7 @@ export default function ReadingLibraryScreen({
                 { backgroundColor: selectedSubject.accent },
               ]}
             >
-              <StudioIcon name={selectedSubject.icon} size={20} />
+              <StudioIcon name={selectedSubject.icon} size={24} />
             </View>
             <View style={styles.subjectDetailCopy}>
               <Text style={styles.subjectDetailTitle}>
@@ -519,7 +519,7 @@ export default function ReadingLibraryScreen({
                     { backgroundColor: selectedSubject.accent },
                   ]}
                 >
-                  <StudioIcon name={selectedSubject.icon} size={15} />
+                  <StudioIcon name={selectedSubject.icon} size={19} />
                 </View>
                 <Text style={styles.railSubjectTitle} numberOfLines={2}>
                   {selectedSubject.title}
@@ -986,9 +986,9 @@ const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
       gap: 8,
     },
     subjectIconBox: {
-      width: 36,
-      height: 36,
-      borderRadius: 10,
+      width: 42,
+      height: 42,
+      borderRadius: 11,
       borderWidth: 1.5,
       borderColor: StudioColors.ink,
       alignItems: "center",
@@ -1239,9 +1239,9 @@ const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
       gap: 9,
     },
     railIconBox: {
-      width: 28,
-      height: 28,
-      borderRadius: 8,
+      width: 32,
+      height: 32,
+      borderRadius: 9,
       borderWidth: 1.5,
       borderColor: StudioColors.ink,
       alignItems: "center",
