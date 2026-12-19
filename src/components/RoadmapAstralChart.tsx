@@ -301,7 +301,7 @@ export default function RoadmapAstralChart({
     [graph.bounds],
   );
 
-  // Center camera cleanly on track switch or initial mount
+  // Center camera cleanly on track switch or initial mount + emit arrival spotlight burst on target star
   useEffect(() => {
     const targetNode =
       graph.nodes.find((n) => n.id === defaultSelectedId) || graph.nodes[0];
@@ -309,7 +309,17 @@ export default function RoadmapAstralChart({
     const isNewTrack = cameraRef.current.initializedTrack !== activeTrack;
     cameraRef.current.initializedTrack = activeTrack;
     glideToPoint(targetNode.x, targetNode.y, isNewTrack);
-  }, [activeTrack, defaultSelectedId, graph.nodes, glideToPoint]);
+    if (isNewTrack) {
+      spawnStardustBurst(targetNode.x, targetNode.y, trackAccent, 26);
+    }
+  }, [
+    activeTrack,
+    defaultSelectedId,
+    glideToPoint,
+    graph.nodes,
+    spawnStardustBurst,
+    trackAccent,
+  ]);
 
   const showDevToast = useCallback((msg: string) => {
     setDevToast(msg);
