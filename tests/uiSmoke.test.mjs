@@ -2243,3 +2243,47 @@ test("ReadingDiagramCard renders all 4 interactive diagram primitives cleanly ac
     }
   }
 });
+
+test("ReadingLibraryScreen renders 6-subject hub and full standalone article reader without practice links", () => {
+  const { default: ReadingLibraryScreen } = loadTsModule(
+    "src/components/ReadingLibraryScreen.tsx",
+  );
+  const { resetReadingLibraryState } = loadTsModule(
+    "src/utils/readingLibraryState.ts",
+  );
+  resetReadingLibraryState();
+
+  const hubHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+    }),
+  );
+  const hubText = visibleText(hubHtml);
+  assert.ok(hubHtml.includes("reading-library-screen"));
+  assert.ok(hubText.includes("Tech Reading Library"));
+  assert.ok(hubText.includes("0 / 22 READ"));
+  assert.ok(hubText.includes("How the Internet Actually Works"));
+  assert.ok(hubText.includes("Under the Hood of Computers"));
+  assert.ok(hubText.includes("Databases & Storage Engines"));
+  assert.ok(hubText.includes("Software Engineering & Architecture"));
+  assert.ok(hubText.includes("Security & Auth Essentials"));
+  assert.ok(hubText.includes("AI & Modern Tech"));
+
+  const readerText = visibleText(
+    renderThemed(
+      React.createElement(ReadingLibraryScreen, {
+        onAwardReadXp: () => {},
+        initialSubjectId: "internet",
+        initialArticleId: "url-journey",
+      }),
+    ),
+  );
+  assert.ok(readerText.includes("What Happens When You Type a URL"));
+  assert.ok(readerText.includes("TL;DR"));
+  assert.ok(readerText.includes("INTERACTIVE DIAGRAM"));
+  assert.ok(readerText.includes("WHY IT MATTERS"));
+  assert.ok(readerText.includes("COMMON MYTH"));
+  assert.ok(readerText.includes("Mark as Read (+15 XP)"));
+  assert.equal(readerText.includes("LAUNCH IN CODE STUDIO"), false);
+  assert.equal(readerText.includes("Practice in Studio"), false);
+});
