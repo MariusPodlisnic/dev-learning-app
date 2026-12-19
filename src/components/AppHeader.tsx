@@ -102,6 +102,8 @@ function getModeAccent(viewMode: ViewMode): {
       return { primary: StudioColors.lime, secondary: "#38BDF8" };
     case "flashcards":
       return { primary: StudioColors.mint, secondary: StudioColors.pink };
+    case "library":
+      return { primary: StudioColors.mint, secondary: "#38BDF8" };
     case "detective":
       return { primary: "#38BDF8", secondary: StudioColors.yellow };
     case "minibuilds":
@@ -582,6 +584,27 @@ export default function AppHeader({
             ]}
           >
             ALGO LAB
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Tech Reading Library"
+          style={({ pressed }) => [
+            styles.modeBtn,
+            viewMode === "library" && styles.modeBtnLibraryActive,
+            pressed && { transform: [{ translateY: 1 }] },
+          ]}
+          onPress={() => handleSwitchMode("library")}
+        >
+          <StudioIcon name="nav_library" size={18} />
+          <Text
+            style={[
+              styles.modeBtnText,
+              viewMode === "library" && styles.modeBtnLibraryTextActive,
+            ]}
+          >
+            LIBRARY
           </Text>
         </Pressable>
       </View>
@@ -1261,6 +1284,13 @@ const getStyles = (StudioColors: StudioThemeColors) =>
     modeBtnAlgoLabActive: {
       backgroundColor: StudioColors.violet,
       borderColor: StudioColors.ink,
+    },
+    modeBtnLibraryActive: {
+      backgroundColor: StudioColors.mint,
+      borderColor: StudioColors.ink,
+    },
+    modeBtnLibraryTextActive: {
+      color: StudioColors.ink,
     },
     modeBtnText: {
       color: StudioColors.textPrimary,

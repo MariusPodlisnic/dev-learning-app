@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import type { ReadingDiagramSpec } from "../constants/readingLibrary/types";
 import {
@@ -35,17 +35,17 @@ export default function ReadingDiagramCard({
 }: ReadingDiagramCardProps) {
   const { themeMode } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [rawIdx, setRawIdx] = useState<number>(0);
-
-  useEffect(() => {
-    setRawIdx(0);
-  }, [articleId]);
+  const [selection, setSelection] = useState<{
+    articleId: string;
+    idx: number;
+  }>({ articleId, idx: 0 });
+  const rawIdx = selection.articleId === articleId ? selection.idx : 0;
 
   const isDark = themeMode === "dark";
 
   const selectIndex = (nextIdx: number) => {
     playKeyClick();
-    setRawIdx(nextIdx);
+    setSelection({ articleId, idx: nextIdx });
   };
 
   return (

@@ -31,6 +31,8 @@ function getActiveFillStyle(
   switch (key) {
     case "algolab":
       return styles.tabItemActiveViolet;
+    case "library":
+      return styles.tabItemActiveMint;
     case "studio":
     case "roadmap":
     default:
@@ -53,6 +55,8 @@ function getMobileNavIcon(
       return "nav_arcade";
     case "algolab":
       return isPremium ? "nav_algolab" : "lock";
+    case "library":
+      return "nav_library";
     case "explore":
     default:
       return "nav_showcase";
@@ -137,6 +141,7 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     },
     tabItem: {
       flex: 1,
+      minWidth: 0,
       minHeight: 44,
       borderRadius: 8,
       borderWidth: 1.5,
@@ -163,6 +168,11 @@ const createStyles = (StudioColors: StudioThemeColors) =>
     },
     tabItemActiveViolet: {
       backgroundColor: StudioColors.violet,
+      borderColor: StudioColors.ink,
+      ...HardShadowSm,
+    },
+    tabItemActiveMint: {
+      backgroundColor: StudioColors.mint,
       borderColor: StudioColors.ink,
       ...HardShadowSm,
     },

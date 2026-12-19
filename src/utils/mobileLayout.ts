@@ -3,7 +3,7 @@ export const COMPACT_STUDIO_BREAKPOINT = 920;
 
 export type MobileNavTarget =
   | {
-      key: "home" | "roadmap" | "studio" | "arcade" | "algolab";
+      key: "home" | "roadmap" | "studio" | "arcade" | "algolab" | "library";
       kind: "mode";
       icon: string;
       shortLabel: string;
@@ -53,6 +53,13 @@ export const MOBILE_NAV_ITEMS: readonly MobileNavTarget[] = [
     icon: "🔬",
     shortLabel: "Lab",
     accessibilityLabel: "Algorithm Visual Lab",
+  },
+  {
+    key: "library",
+    kind: "mode",
+    icon: "📖",
+    shortLabel: "Read",
+    accessibilityLabel: "Tech Reading Library",
   },
 ];
 

@@ -64,6 +64,10 @@ test("commandPalette builds structured commands across navigation, arcade, studi
   assert.ok(groups.has("AUDIO & FOCUS"));
   assert.ok(groups.has("LESSONS"));
 
+  const libraryItem = items.find((i) => i.id === "nav-library");
+  assert.ok(libraryItem);
+  assert.deepEqual(libraryItem.action, { type: "view_mode", mode: "library" });
+
   const lofiItem = items.find((i) => i.id === "ctrl-lofi");
   assert.ok(lofiItem);
   assert.equal(lofiItem.badge, "ON");

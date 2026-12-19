@@ -41,6 +41,7 @@ interface HomeRadialCompassProps {
   onLaunchSlice: (slice: CompassSliceItem) => void;
   onOpenSliceRoadmap?: (slice: CompassSliceItem) => void;
   onOpenSkillMap: () => void;
+  onOpenLibrary?: () => void;
 }
 
 interface FloatingParticle {
@@ -979,6 +980,7 @@ export default function HomeRadialCompass({
   onLaunchSlice,
   onOpenSliceRoadmap,
   onOpenSkillMap,
+  onOpenLibrary,
 }: HomeRadialCompassProps) {
   const styles = useThemedStyles(createStyles);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -1730,6 +1732,25 @@ export default function HomeRadialCompass({
 
               <View style={styles.dockDivider} />
 
+              {onOpenLibrary ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open Tech Reading Library"
+                  style={({ pressed }) => [
+                    styles.dockLibraryBtn,
+                    pressed && { transform: [{ scale: 0.96 }] },
+                  ]}
+                  onPress={() => {
+                    playKeyClick();
+                    onOpenLibrary();
+                  }}
+                >
+                  <Text style={styles.dockLibraryText} numberOfLines={1}>
+                    Library
+                  </Text>
+                </Pressable>
+              ) : null}
+
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Open Skill Map Roadmap"
@@ -1980,6 +2001,25 @@ const createStyles = (_colors: StudioThemeColors) =>
       height: 18,
       backgroundColor: "rgba(255, 255, 255, 0.12)",
       marginHorizontal: 2,
+    },
+    dockLibraryBtn: {
+      paddingHorizontal: 11,
+      paddingVertical: 6.5,
+      borderRadius: 10,
+      backgroundColor: "rgba(110, 231, 183, 0.16)",
+      borderWidth: 1,
+      borderColor: "rgba(110, 231, 183, 0.45)",
+      ...Platform.select({
+        web: { cursor: "pointer", userSelect: "none" } as any,
+        default: {},
+      }),
+    },
+    dockLibraryText: {
+      color: "#6EE7B7",
+      fontSize: 11.5,
+      lineHeight: 14,
+      includeFontPadding: false,
+      fontWeight: "900",
     },
     dockSkillMapBtn: {
       paddingHorizontal: 12,

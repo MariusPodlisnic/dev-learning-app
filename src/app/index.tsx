@@ -159,6 +159,9 @@ const SyntaxBlitzArena = React.lazy(
 const WeeklyLeaguePanel = React.lazy(
   () => import("../components/WeeklyLeaguePanel"),
 );
+const ReadingLibraryScreen = React.lazy(
+  () => import("../components/ReadingLibraryScreen"),
+);
 
 function ArenaLoadingFallback({
   label,
@@ -1358,9 +1361,11 @@ export default function HomeScreen() {
                     ? "Code Refactor & Big-O Golf | Devy"
                     : viewMode === "algolab"
                 ? "Pro Algorithm Visual Lab | Devy"
-                : viewMode === "league"
-                  ? "Weekly League Leaderboard | Devy"
-                  : "Devy | Interactive Python, Algorithms & System Design";
+                : viewMode === "library"
+                  ? "Tech Reading Library | Devy"
+                  : viewMode === "league"
+                    ? "Weekly League Leaderboard | Devy"
+                    : "Devy | Interactive Python, Algorithms & System Design";
 
   const seoDescription =
     viewMode === "studio" && selectedLesson
@@ -1373,7 +1378,9 @@ export default function HomeScreen() {
             ? "Race the 60-second clock to predict outputs and spot syntax bugs in Devy."
             : viewMode === "algolab"
               ? "Observe Binary Search, Two Pointers, Sliding Window, Sorting, Hash Maps, and BFS step-by-step in the Pro Algorithm Visual Lab."
-              : viewMode === "league"
+              : viewMode === "library"
+                ? "Explore 6 core tech subjects and 22 illustrated visual articles with interactive diagrams — 100% free in the Devy Reading Library."
+                : viewMode === "league"
                 ? "Track your weekly XP rank against cozy ghost rivals and climb the Devy Weekly League ladder."
                 : "Master Python Foundations, Algorithmic Mastery, and System Architecture with interactive playgrounds, playable mini-apps, Bug Hunt, and 60s Syntax Blitz.";
 
@@ -1384,7 +1391,7 @@ export default function HomeScreen() {
         ? StudioColors.coral
         : viewMode === "blitz" || viewMode === "league"
           ? StudioColors.lime
-          : viewMode === "flashcards"
+          : viewMode === "flashcards" || viewMode === "library"
             ? StudioColors.mint
             : viewMode === "detective"
               ? "#38BDF8"
@@ -1571,6 +1578,7 @@ export default function HomeScreen() {
         viewMode === "refactor" ||
         viewMode === "interview" ||
         viewMode === "algolab" ||
+        viewMode === "library" ||
         viewMode === "achievements" ||
         viewMode === "league" ? (
         <View style={{ flex: 1 }}>
@@ -1608,7 +1616,9 @@ export default function HomeScreen() {
                                       ? "Preparing Interview Packet..."
                                       : viewMode === "algolab"
                                     ? "Loading Algorithm Lab..."
-                                    : viewMode === "league"
+                                    : viewMode === "library"
+                                      ? "Opening Tech Reading Library..."
+                                      : viewMode === "league"
                                       ? "Loading Weekly League..."
                                       : "Loading Trophy Hall..."
                   }
@@ -1771,6 +1781,10 @@ export default function HomeScreen() {
                   })
                 }
                 onBackToMap={() => setViewMode("roadmap")}
+              />
+            ) : viewMode === "library" ? (
+              <ReadingLibraryScreen
+                onAwardReadXp={(earned) => handleAwardFlashcardXp(earned)}
               />
             ) : viewMode === "league" ? (
               <WeeklyLeaguePanel
