@@ -1359,30 +1359,34 @@ export default function HomeScreen() {
                   ? "Cozy Mini-Builds | Devy"
                   : viewMode === "refactor"
                     ? "Code Refactor & Big-O Golf | Devy"
-                    : viewMode === "algolab"
-                ? "Pro Algorithm Visual Lab | Devy"
-                : viewMode === "library"
-                  ? "Tech Reading Library | Devy"
-                  : viewMode === "league"
-                    ? "Weekly League Leaderboard | Devy"
-                    : "Devy | Interactive Python, Algorithms & System Design";
+                    : viewMode === "interview"
+                      ? "Mock Tech Interview | Devy"
+                      : viewMode === "playground"
+                        ? "Python 3.11 Playground | Devy"
+                        : viewMode === "algolab"
+                          ? "Visual Algorithm Lab | Devy"
+                          : viewMode === "library"
+                            ? "Tech Reading Library | Devy"
+                            : viewMode === "league"
+                              ? "Weekly League Leaderboard | Devy"
+                              : "Devy | Python 3.11, Algorithms, Systems, SQL & APIs";
 
   const seoDescription =
     viewMode === "studio" && selectedLesson
       ? `${selectedLesson.description} Practice interactively in the live Devy studio.`
       : viewMode === "arcade"
-        ? "Play bite-sized Python & algorithm mini-games including Bug Hunt, 60s Speed Blitz, and Flashcards Deck in the Devy Cozy Arcade."
+        ? "Play 8 coding mini-games including Bug Hunt, 60s Blitz, Refactor Golf, Mock Interviews, and Python Playground in Devy."
         : viewMode === "bughunt"
           ? "Spot and fix broken Python and algorithm snippets in the Devy Bug Hunt Arena."
           : viewMode === "blitz"
             ? "Race the 60-second clock to predict outputs and spot syntax bugs in Devy."
             : viewMode === "algolab"
-              ? "Observe Binary Search, Two Pointers, Sliding Window, Sorting, Hash Maps, and BFS step-by-step in the Pro Algorithm Visual Lab."
+              ? "Step through 8 visual algorithm engines and live side-by-side Big-O races in the Devy Visual Algorithm Lab."
               : viewMode === "library"
                 ? "Explore 6 core tech subjects and 22 illustrated visual articles with interactive diagrams — 100% free in the Devy Reading Library."
                 : viewMode === "league"
-                ? "Track your weekly XP rank against cozy ghost rivals and climb the Devy Weekly League ladder."
-                : "Master Python Foundations, Algorithmic Mastery, and System Architecture with interactive playgrounds, playable mini-apps, Bug Hunt, and 60s Syntax Blitz.";
+                  ? "Track your weekly XP rank against cozy ghost rivals and climb the Devy Weekly League ladder."
+                  : "Interactive Python 3.11 Studio, Visual Algorithm Lab, live SQLite & Backend API workbenches, and 8 coding mini-games across 5 skill tracks.";
 
   const activeBackdropAccent =
     viewMode === "arcade"

@@ -50,6 +50,7 @@ const NATIVE_WARMING_MESSAGE =
 
 let sharedPyodideInstance: any = null;
 let sharedPyodidePromise: Promise<any> | null = null;
+let sqlitePrewarmScheduled = false;
 let nativePythonExecutor: NativePythonExecutor | null = null;
 let nativeBridgeState: NativeBridgeLifecycleState = "unmounted";
 let nativeBridgeError: string | null = null;
@@ -151,6 +152,41 @@ export function getPythonRuntimeStatus(
   };
 }
 
+function scheduleSqlitePrewarm(instance: any): void {
+  if (
+    sqlitePrewarmScheduled ||
+    Platform.OS !== "web" ||
+    typeof window === "undefined" ||
+    !instance ||
+    typeof instance.loadPackage !== "function"
+  ) {
+    return;
+  }
+  sqlitePrewarmScheduled = true;
+  const runPrewarm = () => {
+    Promise.resolve(instance.loadPackage("sqlite3")).catch(() => {
+      sqlitePrewarmScheduled = false;
+    });
+  };
+  const ric = (window as any).requestIdleCallback;
+  if (typeof ric === "function") {
+    ric(runPrewarm, { timeout: 3000 });
+  } else {
+    setTimeout(runPrewarm, 1500);
+  }
+}
+
+function ensurePyodidePreconnect(): void {
+  if (typeof document === "undefined") return;
+  if (document.getElementById("pyodide-preconnect")) return;
+  const link = document.createElement("link");
+  link.id = "pyodide-preconnect";
+  link.rel = "preconnect";
+  link.href = "https://cdn.jsdelivr.net";
+  link.crossOrigin = "anonymous";
+  document.head.appendChild(link);
+}
+
 function resolveSharedPyodide(): Promise<any> {
   if (
     Platform.OS !== "web" ||
@@ -166,6 +202,8 @@ function resolveSharedPyodide(): Promise<any> {
     return sharedPyodidePromise;
   }
 
+  ensurePyodidePreconnect();
+
   sharedPyodidePromise = new Promise((resolve, reject) => {
     const bootInstance = async () => {
       try {
@@ -174,6 +212,7 @@ function resolveSharedPyodide(): Promise<any> {
         }
         const instance = await (window as any).loadPyodide();
         sharedPyodideInstance = instance;
+        scheduleSqlitePrewarm(instance);
         resolve(instance);
       } catch (err) {
         sharedPyodidePromise = null;
@@ -206,6 +245,7 @@ function resolveSharedPyodide(): Promise<any> {
 
     const script = document.createElement("script");
     script.id = "pyodide-script";
+    script.async = true;
     script.src = "https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js";
     script.onload = () => {
       void bootInstance();

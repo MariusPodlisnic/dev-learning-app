@@ -206,9 +206,15 @@ export default function StudioModals({
             onUpgrade={onUpgradeToPro}
             loading={upgrading}
             errorMessage={paywallError}
-            totalModules={lessons.length || 64}
-            algoModulesCount={algoModulesCount || 20}
-            sysDesignModulesCount={sysDesignModulesCount || 20}
+            totalModules={lessons.length || 200}
+            algoModulesCount={algoModulesCount || 45}
+            sysDesignModulesCount={sysDesignModulesCount || 45}
+            sqlModulesCount={
+              lessons.filter((l) => l.track === "sql_databases").length || 30
+            }
+            apiModulesCount={
+              lessons.filter((l) => l.track === "backend_apis").length || 30
+            }
             xpPoints={xpPoints}
             completedCount={totalSolvedCount}
             streakCount={streakCount}

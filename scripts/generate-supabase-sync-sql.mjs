@@ -11,6 +11,7 @@
  * then execute `supabase_sync_all.sql` in the Supabase SQL Editor.
  */
 
+import { Buffer } from "node:buffer";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -170,9 +171,8 @@ const slugSyncMappings = allExportedLessons.map((l) => {
     AND NOT EXISTS (SELECT 1 FROM public.lessons WHERE slug = ${sqlDollar(l.slug)});`;
 });
 
-const lessonRowsSql = allExportedLessons
-  .map((l) => {
-    return `(
+function buildLessonRowSql(l) {
+  return `(
   ${sqlDollar(l.slug)},
   ${sqlDollar(l.title)},
   ${sqlDollar(l.track)},
@@ -198,19 +198,72 @@ const lessonRowsSql = allExportedLessons
   ${l.recap_chapter ? Number(l.recap_chapter) : "NULL"},
   ${sqlJsonb(l.recap_topics || [], [])}
 )`;
-  })
-  .join(",\n");
+}
 
-const sqlOutput = `-- ============================================================================
--- Devy — Full Schema & Curriculum Sync (Generated)
--- Generated at: ${new Date().toISOString()}
--- Total synced curriculum modules: ${allExportedLessons.length}
---
--- Run this idempotent script in: Supabase Dashboard -> SQL Editor -> Run
--- Safe to re-run whenever new lessons or practice drills are added!
--- ============================================================================
+function buildLessonsUpsertSql(rowSqlList, commentLabel) {
+  return `-- ${commentLabel}
+INSERT INTO public.lessons (
+  slug,
+  title,
+  track,
+  category,
+  difficulty,
+  tree_row,
+  description,
+  content,
+  assignment,
+  initial_code,
+  expected_output,
+  hidden_tests,
+  examples,
+  constraints,
+  complexities,
+  is_free,
+  lesson_order,
+  visual_type,
+  visual_data,
+  hints,
+  practice_challenges,
+  is_recap,
+  recap_chapter,
+  recap_topics
+) VALUES
+${rowSqlList.join(",\n")}
+ON CONFLICT (slug) DO UPDATE SET
+  title = EXCLUDED.title,
+  track = EXCLUDED.track,
+  category = EXCLUDED.category,
+  difficulty = EXCLUDED.difficulty,
+  tree_row = EXCLUDED.tree_row,
+  description = EXCLUDED.description,
+  content = EXCLUDED.content,
+  assignment = EXCLUDED.assignment,
+  initial_code = EXCLUDED.initial_code,
+  expected_output = EXCLUDED.expected_output,
+  hidden_tests = EXCLUDED.hidden_tests,
+  examples = EXCLUDED.examples,
+  constraints = EXCLUDED.constraints,
+  complexities = EXCLUDED.complexities,
+  is_free = EXCLUDED.is_free,
+  lesson_order = EXCLUDED.lesson_order,
+  visual_type = EXCLUDED.visual_type,
+  visual_data = EXCLUDED.visual_data,
+  hints = EXCLUDED.hints,
+  practice_challenges = EXCLUDED.practice_challenges,
+  is_recap = EXCLUDED.is_recap,
+  recap_chapter = EXCLUDED.recap_chapter,
+  recap_topics = EXCLUDED.recap_topics;
+`;
+}
 
--- 1. Upgrade profiles table with full JSONB cloud progress snapshot
+const lessonRowEntries = allExportedLessons.map((l) => ({
+  lesson: l,
+  sql: buildLessonRowSql(l),
+}));
+
+const generatedAtIso = new Date().toISOString();
+
+const schemaAndSlugSql = `-- 1. Upgrade profiles table with full JSONB cloud progress snapshot
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS progress_state jsonb NOT NULL DEFAULT '{}'::jsonb;
 
@@ -340,62 +393,84 @@ DO $$
 BEGIN
 ${slugSyncMappings.join("\n")}
 END $$;
-
--- 5. Idempotently upsert all ${allExportedLessons.length} curriculum modules & multi-stage practice drills
-INSERT INTO public.lessons (
-  slug,
-  title,
-  track,
-  category,
-  difficulty,
-  tree_row,
-  description,
-  content,
-  assignment,
-  initial_code,
-  expected_output,
-  hidden_tests,
-  examples,
-  constraints,
-  complexities,
-  is_free,
-  lesson_order,
-  visual_type,
-  visual_data,
-  hints,
-  practice_challenges,
-  is_recap,
-  recap_chapter,
-  recap_topics
-) VALUES
-${lessonRowsSql}
-ON CONFLICT (slug) DO UPDATE SET
-  title = EXCLUDED.title,
-  track = EXCLUDED.track,
-  category = EXCLUDED.category,
-  difficulty = EXCLUDED.difficulty,
-  tree_row = EXCLUDED.tree_row,
-  description = EXCLUDED.description,
-  content = EXCLUDED.content,
-  assignment = EXCLUDED.assignment,
-  initial_code = EXCLUDED.initial_code,
-  expected_output = EXCLUDED.expected_output,
-  hidden_tests = EXCLUDED.hidden_tests,
-  examples = EXCLUDED.examples,
-  constraints = EXCLUDED.constraints,
-  complexities = EXCLUDED.complexities,
-  is_free = EXCLUDED.is_free,
-  lesson_order = EXCLUDED.lesson_order,
-  visual_type = EXCLUDED.visual_type,
-  visual_data = EXCLUDED.visual_data,
-  hints = EXCLUDED.hints,
-  practice_challenges = EXCLUDED.practice_challenges,
-  is_recap = EXCLUDED.is_recap,
-  recap_chapter = EXCLUDED.recap_chapter,
-  recap_topics = EXCLUDED.recap_topics;
 `;
 
+const fullHeaderSql = `-- ============================================================================
+-- Devy — Full Schema & Curriculum Sync (Generated)
+-- Generated at: ${generatedAtIso}
+-- Total synced curriculum modules: ${allExportedLessons.length}
+--
+-- Direct DB CLI (psql): run this single file.
+-- Supabase Web SQL Editor (1 MB query limit): run supabase_sync_part1..N.sql in order!
+-- ============================================================================
+
+`;
+
+const sqlOutput =
+  fullHeaderSql +
+  schemaAndSlugSql +
+  "\n" +
+  buildLessonsUpsertSql(
+    lessonRowEntries.map((e) => e.sql),
+    `5. Idempotently upsert all ${allExportedLessons.length} curriculum modules & multi-stage practice drills`,
+  );
+
 fs.writeFileSync(OUT_FILE, sqlOutput, "utf8");
+
+// Remove stale chunk files before emitting fresh Supabase SQL Editor-safe chunks (<= 400 KB each)
+for (const name of fs.readdirSync(ROOT_DIR)) {
+  if (/^supabase_sync_part\d+\.sql$/.test(name)) {
+    fs.unlinkSync(path.join(ROOT_DIR, name));
+  }
+}
+
+const MAX_CHUNK_BYTES = 380 * 1024;
+const chunks = [];
+let currentRows = [];
+let currentBytes = Buffer.byteLength(schemaAndSlugSql, "utf8") + 4096;
+
+for (const entry of lessonRowEntries) {
+  const rowBytes = Buffer.byteLength(entry.sql, "utf8") + 2;
+  if (currentRows.length > 0 && currentBytes + rowBytes > MAX_CHUNK_BYTES) {
+    chunks.push(currentRows);
+    currentRows = [];
+    currentBytes = 4096;
+  }
+  currentRows.push(entry);
+  currentBytes += rowBytes;
+}
+if (currentRows.length > 0) {
+  chunks.push(currentRows);
+}
+
+const chunkSummaries = [];
+chunks.forEach((rows, idx) => {
+  const partNum = idx + 1;
+  const partFile = path.join(ROOT_DIR, `supabase_sync_part${partNum}.sql`);
+  const tracksInPart = [...new Set(rows.map((r) => r.lesson.track))].join(", ");
+  const header = `-- ============================================================================
+-- Devy — Supabase SQL Editor Sync (Part ${partNum} of ${chunks.length})
+-- Generated at: ${generatedAtIso}
+-- Contains: ${partNum === 1 ? "Schema DDL + slug tags + " : ""}${rows.length} curriculum modules (${tracksInPart})
+-- Run Part 1 through Part ${chunks.length} in Supabase Dashboard -> SQL Editor
+-- ============================================================================
+
+`;
+  const body =
+    (partNum === 1 ? `${schemaAndSlugSql}\n` : "") +
+    buildLessonsUpsertSql(
+      rows.map((r) => r.sql),
+      `Upsert ${rows.length} curriculum modules (Part ${partNum}/${chunks.length})`,
+    );
+  const content = header + body;
+  fs.writeFileSync(partFile, content, "utf8");
+  const kb = Math.round(Buffer.byteLength(content, "utf8") / 1024);
+  chunkSummaries.push(`supabase_sync_part${partNum}.sql (${kb} KB, ${rows.length} modules)`);
+});
+
 console.log(
   `Generated ${path.relative(ROOT_DIR, OUT_FILE)} with ${allExportedLessons.length} curriculum modules (${pyLessons.length} python_basics, ${algLessons.length} algorithms, ${sysLessons.length} system_design, ${sqlLessons.length} sql_databases, ${apiLessons.length} backend_apis, ${recapLessons.length} chapter_recaps).`,
+);
+console.log(
+  `Generated ${chunks.length} SQL Editor chunks (all < 400 KB):\n  - ${chunkSummaries.join("\n  - ")}`,
 );
