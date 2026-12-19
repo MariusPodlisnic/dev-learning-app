@@ -52,6 +52,15 @@ export interface CompassSliceSpan {
 }
 
 export const TAU = Math.PI * 2;
+export const COMPASS_DOUBLE_CLICK_MS = 380;
+export const COMPASS_DOUBLE_CLICK_RADIUS_PX = 24;
+
+export interface CompassSliceTapRecord {
+  idx: number;
+  timestampMs: number;
+  x?: number;
+  y?: number;
+}
 
 export function normalizeAngle(angle: number): number {
   return ((angle % TAU) + TAU) % TAU;
@@ -97,6 +106,45 @@ export function computeCompassHubRadius(width: number, height: number): number {
     return Math.max(104, Math.min(122, Math.round(minDim * 0.295)));
   }
   return Math.max(126, Math.min(168, Math.round(minDim * 0.255)));
+}
+
+export function hitTestCompassHub(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  hubRadius: number,
+): boolean {
+  return Math.hypot(px - cx, py - cy) <= hubRadius + 8;
+}
+
+export function resolveCompassSliceDoubleClickIdx(
+  lastTap: CompassSliceTapRecord | null,
+  currentIdx: number,
+  nowMs: number,
+  currentPos?: { x: number; y: number },
+  windowMs: number = COMPASS_DOUBLE_CLICK_MS,
+  maxDriftPx: number = COMPASS_DOUBLE_CLICK_RADIUS_PX,
+): number {
+  if (!lastTap) return -1;
+  const elapsed = nowMs - lastTap.timestampMs;
+  if (elapsed < 0 || elapsed > windowMs) return -1;
+
+  if (
+    currentPos &&
+    typeof lastTap.x === "number" &&
+    typeof lastTap.y === "number"
+  ) {
+    if (
+      Math.hypot(currentPos.x - lastTap.x, currentPos.y - lastTap.y) <=
+      maxDriftPx
+    ) {
+      return lastTap.idx;
+    }
+    return -1;
+  }
+
+  return lastTap.idx === currentIdx ? lastTap.idx : -1;
 }
 
 export function hitTestCompassSlice(

@@ -17,12 +17,15 @@ import { useThemedStyles } from "../constants/themeContext";
 import {
   type CompassSliceItem,
   type CompassSliceSpan,
+  type CompassSliceTapRecord,
   computeCompassHubRadius,
   computeCompassSliceSpans,
   computeSpotlightVelocity,
   type DevyMood,
+  hitTestCompassHub,
   hitTestCompassSlice,
   normalizeAngle,
+  resolveCompassSliceDoubleClickIdx,
   shortestAngleDelta,
   TAU,
 } from "../utils/radialCompass";
@@ -36,6 +39,7 @@ interface HomeRadialCompassProps {
   idleCtaLabel: string;
   onLaunchIdleCta: () => void;
   onLaunchSlice: (slice: CompassSliceItem) => void;
+  onOpenSliceRoadmap?: (slice: CompassSliceItem) => void;
   onOpenSkillMap: () => void;
 }
 
@@ -514,10 +518,7 @@ function drawPrecisionBezel(
   }
 
   // Curved orbital course labels around the watch bezel
-  const labelR = hubR + (compact ? 24 : 29);
-  ctx.font = compact
-    ? "800 8.8px ui-monospace, SFMono-Regular, Menlo, monospace"
-    : "800 10.2px ui-monospace, SFMono-Regular, Menlo, monospace";
+  const labelR = hubR + (compact ? 25 : 31);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
@@ -526,9 +527,33 @@ function drawPrecisionBezel(
     if (!item) return;
     const focus = sliceHighlights[idx] ?? 0;
     const text = item.bezelLabel;
-    const charStep = compact ? 0.048 : 0.043;
+    const fontSize = (compact ? 8.8 : 10.4) + focus * (compact ? 2.2 : 3.4);
+    const charStep = (compact ? 0.048 : 0.044) * (1 + focus * 0.22);
     const totalArc = (text.length - 1) * charStep;
     const startA = sp.mid - totalArc / 2;
+
+    if (focus > 0.12) {
+      const padArc = compact ? 0.068 : 0.06;
+      const bandThickness = compact ? 15.5 : 20;
+      ctx.save();
+      ctx.strokeStyle = `rgba(7, 9, 16, ${(0.82 * focus).toFixed(3)})`;
+      ctx.lineWidth = bandThickness;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(cx, cy, labelR, startA - padArc, startA + totalArc + padArc);
+      ctx.stroke();
+
+      ctx.strokeStyle = hexToRgba(item.accent, 0.36 * focus);
+      ctx.lineWidth = bandThickness + 2.4;
+      ctx.shadowColor = item.accent;
+      ctx.shadowBlur = 16 * focus;
+      ctx.beginPath();
+      ctx.arc(cx, cy, labelR, startA - padArc, startA + totalArc + padArc);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.font = `${focus > 0.2 ? 900 : 800} ${fontSize.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
 
     for (let c = 0; c < text.length; c += 1) {
       const ca = startA + c * charStep;
@@ -537,10 +562,20 @@ function drawPrecisionBezel(
       ctx.save();
       ctx.translate(lx, ly);
       ctx.rotate(ca + Math.PI / 2);
-      ctx.fillStyle =
-        focus > 0.15
-          ? hexToRgba(item.accent, 0.74 + focus * 0.26)
-          : "rgba(244, 240, 230, 0.60)";
+      if (focus > 0.15) {
+        ctx.strokeStyle = "rgba(6, 7, 12, 0.9)";
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = "round";
+        ctx.strokeText(text[c], 0, 0);
+        ctx.shadowColor = item.accent;
+        ctx.shadowBlur = 12 * focus;
+        ctx.fillStyle = focus > 0.55 ? "#FFFFFF" : hexToRgba(item.accent, 0.95);
+      } else {
+        ctx.fillStyle =
+          activeIdx >= 0
+            ? "rgba(244, 240, 230, 0.36)"
+            : "rgba(244, 240, 230, 0.66)";
+      }
       ctx.fillText(text[c], 0, 0);
       ctx.restore();
     }
@@ -942,6 +977,7 @@ export default function HomeRadialCompass({
   idleCtaLabel,
   onLaunchIdleCta,
   onLaunchSlice,
+  onOpenSliceRoadmap,
   onOpenSkillMap,
 }: HomeRadialCompassProps) {
   const styles = useThemedStyles(createStyles);
@@ -968,6 +1004,8 @@ export default function HomeRadialCompass({
   const lockedIdxRef = useRef(lockedIdx);
   const hoveredIdxRef = useRef(-1);
   const onLaunchSliceRef = useRef(onLaunchSlice);
+  const onOpenSliceRoadmapRef = useRef(onOpenSliceRoadmap);
+  const lastSliceTapRef = useRef<CompassSliceTapRecord | null>(null);
   const overallProgress =
     totalLessons > 0 ? Math.min(1, totalSolvedCount / totalLessons) : 0.12;
   const overallProgressRef = useRef(overallProgress);
@@ -976,8 +1014,9 @@ export default function HomeRadialCompass({
     slicesRef.current = slices;
     lockedIdxRef.current = lockedIdx;
     onLaunchSliceRef.current = onLaunchSlice;
+    onOpenSliceRoadmapRef.current = onOpenSliceRoadmap;
     overallProgressRef.current = overallProgress;
-  }, [lockedIdx, onLaunchSlice, overallProgress, slices]);
+  }, [lockedIdx, onLaunchSlice, onOpenSliceRoadmap, overallProgress, slices]);
 
   const animRef = useRef({
     rotation: -Math.PI / 2,
@@ -1001,16 +1040,10 @@ export default function HomeRadialCompass({
   }, []);
 
   const focusAndSpotlightSlice = useCallback(
-    (idx: number, launchIfAlreadyLocked: boolean) => {
+    (idx: number) => {
       const targetSlice = slicesRef.current[idx];
       if (!targetSlice) return;
       playKeyClick();
-
-      if (launchIfAlreadyLocked && lockedIdxRef.current === idx) {
-        animRef.current.warpPulse = 1;
-        onLaunchSliceRef.current(targetSlice);
-        return;
-      }
 
       lockedIdxRef.current = idx;
       setLockedIdx(idx);
@@ -1031,8 +1064,40 @@ export default function HomeRadialCompass({
     [syncFocused],
   );
 
+  const openSliceRoadmap = useCallback((idx: number) => {
+    const targetSlice = slicesRef.current[idx];
+    if (!targetSlice) return;
+    playKeyClick();
+    animRef.current.warpPulse = 1;
+    if (onOpenSliceRoadmapRef.current) {
+      onOpenSliceRoadmapRef.current(targetSlice);
+    } else {
+      onLaunchSliceRef.current(targetSlice);
+    }
+  }, []);
+
+  const handleDockSlicePress = useCallback(
+    (idx: number) => {
+      const nowMs = Date.now();
+      const dblIdx = resolveCompassSliceDoubleClickIdx(
+        lastSliceTapRef.current,
+        idx,
+        nowMs,
+      );
+      if (dblIdx >= 0) {
+        lastSliceTapRef.current = null;
+        openSliceRoadmap(dblIdx);
+        return;
+      }
+      lastSliceTapRef.current = { idx, timestampMs: nowMs };
+      focusAndSpotlightSlice(idx);
+    },
+    [focusAndSpotlightSlice, openSliceRoadmap],
+  );
+
   const clearSliceLock = useCallback(() => {
     playKeyClick();
+    lastSliceTapRef.current = null;
     lockedIdxRef.current = -1;
     setLockedIdx(-1);
     syncFocused(hoveredIdxRef.current, -1);
@@ -1124,7 +1189,9 @@ export default function HomeRadialCompass({
         hoveredIdxRef.current = hit;
         syncFocused(hit, lockedIdxRef.current);
       }
-      canvas.style.cursor = hit >= 0 ? "pointer" : "grab";
+      const inCenterHub =
+        lockedIdxRef.current >= 0 && hitTestCompassHub(x, y, cx, cy, hubR);
+      canvas.style.cursor = hit >= 0 || inCenterHub ? "pointer" : "grab";
     };
 
     const onPointerLeave = () => {
@@ -1171,18 +1238,35 @@ export default function HomeRadialCompass({
           slicesRef.current.length,
           st.rotation,
         );
+        const cx = st.width / 2;
         const cy = st.height / 2 - (st.width < 520 ? 10 : 12);
-        const hit = hitTestCompassSlice(
-          x,
-          y,
-          st.width / 2,
-          cy,
-          hubR,
-          spans,
-        );
-        if (hit >= 0) {
-          focusAndSpotlightSlice(hit, true);
+        const hit = hitTestCompassSlice(x, y, cx, cy, hubR, spans);
+        const inHub = hitTestCompassHub(x, y, cx, cy, hubR);
+        const nowMs = Date.now();
+        const dblIdx = inHub
+          ? -1
+          : resolveCompassSliceDoubleClickIdx(
+              lastSliceTapRef.current,
+              hit,
+              nowMs,
+              { x, y },
+            );
+
+        if (dblIdx >= 0) {
+          lastSliceTapRef.current = null;
+          openSliceRoadmap(dblIdx);
+        } else if (hit >= 0) {
+          lastSliceTapRef.current = { idx: hit, timestampMs: nowMs, x, y };
+          focusAndSpotlightSlice(hit);
+        } else if (lockedIdxRef.current >= 0 && inHub) {
+          clearSliceLock();
         }
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && lockedIdxRef.current >= 0) {
+        clearSliceLock();
       }
     };
 
@@ -1190,6 +1274,7 @@ export default function HomeRadialCompass({
     canvas.addEventListener("pointerleave", onPointerLeave);
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("keydown", onKeyDown);
 
     let lastTime = performance.now();
     const baseSpeed = 0.000165;
@@ -1267,17 +1352,54 @@ export default function HomeRadialCompass({
         ctx.fillStyle = `rgba(6, 7, 12, ${dimOpacity})`;
         ctx.fillRect(0, 0, w, h);
 
-        // Subtle outer slice index watermark
-        if (!compact) {
-          const tagDist = Math.min(w, h) * 0.44;
+        // Outer slice section badge — strongly evidenced when focused/selected
+        if (!compact || focus > 0.25) {
+          const tagDist = Math.min(w, h) * (compact ? 0.41 : 0.435);
           const tx = cx + Math.cos(sp.mid) * tagDist;
           const ty = cy + Math.sin(sp.mid) * tagDist;
-          ctx.fillStyle = hexToRgba(item.accent, 0.18 + focus * 0.54);
-          ctx.font =
-            "800 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          const badgeText = `0${i + 1} · ${item.bezelLabel}`;
+          const badgeFontSize =
+            (compact ? 11 : 11.5) + focus * (compact ? 2.5 : 4.5);
+          ctx.save();
+          ctx.font = `${focus > 0.2 ? 900 : 800} ${badgeFontSize.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
           ctx.textAlign = "center";
-          ctx.fillText(`0${i + 1} · ${item.bezelLabel}`, tx, ty);
-          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+
+          if (focus > 0.14) {
+            const textW = ctx.measureText(badgeText).width;
+            const padX = 12 + focus * 4;
+            const pillH = badgeFontSize + 12;
+            const pillW = textW + padX * 2;
+            ctx.save();
+            ctx.fillStyle = `rgba(9, 11, 18, ${(0.88 * focus).toFixed(3)})`;
+            ctx.strokeStyle = hexToRgba(item.accent, 0.72 + focus * 0.28);
+            ctx.lineWidth = 1.6 + focus * 0.5;
+            ctx.shadowColor = item.accent;
+            ctx.shadowBlur = 18 * focus;
+            traceRoundRect(
+              ctx,
+              tx - pillW / 2,
+              ty - pillH / 2,
+              pillW,
+              pillH,
+              pillH / 2,
+            );
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.shadowColor = item.accent;
+            ctx.shadowBlur = 10 * focus;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText(badgeText, tx, ty + 0.5);
+          } else {
+            ctx.fillStyle =
+              activeIdx >= 0
+                ? hexToRgba(item.accent, 0.16)
+                : hexToRgba(item.accent, 0.34);
+            ctx.fillText(badgeText, tx, ty);
+          }
+          ctx.restore();
         }
 
         ctx.restore();
@@ -1373,6 +1495,7 @@ export default function HomeRadialCompass({
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resizeCanvas);
+      window.removeEventListener("keydown", onKeyDown);
       if (resizeObserver) resizeObserver.disconnect();
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerleave", onPointerLeave);
@@ -1382,7 +1505,7 @@ export default function HomeRadialCompass({
         hostEl.removeChild(canvas);
       }
     };
-  }, [focusAndSpotlightSlice, syncFocused]);
+  }, [clearSliceLock, focusAndSpotlightSlice, openSliceRoadmap, syncFocused]);
 
   const activeSlice = focusedIdx >= 0 ? slices[focusedIdx] ?? null : null;
   const hubRadius = computeCompassHubRadius(stageDims.width, stageDims.height);
@@ -1401,9 +1524,20 @@ export default function HomeRadialCompass({
           <View ref={hostRef} style={StyleSheet.absoluteFill} />
         ) : (
           <View style={styles.nativeBackdrop}>
-            <View style={[styles.nativeCoreRing, { borderColor: hubAccent }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                lockedIdx >= 0
+                  ? "Deselect compass section"
+                  : "Devy Compass Center"
+              }
+              onPress={() => {
+                if (lockedIdx >= 0) clearSliceLock();
+              }}
+              style={[styles.nativeCoreRing, { borderColor: hubAccent }]}
+            >
               <StudioIcon name="devlearn_logo" size={66} />
-            </View>
+            </Pressable>
           </View>
         )}
 
@@ -1425,19 +1559,58 @@ export default function HomeRadialCompass({
               },
             ]}
           >
-            <Text
-              testID="compass-hub-title"
-              style={[
-                activeSlice ? styles.hubSliceTitle : styles.hubWordmark,
-                isPhone &&
-                  (activeSlice
-                    ? styles.hubSliceTitlePhone
-                    : styles.hubWordmarkPhone),
-              ]}
-              numberOfLines={1}
-            >
-              {hubTitleText}
-            </Text>
+            {lockedIdx >= 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Deselect compass section"
+                onPress={clearSliceLock}
+                style={({ pressed }) => [
+                  styles.hubTitleBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Text
+                  testID="compass-hub-title"
+                  style={[
+                    styles.hubSliceTitle,
+                    isPhone && styles.hubSliceTitlePhone,
+                    Platform.OS === "web"
+                      ? ({
+                          textShadow: `0 0 18px ${hexToRgba(hubAccent, 0.68)}, 0 2px 10px rgba(0, 0, 0, 0.9)`,
+                        } as any)
+                      : null,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {hubTitleText}
+                </Text>
+                <View
+                  style={[
+                    styles.hubTitleUnderline,
+                    { backgroundColor: hubAccent },
+                  ]}
+                />
+              </Pressable>
+            ) : (
+              <Text
+                testID="compass-hub-title"
+                style={[
+                  activeSlice ? styles.hubSliceTitle : styles.hubWordmark,
+                  isPhone &&
+                    (activeSlice
+                      ? styles.hubSliceTitlePhone
+                      : styles.hubWordmarkPhone),
+                  activeSlice && Platform.OS === "web"
+                    ? ({
+                        textShadow: `0 0 18px ${hexToRgba(hubAccent, 0.68)}, 0 2px 10px rgba(0, 0, 0, 0.9)`,
+                      } as any)
+                    : null,
+                ]}
+                numberOfLines={1}
+              >
+                {hubTitleText}
+              </Text>
+            )}
 
             <Pressable
               accessibilityRole="button"
@@ -1514,7 +1687,13 @@ export default function HomeRadialCompass({
                       styles.dockPill,
                       isSelected && {
                         borderColor: slice.accent,
-                        backgroundColor: hexToRgba(slice.accent, 0.14),
+                        borderWidth: 1.5,
+                        backgroundColor: hexToRgba(slice.accent, 0.24),
+                        ...(Platform.OS === "web"
+                          ? ({
+                              boxShadow: `0 0 16px ${hexToRgba(slice.accent, 0.36)}`,
+                            } as any)
+                          : {}),
                       },
                       pressed && { opacity: 0.85 },
                     ]}
@@ -1526,7 +1705,7 @@ export default function HomeRadialCompass({
                       hoveredIdxRef.current = -1;
                       syncFocused(-1, lockedIdxRef.current);
                     }}
-                    onPress={() => focusAndSpotlightSlice(idx, true)}
+                    onPress={() => handleDockSlicePress(idx)}
                   >
                     <View
                       style={[
@@ -1537,7 +1716,10 @@ export default function HomeRadialCompass({
                     <Text
                       style={[
                         styles.dockPillText,
-                        isSelected && { color: slice.accent },
+                        isSelected && {
+                          color: "#FFFFFF",
+                          fontWeight: "900",
+                        },
                       ]}
                       numberOfLines={1}
                     >
@@ -1646,13 +1828,29 @@ const createStyles = (_colors: StudioThemeColors) =>
       lineHeight: 34,
       letterSpacing: -1.0,
     },
+    hubTitleBtn: {
+      alignItems: "center",
+      justifyContent: "center",
+      maxWidth: "100%",
+      ...Platform.select({
+        web: { cursor: "pointer", userSelect: "none" } as any,
+        default: {},
+      }),
+    },
+    hubTitleUnderline: {
+      width: 34,
+      height: 2.5,
+      borderRadius: 999,
+      marginTop: 4,
+      opacity: 0.9,
+    },
     hubSliceTitle: {
       color: "#FFFFFF",
       fontFamily: BrandWordmarkFont,
-      fontSize: 21,
+      fontSize: 22,
       lineHeight: 26,
-      fontWeight: "700",
-      letterSpacing: -0.5,
+      fontWeight: "800",
+      letterSpacing: -0.4,
       textAlign: "center",
       ...Platform.select({
         web: {
@@ -1662,7 +1860,7 @@ const createStyles = (_colors: StudioThemeColors) =>
       }),
     },
     hubSliceTitlePhone: {
-      fontSize: 16,
+      fontSize: 16.5,
       lineHeight: 20,
     },
     hubCtaBtn: {

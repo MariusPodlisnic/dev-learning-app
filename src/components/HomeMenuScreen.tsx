@@ -124,6 +124,22 @@ export default function HomeMenuScreen({
     ],
   );
 
+  const handleOpenSliceRoadmap = useCallback(
+    (slice: CompassSliceItem) => {
+      if (slice.kind === "track" && slice.trackKey) {
+        onSelectTrack(slice.trackKey);
+        onNavigateMode("roadmap");
+        return;
+      }
+      if (slice.kind === "mode" && slice.targetMode) {
+        onNavigateMode(slice.targetMode);
+        return;
+      }
+      onNavigateMode("roadmap");
+    },
+    [onNavigateMode, onSelectTrack],
+  );
+
   const handleLaunchIdleCta = useCallback(() => {
     if (heroLesson) {
       onSelectLesson(heroLesson);
@@ -141,6 +157,7 @@ export default function HomeMenuScreen({
         idleCtaLabel={nextStepPlan.ctaLabel}
         onLaunchIdleCta={handleLaunchIdleCta}
         onLaunchSlice={handleLaunchSlice}
+        onOpenSliceRoadmap={handleOpenSliceRoadmap}
         onOpenSkillMap={() => onNavigateMode("roadmap")}
       />
     </View>
