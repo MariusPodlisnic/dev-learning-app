@@ -125,3 +125,51 @@ test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed
   assert.ok(searchReadingArticles("JWT").some((a) => a.subjectId === "security"));
   assert.ok(searchReadingArticles("LLM").some((a) => a.subjectId === "ai_modern"));
 });
+
+test("useStudioSync hydrates STORAGE_READING_LIBRARY_KEY on native and resolves deferred cloud sync from latest ref state", () => {
+  const { STORAGE_READING_LIBRARY_KEY } = loadTsModule(
+    "src/utils/readingLibraryState.ts",
+  );
+  const {
+    buildDeferredCloudSyncSnapshot,
+    STUDIO_HYDRATE_STORAGE_KEYS,
+  } = loadTsModule("src/hooks/useStudioSync.ts");
+
+  // Critical #2: native AsyncStorage hydration must include reading library key
+  assert.ok(
+    Array.isArray(STUDIO_HYDRATE_STORAGE_KEYS) &&
+      STUDIO_HYDRATE_STORAGE_KEYS.includes(STORAGE_READING_LIBRARY_KEY),
+    "Expected STUDIO_HYDRATE_STORAGE_KEYS to include STORAGE_READING_LIBRARY_KEY",
+  );
+
+  // Critical #1: deferred timer flush must read latest ref XP/streak rather than stale closed-over values
+  const latestRef = {
+    current: {
+      xpPoints: 115,
+      streakCount: 2,
+      lastActiveDate: "2026-12-19",
+      completedLessons: {},
+      completedChallenges: {},
+      peekedSolutions: {},
+      solvedIncidents: {},
+      claimedChapters: {},
+      claimedStreakMilestones: {},
+      streakShields: 0,
+      dailyCompletedDate: null,
+      activeTrack: "python_basics",
+      codeDrafts: {},
+      updatedAt: "2026-12-19T12:00:01.000Z",
+    },
+  };
+  const flushed = buildDeferredCloudSyncSnapshot(latestRef.current, {
+    readingLibrary: {
+      readIds: { "url-journey": true },
+      xpAwardedIds: { "url-journey": true },
+      updatedAt: 5000,
+    },
+  });
+  assert.equal(flushed.xpPoints, 115);
+  assert.equal(flushed.streakCount, 2);
+  assert.equal(flushed.lastActiveDate, "2026-12-19");
+  assert.equal(flushed.readingLibrary?.readIds["url-journey"], true);
+});

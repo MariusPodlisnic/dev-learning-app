@@ -2286,4 +2286,58 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   assert.ok(readerText.includes("Mark as Read (+15 XP)"));
   assert.equal(readerText.includes("LAUNCH IN CODE STUDIO"), false);
   assert.equal(readerText.includes("Practice in Studio"), false);
+
+  // Important #4: inline backticks in prose and diagrams must render as styled code without literal backticks
+  const btreeHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "databases",
+      initialArticleId: "btree-indexes",
+    }),
+    "light",
+  );
+  const btreeText = visibleText(btreeHtml);
+  assert.equal(
+    btreeText.includes("`"),
+    false,
+    "Expected no raw markdown backticks in btree-indexes article reader",
+  );
+  assert.ok(btreeText.includes("EXPLAIN ANALYZE"));
+
+  const eventLoopHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "computers",
+      initialArticleId: "threads-event-loop",
+    }),
+    "light",
+  );
+  const eventLoopText = visibleText(eventLoopHtml);
+  assert.equal(
+    eventLoopText.includes("`"),
+    false,
+    "Expected no raw markdown backticks in threads-event-loop diagram or prose",
+  );
+  assert.ok(eventLoopText.includes("await fetch(...)"));
+
+  // Important #3: light-mode read check badge uses high-contrast emerald, not #6EE7B7 mint
+  const { toggleReadingArticleRead } = loadTsModule(
+    "src/utils/readingLibraryState.ts",
+  );
+  toggleReadingArticleRead("url-journey", 9000);
+  const lightHubHtml = renderThemed(
+    React.createElement(ReadingLibraryScreen, {
+      onAwardReadXp: () => {},
+      initialSubjectId: "internet",
+      initialArticleId: null,
+    }),
+    "light",
+  );
+  assert.equal(
+    lightHubHtml.includes("color:rgb(110, 231, 183)") ||
+      lightHubHtml.includes("color:#6EE7B7"),
+    false,
+    "Expected no low-contrast #6EE7B7 text in light mode ReadingLibraryScreen",
+  );
+  resetReadingLibraryState();
 });

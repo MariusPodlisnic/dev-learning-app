@@ -25,8 +25,10 @@ import {
   MonoFont,
   StudioColors,
   StudioThemeColors,
+  type ThemeMode,
 } from "../constants/theme";
 import { useTheme, useThemedStyles } from "../constants/themeContext";
+import { parseInlineSegments } from "../utils/formattedTextParser";
 import {
   getReadingLibraryState,
   READING_ARTICLE_XP,
@@ -56,6 +58,27 @@ export default function ReadingLibraryScreen({
   const isWideDesktop = width === 0 || width >= 920;
   const isPhone = width > 0 && width < 560;
   const isDark = themeMode === "dark";
+
+  const renderInline = (raw: string) => {
+    const segments = parseInlineSegments(raw);
+    return segments.map((seg, i) => {
+      if (seg.type === "code") {
+        return (
+          <Text key={`code-${i}`} style={styles.inlineCode}>
+            {seg.value}
+          </Text>
+        );
+      }
+      if (seg.type === "bold") {
+        return (
+          <Text key={`bold-${i}`} style={styles.inlineBold}>
+            {seg.value}
+          </Text>
+        );
+      }
+      return <React.Fragment key={`txt-${i}`}>{seg.value}</React.Fragment>;
+    });
+  };
 
   const [progress, setProgress] = useState<ReadingLibraryProgressState>(() =>
     getReadingLibraryState(),
@@ -610,7 +633,9 @@ export default function ReadingLibraryScreen({
                 ]}
               >
                 <Text style={styles.tldrLabel}>TL;DR</Text>
-                <Text style={styles.tldrBody}>{activeArticle.tldr}</Text>
+                <Text style={styles.tldrBody}>
+                  {renderInline(activeArticle.tldr)}
+                </Text>
               </View>
 
               {/* Prose Sections */}
@@ -618,7 +643,9 @@ export default function ReadingLibraryScreen({
                 {activeArticle.sections.map((section) => (
                   <View key={section.heading} style={styles.sectionBlock}>
                     <Text style={styles.sectionHeading}>{section.heading}</Text>
-                    <Text style={styles.sectionBody}>{section.body}</Text>
+                    <Text style={styles.sectionBody}>
+                      {renderInline(section.body)}
+                    </Text>
                     {section.bullets && section.bullets.length > 0 ? (
                       <View style={styles.bulletsStack}>
                         {section.bullets.map((bullet) => (
@@ -629,7 +656,9 @@ export default function ReadingLibraryScreen({
                                 { backgroundColor: selectedSubject.accent },
                               ]}
                             />
-                            <Text style={styles.bulletText}>{bullet}</Text>
+                            <Text style={styles.bulletText}>
+                              {renderInline(bullet)}
+                            </Text>
                           </View>
                         ))}
                       </View>
@@ -662,7 +691,7 @@ export default function ReadingLibraryScreen({
                 >
                   <Text style={styles.calloutLabel}>WHY IT MATTERS</Text>
                   <Text style={styles.calloutBody}>
-                    {activeArticle.whyItMatters}
+                    {renderInline(activeArticle.whyItMatters)}
                   </Text>
                 </View>
                 <View
@@ -673,7 +702,7 @@ export default function ReadingLibraryScreen({
                 >
                   <Text style={styles.calloutLabel}>COMMON MYTH</Text>
                   <Text style={styles.calloutBody}>
-                    {activeArticle.commonMyth}
+                    {renderInline(activeArticle.commonMyth)}
                   </Text>
                 </View>
               </View>
@@ -743,14 +772,24 @@ export default function ReadingLibraryScreen({
   );
 }
 
-const createStyles = (colors: StudioThemeColors) => {
-  const isDark =
-    colors.bg === "#111217" ||
-    colors.textPrimary === "#F4F0E6" ||
-    colors.bg.startsWith("#0") ||
-    colors.bg.startsWith("#1");
+const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
+  const isDark = themeMode === "dark";
+  const highContrastGreen = isDark ? StudioColors.mint : colors.cardDoneBorder;
 
   return StyleSheet.create({
+    inlineCode: {
+      fontFamily: MonoFont,
+      fontSize: 13,
+      fontWeight: "800",
+      color: colors.textPrimary,
+      backgroundColor: isDark
+        ? "rgba(255,255,255,0.10)"
+        : "rgba(17,17,17,0.08)",
+    },
+    inlineBold: {
+      fontWeight: "900",
+      color: colors.textPrimary,
+    },
     root: {
       flex: 1,
       width: "100%",
@@ -1004,7 +1043,7 @@ const createStyles = (colors: StudioThemeColors) => {
       fontWeight: "900",
     },
     readCheckText: {
-      color: StudioColors.mint,
+      color: highContrastGreen,
       fontFamily: MonoFont,
       fontSize: 10.5,
       fontWeight: "900",
@@ -1366,7 +1405,7 @@ const createStyles = (colors: StudioThemeColors) => {
       color: StudioColors.ink,
     },
     xpToastText: {
-      color: StudioColors.mint,
+      color: highContrastGreen,
       fontFamily: MonoFont,
       fontSize: 12,
       fontWeight: "900",

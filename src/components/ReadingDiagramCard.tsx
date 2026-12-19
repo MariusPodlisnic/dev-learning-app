@@ -8,8 +8,10 @@ import {
   MonoFont,
   StudioColors,
   StudioThemeColors,
+  type ThemeMode,
 } from "../constants/theme";
 import { useTheme, useThemedStyles } from "../constants/themeContext";
+import { parseInlineSegments } from "../utils/formattedTextParser";
 import { playKeyClick } from "../utils/soundEffects";
 import { Text } from "./StudioIcon";
 
@@ -42,6 +44,27 @@ export default function ReadingDiagramCard({
   const rawIdx = selection.articleId === articleId ? selection.idx : 0;
 
   const isDark = themeMode === "dark";
+
+  const renderInline = (raw: string) => {
+    const segments = parseInlineSegments(raw);
+    return segments.map((seg, i) => {
+      if (seg.type === "code") {
+        return (
+          <Text key={`code-${i}`} style={styles.inlineCode}>
+            {seg.value}
+          </Text>
+        );
+      }
+      if (seg.type === "bold") {
+        return (
+          <Text key={`bold-${i}`} style={styles.inlineBold}>
+            {seg.value}
+          </Text>
+        );
+      }
+      return <React.Fragment key={`txt-${i}`}>{seg.value}</React.Fragment>;
+    });
+  };
 
   const selectIndex = (nextIdx: number) => {
     playKeyClick();
@@ -178,7 +201,7 @@ export default function ReadingDiagramCard({
                   </View>
                 ) : null}
               </View>
-              <Text style={styles.detailText}>{activeStep.detail}</Text>
+              <Text style={styles.detailText}>{renderInline(activeStep.detail)}</Text>
 
               <View style={styles.stepNavRow}>
                 <Pressable
@@ -274,7 +297,7 @@ export default function ReadingDiagramCard({
                   <Text style={styles.metricBadgeText}>{activeMode.metric}</Text>
                 </View>
               </View>
-              <Text style={styles.detailText}>{activeMode.summary}</Text>
+              <Text style={styles.detailText}>{renderInline(activeMode.summary)}</Text>
 
               <View
                 style={[
@@ -304,7 +327,7 @@ export default function ReadingDiagramCard({
                         {block.title}
                       </Text>
                       <Text style={styles.compareBlockValue}>
-                        {block.value}
+                        {renderInline(block.value)}
                       </Text>
                     </View>
                   );
@@ -385,7 +408,7 @@ export default function ReadingDiagramCard({
                   </Text>
                 </View>
               </View>
-              <Text style={styles.detailText}>{activeLayer.detail}</Text>
+              <Text style={styles.detailText}>{renderInline(activeLayer.detail)}</Text>
             </View>
           </View>
         );
@@ -445,15 +468,19 @@ export default function ReadingDiagramCard({
               <View style={styles.matrixDetails}>
                 <View style={styles.matrixDetailItem}>
                   <Text style={styles.matrixFieldLabel}>BEST FOR</Text>
-                  <Text style={styles.detailText}>{activeOption.bestFor}</Text>
+                  <Text style={styles.detailText}>
+                    {renderInline(activeOption.bestFor)}
+                  </Text>
                 </View>
                 <View style={styles.matrixDetailItem}>
                   <Text style={styles.matrixFieldLabel}>TRADE-OFF</Text>
-                  <Text style={styles.detailText}>{activeOption.tradeoff}</Text>
+                  <Text style={styles.detailText}>
+                    {renderInline(activeOption.tradeoff)}
+                  </Text>
                 </View>
                 <View style={styles.matrixHighlightBox}>
                   <Text style={styles.matrixHighlightText}>
-                    {activeOption.highlight}
+                    {renderInline(activeOption.highlight)}
                   </Text>
                 </View>
               </View>
@@ -465,9 +492,22 @@ export default function ReadingDiagramCard({
   );
 }
 
-const createStyles = (colors: StudioThemeColors) => {
-  const isDark = colors.bg === "#111217" || colors.textPrimary === "#F4F0E6" || colors.bg.startsWith("#0") || colors.bg.startsWith("#1");
+const createStyles = (colors: StudioThemeColors, themeMode: ThemeMode) => {
+  const isDark = themeMode === "dark";
   return StyleSheet.create({
+    inlineCode: {
+      fontFamily: MonoFont,
+      fontSize: 12.5,
+      fontWeight: "800",
+      color: colors.textPrimary,
+      backgroundColor: isDark
+        ? "rgba(255,255,255,0.10)"
+        : "rgba(17,17,17,0.08)",
+    },
+    inlineBold: {
+      fontWeight: "900",
+      color: colors.textPrimary,
+    },
     card: {
       borderRadius: 16,
       backgroundColor: colors.surfaceElevated,

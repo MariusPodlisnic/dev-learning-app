@@ -35,6 +35,7 @@ import { loadPyodideScript } from "../utils/pyodideRunner";
 import {
   getReadingLibraryState,
   hydrateReadingLibraryState,
+  STORAGE_READING_LIBRARY_KEY,
   subscribeReadingLibrary,
 } from "../utils/readingLibraryState";
 import {
@@ -57,6 +58,40 @@ import {
 } from "../utils/supabaseSync";
 
 const IS_DEV_MODE = typeof __DEV__ !== "undefined" && __DEV__;
+
+export const STUDIO_HYDRATE_STORAGE_KEYS = [
+  STORAGE_DRAFTS_KEY,
+  STORAGE_STATE_KEY,
+  STORAGE_QUICKSTART_DISMISSED_KEY,
+  STORAGE_CLOUD_NUDGE_DISMISSED_KEY,
+  STORAGE_ATTRIBUTION_KEY,
+  STORAGE_SOUND_KEY,
+  STORAGE_ACTIVITY_HEATMAP_KEY,
+  STORAGE_SCRATCHPAD_DRAFT_KEY,
+  STORAGE_SCRATCHPAD_SNIPPETS_KEY,
+  STORAGE_ARCADE_RECORDS_KEY,
+  STORAGE_MINIBUILDS_DONE_KEY,
+  STORAGE_READING_LIBRARY_KEY,
+] as const;
+
+export function buildDeferredCloudSyncSnapshot(
+  latestState: CloudProgressState,
+  cozyState: Partial<
+    Pick<
+      CloudProgressState,
+      | "activityHeatmap"
+      | "scratchpadSnippets"
+      | "arcadeRecords"
+      | "completedMiniBuilds"
+      | "readingLibrary"
+    >
+  >,
+): CloudProgressState {
+  return {
+    ...latestState,
+    ...cozyState,
+  };
+}
 
 interface CloudSyncSummary {
   mergedXp: number;
@@ -257,16 +292,21 @@ export function useStudioSync({
     }
     const uid = session.user.id;
     const email = session.user.email;
-    const enrichedSnapshot: CloudProgressState = {
-      ...snapshot,
-      ...readLocalCozyState(),
-    };
+    const enrichedSnapshot = buildDeferredCloudSyncSnapshot(
+      snapshot,
+      readLocalCozyState(),
+    );
     latestGuestStateRef.current = enrichedSnapshot;
     cloudSyncTimerRef.current = setTimeout(() => {
+      const freshSnapshot = buildDeferredCloudSyncSnapshot(
+        latestGuestStateRef.current,
+        readLocalCozyState(),
+      );
+      latestGuestStateRef.current = freshSnapshot;
       void pushCloudProgressState({
         userId: uid,
         userEmail: email,
-        state: enrichedSnapshot,
+        state: freshSnapshot,
       });
     }, 1200);
   }
@@ -479,19 +519,7 @@ export function useStudioSync({
   useEffect(() => {
     let cancelled = false;
     const hydrateAndBoot = async () => {
-      await hydrateStorageKeys([
-        STORAGE_DRAFTS_KEY,
-        STORAGE_STATE_KEY,
-        STORAGE_QUICKSTART_DISMISSED_KEY,
-        STORAGE_CLOUD_NUDGE_DISMISSED_KEY,
-        STORAGE_ATTRIBUTION_KEY,
-        STORAGE_SOUND_KEY,
-        STORAGE_ACTIVITY_HEATMAP_KEY,
-        STORAGE_SCRATCHPAD_DRAFT_KEY,
-        STORAGE_SCRATCHPAD_SNIPPETS_KEY,
-        STORAGE_ARCADE_RECORDS_KEY,
-        STORAGE_MINIBUILDS_DONE_KEY,
-      ]);
+      await hydrateStorageKeys([...STUDIO_HYDRATE_STORAGE_KEYS]);
       await hydrateSoundPreference();
       if (cancelled) return;
 
