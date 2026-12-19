@@ -4,11 +4,14 @@ import { loadTsModule } from "./helpers/loadTs.mjs";
 
 const {
   buildStudioCompassSlices,
+  COMPASS_DOUBLE_CLICK_MS,
   computeCompassHubRadius,
   computeCompassSliceSpans,
   computeSpotlightVelocity,
+  hitTestCompassHub,
   hitTestCompassSlice,
   normalizeAngle,
+  resolveCompassSliceDoubleClickIdx,
   resolveNextTrackLesson,
   TAU,
 } = loadTsModule("src/utils/radialCompass.ts");
@@ -115,4 +118,37 @@ test("resolveNextTrackLesson selects first incomplete unlocked lesson and respec
   );
   assert.ok(nextAlgoFree);
   assert.notEqual(nextAlgoFree.id, firstAlgo.id);
+});
+
+test("hitTestCompassHub detects center clicks for deselecting and resolveCompassSliceDoubleClickIdx handles spinning canvas and dock double-clicks", () => {
+  assert.equal(hitTestCompassHub(500, 300, 500, 300, 140), true);
+  assert.equal(hitTestCompassHub(645, 300, 500, 300, 140), true);
+  assert.equal(hitTestCompassHub(660, 300, 500, 300, 140), false);
+
+  // Canvas double-click on the same coordinates preserves the first slice even if wheel spun to another index
+  const canvasTap = { idx: 2, timestampMs: 1000, x: 820, y: 420 };
+  assert.equal(
+    resolveCompassSliceDoubleClickIdx(canvasTap, 4, 1180, { x: 824, y: 418 }),
+    2,
+  );
+  // Tapping far away quickly does not count as a double-click
+  assert.equal(
+    resolveCompassSliceDoubleClickIdx(canvasTap, 1, 1180, { x: 240, y: 200 }),
+    -1,
+  );
+  // Tapping after the double-click window expires returns -1
+  assert.equal(
+    resolveCompassSliceDoubleClickIdx(
+      canvasTap,
+      2,
+      1000 + COMPASS_DOUBLE_CLICK_MS + 40,
+      { x: 820, y: 420 },
+    ),
+    -1,
+  );
+
+  // Dock double-click matches by slice index within the window
+  const dockTap = { idx: 1, timestampMs: 2000 };
+  assert.equal(resolveCompassSliceDoubleClickIdx(dockTap, 1, 2220), 1);
+  assert.equal(resolveCompassSliceDoubleClickIdx(dockTap, 2, 2220), -1);
 });
