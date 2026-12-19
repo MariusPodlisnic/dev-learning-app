@@ -1,32 +1,26 @@
 import React, { useEffect, useRef } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { BrandWordmarkFont, MonoFont } from "../constants/theme";
-import { playKeyClick } from "../utils/soundEffects";
 import {
   buildCosmicIntroWordSpecs,
   evaluateCosmicWordFrame,
   getShowcaseIntroFrame,
 } from "../utils/showcaseIntro";
-import { Text } from "./StudioIcon";
 
 interface ShowcaseCosmicIntroProps {
   introStartMs: number | null;
   skipped: boolean;
-  uiRevealed: boolean;
   isComplete: boolean;
   onRevealUi: () => void;
   onComplete: () => void;
-  onSkip: () => void;
 }
 
 export default function ShowcaseCosmicIntro({
   introStartMs,
   skipped,
-  uiRevealed,
   isComplete,
   onRevealUi,
   onComplete,
-  onSkip,
 }: ShowcaseCosmicIntroProps) {
   const hostRef = useRef<any>(null);
   const callbacksRef = useRef({ onRevealUi, onComplete });
@@ -184,26 +178,6 @@ export default function ShowcaseCosmicIntro({
     brandStack.appendChild(brandSub);
     stage.appendChild(brandStack);
 
-    // Whisper-thin luminous progress shimmer along bottom edge
-    const progressLine = document.createElement("div");
-    progressLine.setAttribute(
-      "style",
-      [
-        "position:fixed",
-        "left:0",
-        "bottom:0",
-        "width:100%",
-        "height:2px",
-        "transform-origin:left center",
-        "transform:scaleX(0)",
-        "background:linear-gradient(90deg, #B8FF3B 0%, #6EE7B7 50%, #38BDF8 100%)",
-        "box-shadow:0 0 14px rgba(110, 231, 183, 0.65)",
-        "opacity:0.75",
-        "will-change:transform,opacity",
-      ].join(";"),
-    );
-    stage.appendChild(progressLine);
-
     const onResize = () => {
       specs = buildCosmicIntroWordSpecs(
         window.innerWidth || 1280,
@@ -259,10 +233,6 @@ export default function ShowcaseCosmicIntro({
         brandSub.style.opacity = "0";
       }
 
-      // Update delicate bottom shimmer line
-      progressLine.style.transform = `scaleX(${frame.progressToReveal.toFixed(4)})`;
-      progressLine.style.opacity = frame.shouldRevealUi ? "0" : "0.75";
-
       if (frame.shouldRevealUi && !revealedSent) {
         revealedSent = true;
         callbacksRef.current.onRevealUi();
@@ -295,36 +265,12 @@ export default function ShowcaseCosmicIntro({
   }
 
   return (
-    <>
-      <View
-        ref={hostRef}
-        pointerEvents="none"
-        testID="showcase-cosmic-intro"
-        style={styles.overlayRoot}
-      />
-
-      {!uiRevealed ? (
-        <View
-          pointerEvents="box-none"
-          style={[styles.skipWrap, { position: "fixed" as any }]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Skip cosmic intro animation"
-            style={({ pressed }) => [
-              styles.skipBtn,
-              pressed && { opacity: 0.8 },
-            ]}
-            onPress={() => {
-              playKeyClick();
-              onSkip();
-            }}
-          >
-            <Text style={styles.skipText}>SKIP INTRO →</Text>
-          </Pressable>
-        </View>
-      ) : null}
-    </>
+    <View
+      ref={hostRef}
+      pointerEvents="none"
+      testID="showcase-cosmic-intro"
+      style={styles.overlayRoot}
+    />
   );
 }
 
@@ -336,36 +282,5 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 40,
-  },
-  skipWrap: {
-    bottom: 24,
-    right: 24,
-    zIndex: 55,
-  },
-  skipBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: "rgba(12, 10, 26, 0.72)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.16)",
-    ...Platform.select({
-      web: {
-        cursor: "pointer",
-        userSelect: "none",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
-      } as any,
-      default: {},
-    }),
-  },
-  skipText: {
-    color: "rgba(244, 240, 230, 0.82)",
-    fontFamily: MonoFont,
-    fontSize: 10,
-    lineHeight: 12,
-    includeFontPadding: false,
-    fontWeight: "800",
-    letterSpacing: 0.8,
   },
 });

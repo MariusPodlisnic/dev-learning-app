@@ -29,9 +29,9 @@ const SHOWCASE_FEATURES: readonly ShowcaseFeatureItem[] = [
     icon: "nav_studio",
     accent: "#38BDF8",
     tag: "IN-BROWSER IDE",
-    title: "Live Python 3.11 Studio",
+    title: "Python 3.11 Studio",
     description:
-      "Run real Python instantly via WebAssembly Pyodide with automated unit tests, assertion diffs, smart indentation, and zero setup.",
+      "Live Pyodide runner, Guided Easy Mode, Word Bank & unit tests.",
   },
   {
     id: "feat-algo",
@@ -40,97 +40,97 @@ const SHOWCASE_FEATURES: readonly ShowcaseFeatureItem[] = [
     tag: "8 TRACE ENGINES",
     title: "Visual Algorithm Lab",
     description:
-      "Step frame-by-frame through Two Pointers, Binary Search, Recursion Stacks, Min-Heaps, Graph BFS, DP Tables, and live Big-O Races.",
+      "Step-by-step traces, custom inputs & live Big-O races.",
+  },
+  {
+    id: "feat-workbenches",
+    icon: "terminal",
+    accent: "#B8FF3B",
+    tag: "SQLITE & HTTP",
+    title: "SQL & API Workbenches",
+    description:
+      "Live SQLite queries, HTTP inspector, JWT auth & security labs.",
   },
   {
     id: "feat-arcade",
     icon: "nav_arcade",
     accent: "#FF90E8",
     tag: "8 CARTRIDGES",
-    title: "Cozy Mini-Game Arcade",
+    title: "Mini-Game Arcade",
     description:
-      "Play 60s Syntax Blitz, Bug Hunt Incidents, Output Detective, Rapid Flashcards, Python Playground, Mock Interviews, and Cozy Mini-Builds.",
+      "Bug Hunt, 60s Blitz, Refactor Golf, Mock Interviews & Playground.",
   },
   {
     id: "feat-map",
     icon: "nav_skillmap",
     accent: "#FFDE59",
-    tag: "5 STRUCTURED TRACKS",
-    title: "Guided Skill Map",
+    tag: "5 TRACKS · 465 DRILLS",
+    title: "Astral Skill Map",
     description:
-      "Follow a clear progression across Python Basics, Algorithms & DS, System Design, native SQL & Databases, and Backend APIs & Security.",
-  },
-  {
-    id: "feat-lofi",
-    icon: "devlearn_logo",
-    accent: "#B8FF3B",
-    tag: "COZY FLOW STATE",
-    title: "Lo-Fi Dev Loft & Focus",
-    description:
-      "Code inside a living 2.5D isometric desk loft with a Pomodoro sprint timer, mechanical keycap acoustics, Lo-Fi radio, and 4 studio themes.",
+      "Star-chart roadmap & 7-slice compass from Python to backend scale.",
   },
   {
     id: "feat-garden",
     icon: "nav_achievements",
     accent: "#6EE7B7",
-    tag: "RETENTION & PROOF",
-    title: "Spaced Review & Pixel Garden",
+    tag: "FLOW & RETENTION",
+    title: "Focus, Streaks & Diplomas",
     description:
-      "Lock concepts into long-term memory with automatic spaced review queues, Weekly Leagues, PNG developer cards, and track diplomas.",
+      "Lo-Fi radio, 4 glass themes, Streak Shields, Pixel Garden & diplomas.",
   },
 ] as const;
 
 const FREE_TRACK_POINTS = [
   {
-    lead: "Complete Track 01 (32 Modules):",
-    detail: "8 chapters + SQLite + practice drills + playable mini-apps",
+    lead: "Track 01 Python (50 Modules):",
+    detail: "10 chapters, beginner script mode, SQLite & mini-apps",
   },
   {
-    lead: "Browser Python 3.11 IDE:",
-    detail: "Instant execution, unit tests, and beginner debug helpers",
+    lead: "Python 3.11 Studio:",
+    detail: "Live runner, Guided Easy Mode, Word Bank & unit tests",
   },
   {
-    lead: "Cozy Arcade Access:",
-    detail: "Python Blitz, Flashcards, Output Detective, Playground & Mini-Builds",
+    lead: "Core Arcade & Playground:",
+    detail: "60s Blitz, Flashcards, Detective, Mini-Builds & shareable Playground",
   },
   {
     lead: "Free Track Previews:",
-    detail: "Starter lessons unlocked in Algorithms & System Design tracks",
+    detail: "Starter lessons across Algorithms, Systems, SQL & Backend APIs",
   },
   {
-    lead: "Habit & Progress Loop:",
-    detail: "Daily Quests, Streaks, 12-Week Pixel Garden & Cloud Sync",
+    lead: "Progress & Focus Loop:",
+    detail: "Daily Quests, Streak Shields, Pixel Garden & Cloud Sync",
   },
 ] as const;
 
 const PRO_TRACK_POINTS = [
   {
-    lead: "Full Track 02 — Algorithms & DS:",
-    detail: "Sliding Window, Hash Maps, Binary Search, Trees, Graphs, Heaps & DP",
+    lead: "Track 02 — Algorithms & DS (45 Modules):",
+    detail: "Two Pointers, Trees, Graphs, Heaps, DP & chapter recaps",
   },
   {
-    lead: "Full Track 03 — System Design Labs:",
-    detail: "Interactive Load Balancers, Redis Caching, Rate Limiters, Sharding & Queues",
+    lead: "Track 03 — System Design (45 Modules):",
+    detail: "Load Balancers, Caching, Rate Limiters, Sharding & Queues",
   },
   {
-    lead: "8-Engine Algo Visualizer & Big-O Racer:",
-    detail: "Live step-by-step pointer, memory, and throughput simulations",
+    lead: "Track 04 — SQL & Databases (30 Modules):",
+    detail: "Live SQLite workbench: JOINs, CTEs, Windows & Indexes",
   },
   {
-    lead: "Full Track 04 — SQL & Databases Workbench:",
-    detail: "Write live SQL directly in-browser: JOINs, CTEs, Window Functions & B-Tree Indexes",
+    lead: "Track 05 — Backend APIs & Security (30 Modules):",
+    detail: "HTTP inspector, REST, JWT auth, RBAC, CORS, XSS & CSRF",
   },
   {
-    lead: "Full Track 05 — Backend APIs & Web Security:",
-    detail: "REST routing, PBKDF2 & HS256 JWT auth, RBAC/IDOR guards, CORS, XSS, SSRF & CSRF",
+    lead: "Visual Algorithm Lab:",
+    detail: "All 8 trace engines, custom inputs & side-by-side Big-O races",
   },
   {
-    lead: "Full Bug Hunt & Elite Arcade Decks:",
-    detail: "All 25 production Bug Hunt incidents + 25-min Mock Interview Loops",
+    lead: "Full Arcade Suite:",
+    detail: "25 Bug Hunt incidents, Refactor Golf & 25-min Mock Interviews",
   },
   {
-    lead: "Verified Diplomas & Pro Themes:",
-    detail: "Track Certificates, Solution Diffs, and 4 Studio Palettes",
+    lead: "Diplomas & Pro Studio:",
+    detail: "Verified track diplomas, solution diffs & 4 glass themes",
   },
 ] as const;
 
@@ -198,12 +198,6 @@ export default function ShowcaseLandingScreen({
 
   const introUiVisible =
     Platform.OS !== "web" || !isMounted || introRevealed || introSkipped;
-
-  function handleSkipIntro() {
-    setIntroSkipped(true);
-    setIntroRevealed(true);
-    setIntroComplete(true);
-  }
 
   function handleReplayIntro() {
     playKeyClick();
@@ -274,11 +268,9 @@ export default function ShowcaseLandingScreen({
       <ShowcaseCosmicIntro
         introStartMs={introStartMs}
         skipped={introSkipped}
-        uiRevealed={introRevealed}
         isComplete={introComplete}
         onRevealUi={() => setIntroRevealed(true)}
         onComplete={() => setIntroComplete(true)}
-        onSkip={handleSkipIntro}
       />
 
       {/* Minimal Top Navigation Bar */}
@@ -382,13 +374,6 @@ export default function ShowcaseLandingScreen({
           ]}
         >
           <View style={styles.heroInner}>
-            <View style={[styles.heroEyebrow, getRevealWebStyle(110, 20)]}>
-              <View style={styles.liveDot} />
-              <Text style={styles.heroEyebrowText}>
-                LO-FI CODING STUDIO · 379 INTERACTIVE LESSONS & DRILLS
-              </Text>
-            </View>
-
             <Text
               style={[
                 styles.heroHeadline,
@@ -400,32 +385,14 @@ export default function ShowcaseLandingScreen({
                         "0 3px 0 #090616, 0 8px 26px rgba(5, 2, 14, 0.98), 0 0 44px rgba(5, 2, 14, 0.95)",
                     } as any)
                   : null,
-                getRevealWebStyle(260, 24),
+                getRevealWebStyle(180, 24),
               ]}
             >
               {"Code Like It's\n"}
               <Text style={styles.heroAccentWord}>an Adventure.</Text>
             </Text>
 
-            <Text
-              style={[
-                styles.heroSubtitle,
-                isPhone && styles.heroSubtitlePhone,
-                Platform.OS === "web"
-                  ? ({
-                      textShadow:
-                        "0 2px 14px rgba(4, 2, 12, 1), 0 0 28px rgba(4, 2, 12, 0.96), 0 1px 2px rgba(0, 0, 0, 1)",
-                    } as any)
-                  : null,
-                getRevealWebStyle(420, 20),
-              ]}
-            >
-              Cozy retro vibes meet serious engineering — write live Python 3.11
-              in your browser, step through 8 visual algorithm engines, play 8
-              coding mini-games, and earn track diplomas.
-            </Text>
-
-            <View style={[styles.heroCtaRow, getRevealWebStyle(570, 20)]}>
+            <View style={[styles.heroCtaRow, getRevealWebStyle(360, 20)]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Begin Your Adventure"
@@ -465,21 +432,6 @@ export default function ShowcaseLandingScreen({
               ]}
             >
               Everything built to make concepts click.
-            </Text>
-            <Text
-              style={[
-                styles.sectionLead,
-                Platform.OS === "web"
-                  ? ({
-                      textShadow:
-                        "0 2px 12px rgba(4, 2, 12, 1), 0 0 24px rgba(4, 2, 12, 0.95)",
-                    } as any)
-                  : null,
-              ]}
-            >
-              Six studio modes designed for deep flow — every lesson, visualizer
-              trace, and arcade sprint syncs XP, streaks, and your 12-week Cozy
-              Pixel Garden.
             </Text>
           </View>
 
@@ -545,9 +497,8 @@ export default function ShowcaseLandingScreen({
                   : null,
               ]}
             >
-              No credit card needed to launch the studio. The full Python
-              Foundations track and core Arcade cartridges are open from minute
-              one.
+              No credit card needed. Full Python track, free previews across all
+              tracks, and core Arcade included.
             </Text>
           </View>
 
@@ -564,11 +515,6 @@ export default function ShowcaseLandingScreen({
               </View>
 
               <Text style={styles.trackTitle}>Python Foundations & Arcade</Text>
-              <Text style={styles.trackSummary}>
-                Master Python from your very first variable to comprehensions,
-                OOP, decorators, and 4 playable mini-apps — plus free preview
-                lessons in Algorithms & System Design.
-              </Text>
 
               <View style={styles.trackBullets}>
                 {FREE_TRACK_POINTS.map((item) => (
@@ -612,12 +558,7 @@ export default function ShowcaseLandingScreen({
                 <Text style={styles.trackPriceTextPro}>FULL SYSTEMS SUITE</Text>
               </View>
 
-              <Text style={styles.trackTitle}>Algorithms, Systems & Elite Labs</Text>
-              <Text style={styles.trackSummary}>
-                Unlock the complete interview and backend architecture
-                curriculum — built for engineers leveling up to senior
-                algorithmic and distributed-systems fluency.
-              </Text>
+              <Text style={styles.trackTitle}>Algorithms, Systems, SQL & APIs</Text>
 
               <View style={styles.trackBullets}>
                 {PRO_TRACK_POINTS.map((item) => (
@@ -656,7 +597,7 @@ export default function ShowcaseLandingScreen({
                 Teleport straight to your interactive coding desk.
               </Text>
               <Text style={styles.footerSub}>
-                Zero downloads. Instant Python 3.11, Lo-Fi Focus Studio, and all 3 skill tracks.
+                Zero downloads. Live Python 3.11, native SQLite, 8 arcade games, and all 5 skill tracks.
               </Text>
             </View>
             <Pressable
@@ -896,35 +837,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
   },
-  heroEyebrow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "rgba(18, 12, 36, 0.94)",
-    borderWidth: 1.5,
-    borderColor: "rgba(255, 222, 89, 0.48)",
-    marginBottom: 20,
-  },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: StudioColors.lime,
-  },
-  heroEyebrowText: {
-    color: "#FFF4C2",
-    fontSize: 10.5,
-    lineHeight: 13,
-    includeFontPadding: false,
-    fontWeight: "900",
-    fontFamily: MonoFont,
-    letterSpacing: 0.9,
-    textAlign: "center",
-    flexShrink: 1,
-  },
   heroHeadline: {
     color: "#FFFFFF",
     fontSize: 68,
@@ -932,7 +844,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: -1.8,
     textAlign: "center",
-    marginBottom: 18,
+    marginBottom: 28,
     textShadowColor: "rgba(4, 2, 12, 0.98)",
     textShadowOffset: { width: 0, height: 6 },
     textShadowRadius: 20,
@@ -949,22 +861,6 @@ const styles = StyleSheet.create({
   },
   heroAccentWord: {
     color: "#FFDE59",
-  },
-  heroSubtitle: {
-    color: "#FFFFFF",
-    fontSize: 17.5,
-    lineHeight: 27,
-    fontWeight: "700",
-    textAlign: "center",
-    maxWidth: 620,
-    marginBottom: 28,
-    textShadowColor: "rgba(4, 2, 12, 0.98)",
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 14,
-  },
-  heroSubtitlePhone: {
-    fontSize: 14.5,
-    lineHeight: 22,
   },
   adventureBtn: {
     flexDirection: "row",
@@ -1070,8 +966,9 @@ const styles = StyleSheet.create({
     paddingVertical: 28,
   },
   sectionHeader: {
-    alignSelf: "flex-start",
-    maxWidth: 680,
+    alignSelf: "center",
+    alignItems: "center",
+    maxWidth: 740,
     gap: 8,
   },
   sectionTitle: {
@@ -1080,6 +977,7 @@ const styles = StyleSheet.create({
     lineHeight: 40,
     fontWeight: "900",
     letterSpacing: -0.9,
+    textAlign: "center",
     textShadowColor: "rgba(4, 2, 12, 0.96)",
     textShadowOffset: { width: 0, height: 4 },
     textShadowRadius: 16,
@@ -1093,6 +991,7 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
     lineHeight: 24,
     fontWeight: "700",
+    textAlign: "center",
     textShadowColor: "rgba(4, 2, 12, 0.95)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 12,
@@ -1244,12 +1143,6 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     fontWeight: "900",
     letterSpacing: -0.5,
-  },
-  trackSummary: {
-    color: "#ECE6FC",
-    fontSize: 14,
-    lineHeight: 22,
-    fontWeight: "500",
   },
   trackBullets: {
     gap: 10,
