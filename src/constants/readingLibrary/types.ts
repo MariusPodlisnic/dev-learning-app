@@ -6,7 +6,13 @@ export type ReadingSubjectId =
   | "databases"
   | "architecture"
   | "security"
-  | "ai_modern";
+  | "ai_modern"
+  | "frontend"
+  | "os_linux"
+  | "cloud"
+  | "graphics_games"
+  | "everyday_tech"
+  | "languages";
 
 export interface ReadingDiagramStep {
   label: string;

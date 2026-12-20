@@ -1,4 +1,9 @@
-export type LibraryIconName =
+import {
+  LIBRARY_EXPANSION_ICON_INNER_SVG,
+  type LibraryExpansionIconName,
+} from "./libraryExpansionSvgs";
+
+export type CoreLibraryIconName =
   | "lib_subj_internet"
   | "lib_subj_computers"
   | "lib_subj_databases"
@@ -28,7 +33,9 @@ export type LibraryIconName =
   | "lib_vector_rag"
   | "lib_video_stream";
 
-export const LIBRARY_ICON_INNER_SVG: Record<LibraryIconName, string> = {
+export type LibraryIconName = CoreLibraryIconName | LibraryExpansionIconName;
+
+const CORE_LIBRARY_ICON_INNER_SVG: Record<CoreLibraryIconName, string> = {
   // ── SUBJECT ICONS (6) ──
   // Subject 1: How the Internet Actually Works — Satellite dish + signal waves
   lib_subj_internet: `
@@ -312,4 +319,9 @@ export const LIBRARY_ICON_INNER_SVG: Record<LibraryIconName, string> = {
     <rect x="7" y="21.2" width="18" height="2" rx="1" fill="#111111"/>
     <rect x="7" y="21.2" width="10" height="2" rx="1" fill="#B8FF3B"/>
   `,
+};
+
+export const LIBRARY_ICON_INNER_SVG: Record<LibraryIconName, string> = {
+  ...CORE_LIBRARY_ICON_INNER_SVG,
+  ...LIBRARY_EXPANSION_ICON_INNER_SVG,
 };

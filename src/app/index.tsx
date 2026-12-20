@@ -1391,7 +1391,7 @@ export default function HomeScreen() {
             : viewMode === "algolab"
               ? "Step through 8 visual algorithm engines and live side-by-side Big-O races in the Devy Visual Algorithm Lab."
               : viewMode === "library"
-                ? "Explore 6 core tech subjects and 22 illustrated visual articles with interactive diagrams — 100% free in the Devy Reading Library."
+                ? "Explore 12 core tech subjects and 46 illustrated visual articles with interactive diagrams — 100% free in the Devy Reading Library."
                 : viewMode === "league"
                   ? "Track your weekly XP rank against cozy ghost rivals and climb the Devy Weekly League ladder."
                   : "Interactive Python 3.11 Studio, Visual Algorithm Lab, live SQLite & Backend API workbenches, and 8 coding mini-games across 5 skill tracks.";

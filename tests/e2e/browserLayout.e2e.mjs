@@ -482,6 +482,10 @@ test("Desktop browser layout: header boxes align uniformly, themes toggle, and l
     );
     await page.getByLabel("Open Tech Reading Library").first().click();
     await page.getByTestId("library-subject-internet").waitFor({ timeout: 5000 });
+    await page.getByTestId("library-subject-everyday_tech").click();
+    await page.waitForSelector("text=How GPS Pinpoints Your Location From Space", { timeout: 5000 });
+    await page.getByTestId("article-hero-icon-lib_gps_satellites").waitFor({ timeout: 5000 });
+    await page.getByLabel("Open Tech Reading Library").first().click();
     await page.waitForSelector("text=Tech Reading Library", { timeout: 5000 });
 
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join("; ")}`);
