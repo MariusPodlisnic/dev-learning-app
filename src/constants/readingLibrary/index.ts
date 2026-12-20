@@ -1,4 +1,7 @@
+import { CLOUD_AND_GRAPHICS_ARTICLES } from "./cloudAndGraphics";
 import { DATABASES_AND_ARCHITECTURE_ARTICLES } from "./databasesAndArchitecture";
+import { EVERYDAY_AND_LANGUAGES_ARTICLES } from "./everydayAndLanguages";
+import { FRONTEND_AND_OS_ARTICLES } from "./frontendAndOs";
 import { INTERNET_AND_COMPUTERS_ARTICLES } from "./internetAndComputers";
 import { SECURITY_AND_AI_ARTICLES } from "./securityAndAi";
 import type {
@@ -70,12 +73,75 @@ export const READING_SUBJECTS: readonly ReadingSubject[] = [
     badge: "MODERN TECH",
     icon: "lib_subj_ai_modern",
   },
+  {
+    id: "frontend",
+    title: "How Browsers & Frontend Work",
+    shortTitle: "Frontend",
+    tagline:
+      "How browsers paint pages at 60 FPS, why React exists, where sites store data, and how layouts fit every screen.",
+    accent: "#FB923C",
+    badge: "FRONTEND & UI",
+    icon: "lib_subj_frontend",
+  },
+  {
+    id: "os_linux",
+    title: "Linux, Terminals & Operating Systems",
+    shortTitle: "OS & Linux",
+    tagline:
+      "What an operating system does behind the scenes, how terminal pipes chain commands, file permissions, and VMs vs containers.",
+    accent: "#A3E635",
+    badge: "OS & TERMINAL",
+    icon: "lib_subj_os_linux",
+  },
+  {
+    id: "cloud",
+    title: "Cloud Computing & Scaling Apps",
+    shortTitle: "Cloud",
+    tagline:
+      "What the cloud really is, how load balancers handle viral spikes, serverless functions, and what 99.99% uptime means.",
+    accent: "#60A5FA",
+    badge: "CLOUD & SCALE",
+    icon: "lib_subj_cloud",
+  },
+  {
+    id: "graphics_games",
+    title: "Game Dev, 3D Graphics & GPUs",
+    shortTitle: "3D & Games",
+    tagline:
+      "Why GPUs power both games and AI, how 3D triangles flatten onto your screen, 60 FPS game loops, and online netcode.",
+    accent: "#F472B6",
+    badge: "GRAPHICS & GAMES",
+    icon: "lib_subj_graphics",
+  },
+  {
+    id: "everyday_tech",
+    title: "Everyday Tech Magic",
+    shortTitle: "Everyday Tech",
+    tagline:
+      "How GPS finds you from space, how Wi-Fi and 5G send bits through air, self-healing QR codes, and 2-second tap-to-pay.",
+    accent: "#FACC15",
+    badge: "EVERYDAY TECH",
+    icon: "lib_subj_everyday",
+  },
+  {
+    id: "languages",
+    title: "Programming Languages & Compilers",
+    shortTitle: "Languages",
+    tagline:
+      "Compiled vs interpreted code, how text turns into 0s and 1s, static vs dynamic types, and how npm and pip work.",
+    accent: "#A78BFA",
+    badge: "LANGUAGES",
+    icon: "lib_subj_languages",
+  },
 ] as const;
 
 export const READING_ARTICLES: readonly ReadingArticle[] = [
   ...INTERNET_AND_COMPUTERS_ARTICLES,
   ...DATABASES_AND_ARCHITECTURE_ARTICLES,
   ...SECURITY_AND_AI_ARTICLES,
+  ...FRONTEND_AND_OS_ARTICLES,
+  ...CLOUD_AND_GRAPHICS_ARTICLES,
+  ...EVERYDAY_AND_LANGUAGES_ARTICLES,
 ];
 
 const SUBJECT_BY_ID: Record<ReadingSubjectId, ReadingSubject> =

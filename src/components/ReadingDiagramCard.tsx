@@ -88,8 +88,8 @@ export default function ReadingDiagramCard({
           <View style={[styles.kindPill, { backgroundColor: accent }]}>
             <Text style={styles.kindPillText}>INTERACTIVE DIAGRAM</Text>
           </View>
-          <Text style={styles.title}>{diagram.title}</Text>
-          <Text style={styles.subtitle}>{diagram.subtitle}</Text>
+          <Text style={styles.title}>{renderInline(diagram.title)}</Text>
+          <Text style={styles.subtitle}>{renderInline(diagram.subtitle)}</Text>
         </View>
       </View>
 
@@ -164,7 +164,7 @@ export default function ReadingDiagramCard({
                           ]}
                           numberOfLines={2}
                         >
-                          {step.label}
+                          {renderInline(step.label)}
                         </Text>
                       </View>
                     </Pressable>
@@ -191,7 +191,8 @@ export default function ReadingDiagramCard({
             >
               <View style={styles.detailTopRow}>
                 <Text style={styles.detailCounter}>
-                  STEP {activeIdx + 1} / {steps.length} · {activeStep.label.toUpperCase()}
+                  STEP {activeIdx + 1} / {steps.length} ·{" "}
+                  {renderInline(activeStep.label.toUpperCase())}
                 </Text>
                 {activeStep.metric ? (
                   <View style={[styles.metricBadge, { borderColor: accent }]}>
@@ -324,7 +325,7 @@ export default function ReadingDiagramCard({
                       ]}
                     >
                       <Text style={styles.compareBlockTitle}>
-                        {block.title}
+                        {renderInline(block.title)}
                       </Text>
                       <Text style={styles.compareBlockValue}>
                         {renderInline(block.value)}
@@ -370,7 +371,9 @@ export default function ReadingDiagramCard({
                   >
                     <View style={styles.layerHeaderRow}>
                       <View style={styles.layerTitleGroup}>
-                        <Text style={styles.layerLabel}>{layer.label}</Text>
+                        <Text style={styles.layerLabel}>
+                          {renderInline(layer.label)}
+                        </Text>
                         <Text style={styles.layerBadge}>{layer.badge}</Text>
                       </View>
                       <Text style={[styles.layerMetric, isActive && { color: isDark ? accent : StudioColors.ink }]}>
@@ -400,7 +403,7 @@ export default function ReadingDiagramCard({
             <View style={[styles.detailBox, { borderLeftColor: accent }]}>
               <View style={styles.detailTopRow}>
                 <Text style={styles.detailCounter}>
-                  {activeLayer.label.toUpperCase()} · {activeLayer.badge}
+                  {renderInline(activeLayer.label.toUpperCase())} · {activeLayer.badge}
                 </Text>
                 <View style={[styles.metricBadge, { borderColor: accent }]}>
                   <Text style={styles.metricBadgeText}>
@@ -451,7 +454,7 @@ export default function ReadingDiagramCard({
                         isActive && styles.matrixTitleActive,
                       ]}
                     >
-                      {opt.title}
+                      {renderInline(opt.title)}
                     </Text>
                   </Pressable>
                 );
@@ -461,7 +464,7 @@ export default function ReadingDiagramCard({
             <View style={[styles.detailBox, { borderLeftColor: accent }]}>
               <View style={styles.detailTopRow}>
                 <Text style={styles.detailCounter}>
-                  {activeOption.title.toUpperCase()} · {activeOption.badge}
+                  {renderInline(activeOption.title.toUpperCase())} · {activeOption.badge}
                 </Text>
               </View>
 

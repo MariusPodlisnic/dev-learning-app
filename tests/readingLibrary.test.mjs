@@ -77,9 +77,9 @@ test("mergeReadingLibraryState unions xpAwardedIds monotonically and uses latest
   assert.equal(hydrated.readIds["btree-indexes"], true);
 });
 
-test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed interactive articles", () => {
-  assert.equal(READING_SUBJECTS.length, 6);
-  assert.equal(READING_ARTICLES.length, 22);
+test("READING_SUBJECTS and READING_ARTICLES define 12 subjects and 46 well-formed interactive articles", () => {
+  assert.equal(READING_SUBJECTS.length, 12);
+  assert.equal(READING_ARTICLES.length, 46);
   const subjectIds = new Set(READING_SUBJECTS.map((s) => s.id));
   const subjectIcons = new Set();
   for (const subject of READING_SUBJECTS) {
@@ -134,6 +134,12 @@ test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed
   assert.equal(getArticlesForSubject("architecture").length, 4);
   assert.equal(getArticlesForSubject("security").length, 3);
   assert.equal(getArticlesForSubject("ai_modern").length, 3);
+  assert.equal(getArticlesForSubject("frontend").length, 4);
+  assert.equal(getArticlesForSubject("os_linux").length, 4);
+  assert.equal(getArticlesForSubject("cloud").length, 4);
+  assert.equal(getArticlesForSubject("graphics_games").length, 4);
+  assert.equal(getArticlesForSubject("everyday_tech").length, 4);
+  assert.equal(getArticlesForSubject("languages").length, 4);
 
   const prog = getReadingSubjectProgress("internet", {
     [getArticlesForSubject("internet")[0].id]: true,
@@ -148,6 +154,12 @@ test("READING_SUBJECTS and READING_ARTICLES define 6 subjects and 22 well-formed
   );
   assert.ok(searchReadingArticles("JWT").some((a) => a.subjectId === "security"));
   assert.ok(searchReadingArticles("LLM").some((a) => a.subjectId === "ai_modern"));
+  assert.ok(searchReadingArticles("React").some((a) => a.subjectId === "frontend"));
+  assert.ok(searchReadingArticles("Linux").some((a) => a.subjectId === "os_linux"));
+  assert.ok(searchReadingArticles("Serverless").some((a) => a.subjectId === "cloud"));
+  assert.ok(searchReadingArticles("GPU").some((a) => a.subjectId === "graphics_games"));
+  assert.ok(searchReadingArticles("GPS").some((a) => a.subjectId === "everyday_tech"));
+  assert.ok(searchReadingArticles("TypeScript").some((a) => a.subjectId === "languages"));
 });
 
 test("useStudioSync hydrates STORAGE_READING_LIBRARY_KEY on native and resolves deferred cloud sync from latest ref state", () => {

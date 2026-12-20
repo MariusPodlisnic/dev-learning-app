@@ -127,7 +127,7 @@ export function buildCommandPaletteItems(
       id: "nav-library",
       group: "NAVIGATION",
       title: "Tech Reading Library",
-      subtitle: "6 subjects & 22 illustrated articles with interactive diagrams",
+      subtitle: "12 subjects & 46 illustrated articles with interactive diagrams",
       keywords: ["read", "library", "articles", "concepts", "diagrams", "internet", "llm", "git", "security"],
       icon: "nav_library",
       badge: "FREE",

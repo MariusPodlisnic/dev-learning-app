@@ -297,11 +297,11 @@ export default function ReadingLibraryScreen({
                           <StudioIcon name={article.icon} size={18} />
                         </View>
                         <Text style={[styles.searchResultTitle, styles.articleCardTitleFlex]}>
-                          {article.title}
+                          {renderInline(article.title)}
                         </Text>
                       </View>
                       <Text style={styles.searchResultTldr} numberOfLines={2}>
-                        {article.tldr}
+                        {renderInline(article.tldr)}
                       </Text>
                     </Pressable>
                   );
@@ -474,11 +474,11 @@ export default function ReadingLibraryScreen({
                       <StudioIcon name={article.icon} size={19} />
                     </View>
                     <Text style={[styles.searchResultTitle, styles.articleCardTitleFlex]}>
-                      {article.title}
+                      {renderInline(article.title)}
                     </Text>
                   </View>
                   <Text style={styles.searchResultTldr} numberOfLines={2}>
-                    {article.tldr}
+                    {renderInline(article.tldr)}
                   </Text>
                 </Pressable>
               );
@@ -605,7 +605,7 @@ export default function ReadingLibraryScreen({
                         ]}
                         numberOfLines={2}
                       >
-                        {article.title}
+                        {renderInline(article.title)}
                       </Text>
                     </View>
                   </Pressable>
@@ -676,7 +676,7 @@ export default function ReadingLibraryScreen({
                       isPhone && styles.articleTitlePhone,
                     ]}
                   >
-                    {activeArticle.title}
+                    {renderInline(activeArticle.title)}
                   </Text>
                 </View>
               </View>
@@ -698,7 +698,9 @@ export default function ReadingLibraryScreen({
               <View style={styles.sectionsStack}>
                 {activeArticle.sections.map((section) => (
                   <View key={section.heading} style={styles.sectionBlock}>
-                    <Text style={styles.sectionHeading}>{section.heading}</Text>
+                    <Text style={styles.sectionHeading}>
+                      {renderInline(section.heading)}
+                    </Text>
                     <Text style={styles.sectionBody}>
                       {renderInline(section.body)}
                     </Text>
@@ -815,7 +817,7 @@ export default function ReadingLibraryScreen({
                     ]}
                   >
                     <Text style={styles.nextArticleText} numberOfLines={1}>
-                      Next: {nextArticle.title} →
+                      Next: {renderInline(nextArticle.title)} →
                     </Text>
                   </Pressable>
                 ) : null}

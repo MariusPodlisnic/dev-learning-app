@@ -2263,13 +2263,19 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   const hubText = visibleText(hubHtml);
   assert.ok(hubHtml.includes("reading-library-screen"));
   assert.ok(hubText.includes("Tech Reading Library"));
-  assert.ok(hubText.includes("0 / 22 READ"));
+  assert.ok(hubText.includes("0 / 46 READ"));
   assert.ok(hubText.includes("How the Internet Actually Works"));
   assert.ok(hubText.includes("Under the Hood of Computers"));
   assert.ok(hubText.includes("Databases & Storage Engines"));
   assert.ok(hubText.includes("Software Engineering & Architecture"));
   assert.ok(hubText.includes("Security & Auth Essentials"));
   assert.ok(hubText.includes("AI & Modern Tech"));
+  assert.ok(hubText.includes("How Browsers & Frontend Work"));
+  assert.ok(hubText.includes("Linux, Terminals & Operating Systems"));
+  assert.ok(hubText.includes("Cloud Computing & Scaling Apps"));
+  assert.ok(hubText.includes("Game Dev, 3D Graphics & GPUs"));
+  assert.ok(hubText.includes("Everyday Tech Magic"));
+  assert.ok(hubText.includes("Programming Languages & Compilers"));
 
   const readerHtml = renderThemed(
     React.createElement(ReadingLibraryScreen, {
@@ -2317,8 +2323,30 @@ test("ReadingLibraryScreen renders 6-subject hub and full standalone article rea
   assert.equal(
     renderedIconSvgs.size,
     READING_SUBJECTS.length + READING_ARTICLES.length,
-    "Expected all 6 subjects and 22 reading articles to render 28 unique custom SVG icons",
+    "Expected all 12 subjects and 46 reading articles to render 58 unique custom SVG icons",
   );
+
+  // Verify every single article across all 12 subjects renders without raw markdown backticks or practice links
+  for (const article of READING_ARTICLES) {
+    const html = renderThemed(
+      React.createElement(ReadingLibraryScreen, {
+        onAwardReadXp: () => {},
+        initialSubjectId: article.subjectId,
+        initialArticleId: article.id,
+      }),
+    );
+    const txt = visibleText(html);
+    assert.equal(
+      txt.includes("`"),
+      false,
+      `Expected no raw markdown backticks in ${article.id}`,
+    );
+    assert.equal(
+      txt.includes("LAUNCH IN CODE STUDIO") || txt.includes("Practice in Studio"),
+      false,
+      `Expected standalone reading article ${article.id} to omit practice links`,
+    );
+  }
 
   // Important #4: inline backticks in prose and diagrams must render as styled code without literal backticks
   const btreeHtml = renderThemed(
